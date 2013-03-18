@@ -1,7 +1,7 @@
 YapDatabase is a key/value store built atop sqlite for iOS & Mac.
 It has the following features:
 
-* **Concurrency**. You can read from the database on multiple threads simultaneously. Furthermore, you can read while another thread is making modifications to the database. So you never have to worry about blocking the main thread, and you can easily write to the database on a background thread.
+* **Concurrency**. You can read from the database while another thread is simultaneously making modifications to the database. So you never have to worry about blocking the main thread, and you can easily write to the database on a background thread. And, of course, you can read from the database on multiple threads simultaneously.
 
 * **Built-In Caching**. A configurable object cache is built-in. Of course sqlite has caching too. But it's caching raw bytes, and we're dealing with objects. So having a built-in cache means you can skip the deserialization process, and get your objects even faster.
 
@@ -12,3 +12,18 @@ It has the following features:
 * **Performance**. Fetch thousands of objects on the main thread without dropping a frame.
 
 * **Objective-C**. A simple to use Objective-C API means you'll be up and running in no time.
+
+***
+
+It all starts with sqlite. The powerful embedded database builtin to iOS and Mac OS X, and the database used by Apple within Core Data. Sqlite has been around since 2000, which means there's plenty of outdated information on the web about it. Like this often touted bit of mis-information:
+
+**WRONG**: _Writing to a sqlite database locks the file and blocks others threads from concurrently reading it._
+
+**TRUTH**: Starting with v3.7 sqlite added "write ahead logging". Here's what the sqlite [website](http://www.sqlite.org/wal.html) says about WAL:
+
+> 1. WAL is significantly faster in most scenarios.
+> 2. WAL provides more concurrency as readers do not block writers and a writer does not block readers.
+>    Reading and writing can proceed concurrently.
+
+We built our database from the ground up to explicitly take advantage WAL and the latest improvements in sqlite. You get concurrency out of the box. So reading from the database won't block. You can still only have a single write transaction at a time, but we handle all those details. So if you've used sqlite directly before, you can say goodbye to worry about "busy" errors.
+
