@@ -25,5 +25,5 @@ It all starts with sqlite. The powerful embedded database builtin to iOS and Mac
 > 2. WAL provides more concurrency as readers do not block writers and a writer does not block readers.
 >    Reading and writing can proceed concurrently.
 
-We built our database from the ground up to explicitly take advantage WAL and the latest improvements in sqlite. You get concurrency out of the box. So reading from the database won't block. Ever. You can still only have a single write transaction at a time, but we handle all those details. So if you've used sqlite directly before, you can say goodbye to worry about "busy" errors.
+We built our database from the ground up to explicitly take advantage WAL and the latest improvements in sqlite. You get concurrency out of the box. So reading from the database won't block. Ever. You can still only have a single write transaction at a time, but we handle all those details. So if you've used sqlite directly before, you can say goodbye to worrying about "busy" errors.
 
