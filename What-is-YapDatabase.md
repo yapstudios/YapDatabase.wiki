@@ -1,4 +1,5 @@
-YapDatabase is a key/value store built atop sqlite. It has the following features:
+YapDatabase is a key/value store built atop sqlite for iOS & Mac.
+It has the following features:
 
 * **Concurrency**. You can read from the database on multiple threads simultaneously. Furthermore, you can read while another thread is making modifications to the database. So you never have to worry about blocking the main thread, and you can easily write to the database on a background thread.
 
@@ -8,4 +9,6 @@ YapDatabase is a key/value store built atop sqlite. It has the following feature
 
 * **Collections**. Sometimes a single key isn't enough. Sometimes a collection & key is better. No worries. We've got a database for that.
 
-* **Performance**. Is YapDatabase the fastest thing ever invented? No. But you can fetch thousands of objects without dropping a frame. Pair that with a simple Objective-C API and you just might have a winner.
+* **Performance**. Fetch thousands of objects on the main thread without dropping a frame.
+
+* **Objective-C**. A simple to use Objective-C API means you'll be up and running in no time.
