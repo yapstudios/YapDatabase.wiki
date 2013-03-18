@@ -50,3 +50,12 @@ Naturally metadata has its own separate dedicated cache. Configure it however yo
 
 Next we added support for collections. So instead of using key/value, you can use collection/key/value. This comes in handy when you have a bunch of related but separate objects. It's almost like having tons of small databases, but without all the extra overhead.
 
+***
+### PERFORMANCE + OBJECTIVE-C
+
+YapDatabase strives to strike the right balance between providing an easy to use objective-c API, and being as close to sqlite as possible. In sqlite there are 3 layers:
+- the database file itself
+- a "connection" to the database
+- a transaction, executed on a connection, to read and/or write
+
+YapDatabase mirrors these layers in objective-c and then heavily optimizes on top of it. The end result is a sense of familiarity for those with sqlite experience, yet no sqlite knowledge is required. The only thing visible is a clean Objective-C API, and only sqlite guru's will notice how the API secretly enforces performance enhancing techniques.
