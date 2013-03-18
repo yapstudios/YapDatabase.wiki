@@ -14,6 +14,7 @@ It has the following features:
 * **Objective-C**. A simple to use Objective-C API means you'll be up and running in no time.
 
 ***
+### CONCURRENCY
 
 It all starts with sqlite. The powerful embedded database builtin to iOS and Mac OS X, and the database used by Apple within Core Data. Sqlite has been around since 2000, which means there's plenty of outdated information on the web about it. Like this often touted bit of mis-information:
 
@@ -26,4 +27,26 @@ It all starts with sqlite. The powerful embedded database builtin to iOS and Mac
 >    Reading and writing can proceed concurrently.
 
 We built our database from the ground up to explicitly take advantage WAL and the latest improvements in sqlite. You get concurrency out of the box. So reading from the database won't block. Ever. You can still only have a single write transaction at a time, but we handle all those details. So if you've used sqlite directly before, you can say goodbye to worrying about "busy" errors.
+
+***
+### CACHING
+
+In addition to concurrency, we added built-in caching. And we didn't settle for NSCache. That wasn't nearly fast enough for us. We built our own caching architecture. And it's often an order of magnitude faster than NSCache.
+
+It's configurable too. Configure the limits per database and per thread at any time.
+
+Plus it's integrated into the concurrency model. So update an object on your background thread and the cache(s) on other threads are automatically updated at the proper time.
+
+***
+### METADATA & COLLECTIONS
+
+Do you hate restrictions? Us too.
+
+That's why we didn't settle for plain-old key/value. First we added metadata.
+
+You can store an associated "metadata" object alongside your regular object. The metadata can be anything you need. From a simple timestamp (e.g. when the object was downloaded, or when it expires), to something more complicated like pre-calculated computational results, or perhaps a small subset of regularly used ivars from a much bigger object graph.
+
+Naturally metadata has its own separate dedicated cache. Configure it however you need.
+
+Next we added support for collections. So instead of using key/value, you can use collection/key/value. This comes in handy when you have a bunch of related but separate objects. It's almost like having tons of small databases, but without all the extra overhead.
 
