@@ -2,11 +2,11 @@
 
 <table>
   <tr>
-    <td>[What is YapDatabase][What-is-YapDatabase]</td>
+    <td>[[What is YapDatabase]]</td>
     <td>Feature overview</td>
   </tr>
   <tr>
-    <td>[Why did we create it?][Why-did-we-create-YapDatabase]</td>
+    <td>[[Why did we create YapDatabase]]</td>
     <td>Yet another database? How come?</td>
   </tr>
 </table>
