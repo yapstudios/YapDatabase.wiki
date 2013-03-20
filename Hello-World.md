@@ -5,7 +5,7 @@
 YapDatabase *database = [[YapDatabase alloc] initWithPath:databasePath];
 
 // Get a connection to the database (can have multiple for concurrency)
-YapDatabase *connection = [database newConnection];
+YapDatabaseConnection *connection = [database newConnection];
 
 // Add an object
 [connection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
