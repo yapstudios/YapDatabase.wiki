@@ -16,7 +16,7 @@
 <table>
   <tr>
     <td>[[Hello World]]</td>
-    <td>A "hello world" for YapDatabase</td>
+    <td>A "Hello World" introduction to YapDatabase</td>
   </tr>
   <tr>
     <td>[[Storing Objects]]</td>
