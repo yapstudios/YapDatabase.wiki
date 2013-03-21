@@ -1,0 +1,80 @@
+### The Basics
+
+**You can store any kind of object you want using YapDatabase!**
+
+In order to store an object to disk (via YapDatabase or any other protocol) you need some method of serializing the object. That is, convert the object into a big blob of bytes. And then, to get your object back from the disk you deserialize it (convert big blob of bytes back into object form).
+
+With YapDatabase, you can **choose the default** serialization/deserialization process, or you can **customize it and use your own routines**. (In fact, you can have different routines for objects vs metadata.)
+
+***
+### The Default Setup
+
+First, let's look at the default serializer & deserializer: **NSCoding**.
+
+NSCoding is an Apple protocol used to serialize/deserialize an object, and its already supported by a lot of the classes you're already using:
+
+- NSString
+- NSNumber
+- NSArray
+- NSDictionary
+- NSSet
+- NSData
+- UIColor
+- etc...
+
+So if you want to store objects in the database that already support NSCoding (such as strings, numbers, etc), then you don't have to do a thing. You're good to go.
+
+Otherwise all you have to do is **make sure your custom objects implement the 2 NSCoding methods**. Before I show you how easy this is, I'll give you an additional link to [Apple's thorough documentation](https://developer.apple.com/library/mac/#documentation/Cocoa/Conceptual/Archiving/Articles/codingobjects.html#//apple_ref/doc/uid/20000948-BCIHBJDE).
+
+```objective-c
+@interface MyObject : NSObject <NSCoding>
+@end
+
+@implementation MyObject
+{
+	NSString *myString;
+	UIColor *myColor;
+	MyWhatever *myWhatever;
+	float myFloat;
+}
+
+- (id)init // Normal init method
+{
+	if ((self = [super init])) {
+		// ...
+	}
+	return self;
+}
+
+- (id)initWithCoder:(NSCoder *)decoder // NSCoding deserialization
+{
+	if ((self = [super init])) {
+		myString = [decoder decodeObjectForKey:@"myString"];
+		myColor = [decoder decodeObjectForKey:@"myColor"];
+		myWhatever = [decoder decodeObjectForKey:@"myWhatever"];
+		myFloat = [decoder decodeFloatForKey:@"myFloat"];
+	}
+	return self;
+}
+
+- (void)encodeWithCoder:(NSCoder *)encoder // NSCoding serialization
+{
+	[encoder encodeObject:myString forKey:@"myString"];
+	[encoder encodeObject:myColor forKey:@"myColor"];
+	[encoder encodeObject:myWhatever forKey:@"myWhatever"];
+	[encoder encodeFloat:myFloat forKey:@"myFloat"];
+}
+```
+
+Not exactly rocket science is it? But what about that MyWhatever ivar?
+
+It's simple. If MyWhatever supports NSCoding, then it's initWithCoder/encodeWithCoder method will be called. And everything just works.
+
+It works the same way with arrays. If you have an NSArray of MyObject's, then you can just pass the array to the database. The initWithCoder/encodeWithCoder method of NSArray calls down to the corresponding method of its objects. So you can have arrays (or dictionaries or sets or whatever) that contain your custom objects. And your custom objects can have their own object graph.
+
+_One of the hidden benefits of custom serialization/deserialization over Core Data is that you can perform upgrades on the fly. For example, imagine that you need to make changes to your objects in version 2.0 of your app. Maybe you remove an ivar, and add a few others, and they need to have default values. No problem, it gets handled within initWithCoder, on the fly, as you fetch objects from the database. This is in contrast to Core Data, which is going to incur a performance hit when the user first upgrades, as it adds the proper columns, and then loops over every row in the database to pre-populate the values. Not the hiccup you want when your release notes brag about "performance improvements"._
+
+***
+### The Details
+
+
