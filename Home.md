@@ -20,6 +20,6 @@
   </tr>
   <tr>
     <td>[[Storing Objects]]</td>
-    <td>What kinds of objects does YapDatabase support</td>
+    <td>What kinds of objects does YapDatabase support?</td>
   </tr>
 </table>
