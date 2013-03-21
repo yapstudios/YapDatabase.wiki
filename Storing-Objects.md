@@ -77,4 +77,54 @@ _One of the hidden benefits of custom serialization/deserialization over Core Da
 ***
 ### The Details
 
+Both YapDatabase and YapCollectionsDatabase have the following init methods:
 
+```objective-c
+- (id)initWithPath:(NSString *)path;
+
+- (id)initWithPath:(NSString *)path
+        serializer:(NSData *(^)(id object))serializer
+      deserializer:(id (^)(NSData *))deserializer;
+
+- (id)initWithPath:(NSString *)path objectSerializer:(NSData *(^)(id object))objectSerializer
+                                  objectDeserializer:(id (^)(NSData *))objectDeserializer
+                                  metadataSerializer:(NSData *(^)(id object))metadataSerializer
+                                metadataDeserializer:(id (^)(NSData *))metadataDeserializer;
+```
+
+As you can see, the serialization & deserialization process is customizable. In fact, you can have different setups for objects vs metadata.
+
+You already know the default serializer/deserializer uses NSCoding. There are other options available out of the box.
+
+```objective-c
+/**
+ * The default serializer & deserializer use NSCoding (NSKeyedArchiver & NSKeyedUnarchiver).
+ * Thus any objects that support the NSCoding protocol may be used.
+ *
+ * Many of Apple's primary data types support NSCoding out of the box.
+ * It's easy to add NSCoding support to your own custom objects.
+**/
++ (NSData *(^)(id object))defaultSerializer;
++ (id (^)(NSData *))defaultDeserializer;
+
+/**
+ * Property lists ONLY support the following: NSData, NSString, NSArray, NSDictionary, NSDate, and NSNumber.
+ * Property lists are highly optimized and are used extensively Apple.
+ * 
+ * Property lists make a good fit when your existing code already uses them,
+ * such as replacing NSUserDefaults with a database.
+**/
++ (NSData *(^)(id object))propertyListSerializer;
++ (id (^)(NSData *))propertyListDeserializer;
+
+/**
+ * A FASTER serializer & deserializer than the default, if serializing ONLY a NSDate object.
+ * You may want to use timestampSerializer & timestampDeserializer if your metadata is simply an NSDate.
+**/
++ (NSData *(^)(id object))timestampSerializer;
++ (id (^)(NSData *))timestampDeserializer;
+```
+
+These options will cover the normal use cases. But there are always _other_ use cases.
+
+For example, if your data has a very rigid structure (e.g. you're storing tcp packets), then you can likely whip up a custom serializer/deserializer routine that performs much better.
