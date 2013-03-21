@@ -4,7 +4,7 @@ We use a database for the majority of data in our iOS app. And over the last few
 
 First we tried doing **without a database**, and we quickly ran into memory issues.
 
-Then we tried **simple files**. That is, we came up with a scheme to group pieces data and then serialized the group to a file on disk. That solved the memory problem, but then added a considerable amount of other problems (overhead and delay come to mind).
+Then we tried **simple files**. That is, we came up with a scheme to group pieces of data and then serialized the group to a file on disk. That solved the memory problem, but then added a considerable amount of other problems (overhead and delay come to mind).
 
 So then we decided to take on **Core Data**. This seemed like the natural (apple approved) thing to do. At first it looked like this was going to solve our problem. At least, that's what I thought. I'm a Core Data guru. I've read the book, probably twice. And I've spent more time than most profiling Core Data performance, and getting fresh with NSManagedObject. However, this ended up being a nightmare. Here's why.
 
