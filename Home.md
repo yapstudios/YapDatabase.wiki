@@ -18,4 +18,8 @@
     <td>[[Hello World]]</td>
     <td>A "hello world" for YapDatabase</td>
   </tr>
+  <tr>
+    <td>[[Storing Objects]]</td>
+    <td>What kinds of objects does YapDatabase support</td>
+  </tr>
 </table>
