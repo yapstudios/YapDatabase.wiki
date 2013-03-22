@@ -61,3 +61,5 @@ Here's how simple it is to add concurrency:
 	}];
 }
 ```
+
+Now that you've got the idea, learn more about YapDatabase by checking out the [other wiki articles](https://github.com/yaptv/YapDatabase/wiki).
