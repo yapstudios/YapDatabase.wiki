@@ -22,4 +22,8 @@
     <td>[[Storing Objects]]</td>
     <td>What kinds of objects does YapDatabase support?</td>
   </tr>
+  <tr>
+    <td>[[Collections]]</td>
+    <td>Want to use collection/key/value? There's a database for that.</td>
+  </tr>
 </table>
