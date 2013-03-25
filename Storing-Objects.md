@@ -94,7 +94,7 @@ Both YapDatabase and YapCollectionsDatabase have the following init methods:
 
 As you can see, the serialization & deserialization process is customizable. In fact, you can have different setups for objects vs metadata.
 
-You already know the default serializer/deserializer uses NSCoding. There are other options available out of the box.
+You already know the default serializer/deserializer uses NSCoding. There are other options available **out of the box**.
 
 ```objective-c
 /**
@@ -125,6 +125,8 @@ You already know the default serializer/deserializer uses NSCoding. There are ot
 + (id (^)(NSData *))timestampDeserializer;
 ```
 
-These options will cover the normal use cases. But there are always _other_ use cases.
+And you are free to create your own serialization/deserialization routines. Here are some examples of why you might want to do so:
 
-For example, if your data has a very rigid structure (e.g. you're storing tcp packets), then you can likely whip up a custom serializer/deserializer routine that performs much better.
+* **ENCRYPTION !!!** Your custom routine enables on-the-fly encryption/decryption. Now your data-on-disk is secure. And you did it with a few lines of code. And you still got the performance of a database. BOOM.
+* **Compression** : Storing big long blobs of text? Use zlib compression to deflate/inflate on-the-fly.
+* **Performance** : If your data has a rigid structure (e.g. you're storing tcp packets), then you may be able to whip up a custom serializer/deserializer routine that performs better and/or takes up less space.
