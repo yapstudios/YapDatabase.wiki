@@ -16,7 +16,7 @@
 <table>
   <tr>
     <td>[[Hello World]]</td>
-    <td>A "Hello World" introduction to YapDatabase</td>
+    <td>A "Hello World" introduction to YapDatabase.</td>
   </tr>
   <tr>
     <td>[[Storing Objects]]</td>
@@ -25,5 +25,9 @@
   <tr>
     <td>[[Collections]]</td>
     <td>Want to use collection/key/value? There's a database for that.</td>
+  </tr>
+  <tr>
+    <td>[[Cache]]</td>
+    <td>Configuring the built-in cache.</td>
   </tr>
 </table>
