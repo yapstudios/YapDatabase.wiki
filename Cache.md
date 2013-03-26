@@ -54,6 +54,6 @@ If you make changes to an object on one connection, then those changes are autom
 ***
 ### PERFORMANCE
 
-We weren't satisfied with the performance of NSCache. We knew we could make something faster. And so we did. In fact, we've benchmarked the built-in cache at up to 85% faster on an iPhone 5. (The benchmark code is included in the project if you want to run it yourself.)
+We weren't satisfied with the performance of NSCache. We knew we could make something faster. And so we did. In fact, we've benchmarked our cache at up to 85% faster than NSCache on an iPhone 5. (The benchmark code is included in the project if you want to run it yourself.)
 
 But that's not all we improved upon. One of the things we didn't like about NSCache was its memory consumption. Although one can configure the cache with a countLimit, it doesn't strictly enforce it. NSCache has "various auto-removal policies", which means it evicts items when it darn-well feels like it, regardless of how you configure it. This is concerning from a memory management and memory footprint perspective. That's why our built-in cache strictly obeys the limits you set. And furthermore, it tracks the order in which objects are accessed, so it always evicts the least-recently used object.
