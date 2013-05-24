@@ -29,7 +29,7 @@ Concurrency is straight-forward. Here are the rules:
 - Every connection is thread-safe.
 - You can have multiple read-only transactions simultaneously without blocking.
 - You can have multiple read-only transactions and a single read-write transaction simultaneously without blocking.
-- There can only be a single read-write transaction at a time. Read-write transactions go through a serial queue.
+- There can only be a single read-write transaction at a time. Read-write transactions go through a per-database serial queue.
 - There can only be a single transaction per connection at a time. Transactions go through a per-connection serial queue.
 
 Here's how simple it is to add concurrency:
