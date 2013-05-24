@@ -31,3 +31,12 @@
     <td>Configuring the built-in cache.</td>
   </tr>
 </table>
+
+## Advanced
+
+<table>
+  <tr>
+    <td>[[Architecture]]</td>
+    <td>A deep dive into the underlying architecture of YapDatabase.</td>
+  </tr>
+</table>
