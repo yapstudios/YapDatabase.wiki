@@ -2,7 +2,7 @@
 
 **You can store any kind of object you want using YapDatabase!**
 
-In order to store an object to disk (via YapDatabase or any other protocol) you need some method of serializing the object. That is, convert the object into a big blob of bytes. And then, to get your object back from the disk you deserialize it (convert big blob of bytes back into object form).
+In order to store an object to disk (via YapDatabase or any other protocol) you need some way of serializing the object. That is, convert the object into a big blob of bytes. And then, to get your object back from the disk you deserialize it (convert big blob of bytes back into object form).
 
 With YapDatabase, you can **choose the default** serialization/deserialization process, or you can **customize it and use your own routines**. (In fact, you can have different routines for objects vs metadata.)
 
