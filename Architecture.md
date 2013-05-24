@@ -61,6 +61,8 @@ This architecture is optimal as transactions come and go quickly, whereas connec
 
 ### Concurrency issues
 
+One of the main problem sets that YapDatabase solves is the issue of concurrency. That is, if there are multiple connections, and any one of them may change the database, how do all the other connections ensure that their cache is consistent with what's on disk? YapDatabase solves this with the use of "snapshots & changesets".
+
 
 
 ### Why SQLite
