@@ -57,7 +57,7 @@ Transactions are implemented using a block-based architecture:
 
 As you can see, the API for actually accessing or modifying the database is within the Transaction class. Internally, the transaction object itself is extremely lightweight. It consists of primarily an internal reference to its parent connection, and it is within the connection that it stores all its state.
 
-This architecture is optimal as transactions come and go quickly, whereas connections are generally long-lived. Furthermore it allows for separation of code. The implementation of the connection objects is focused on long-lived state and concurrency problems, whereas the implementation of the transaction object is focused database access and updates.
+This architecture is optimal as transactions come and go quickly, whereas connections are generally long-lived. Furthermore it allows for separation of code. The implementation of the connection objects is focused on long-lived state and concurrency problems, whereas the implementation of the transaction object is focused on database access and updates.
 
 ### Concurrency issues
 
