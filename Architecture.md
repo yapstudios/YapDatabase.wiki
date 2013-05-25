@@ -63,6 +63,52 @@ This architecture is optimal as transactions come and go quickly, whereas connec
 
 One of the main problem sets that YapDatabase solves is the issue of concurrency. That is, if there are multiple connections, and any one of them may change the database, how do all the other connections ensure that their cache is consistent with what's on disk? YapDatabase solves this with the use of "snapshots & changesets".
 
+- A "snapshot" is a 64-bit number that is incremented with every write transaction. (It's only incremented if the write transaction actually made changes. Further, it is reset every time YapDatabase is initialized.)
+- A "changeset" is a data structure that allows other connections to see what changed in a write transaction. (It might contain a set of keys that were removed, or the updates made to various rows.)
 
+The two are tied together. So if a connection is on, say, snapshot #29, then it can inspect the changeset for snapshot #30, and make any needed changes to its cache(s) in order to get up to speed.
 
-### Why SQLite
+When a write transaction finishes, the changeset is automatically forwarded to all sibling connections. The sibling connection processes the changeset as soon as it can, and then updates its snapshot number accordingly.
+
+This is the idea in concept, put rather simply. But in practice there are a few race conditions.
+
+Imagine there are two connections. Connection A is in the middle of its commit operation. Connection B is just starting its transaction. Will connection B see the changes from connection A? Or will its transaction predate the commit? It's a difficult timing issue. But YapDatabase can handle it just fine.
+
+Every write transaction (that actually makes changes) increments the snapshot number, and writes it to the database. (It writes it to a reserved table named "yap". The main database table is named "database".) Furthermore, just before the write operation begins its sqlite commit operation, it preregisters the changeset with YapDatabase.
+
+Other connections are aware of the situation. So if they start their transaction while a commit may be going on, then they start by reading the snapshot number from disk. If it doesn't match their state, then they simply fetch the pre-registered changeset from YapDatabse and process it before continuing.
+
+The "snapshot and changeset" architecture is implemented in YapAbstractDatabase, which is the base class of both YapDatabase and YapCollectionsDatabase. A snapshot is simply a ```uint64_t```. And a changeset is just a dictionary. The contents of the changeset itself are largely unknown to YapAbstractDatabase. This allows YapDatabase & YapCollectionsDatabase to separately handle the changeset, however it works best for them. Furthermore, extensions can also take advantage of the changeset. (There are reserved top-level keys so databases and extensions can share the changeset dictionary.)
+
+The creation of changesets, and changeset processing is the domain of connections. For more information see the following methods in YapDatabaseConnection & YapCollectionsDatabaseConnection:
+
+```objective-
+- (NSMutableDictionary *)changeset
+- (void)processChangeset:(NSDictionary *)changeset
+```
+
+### Why SQLite?
+
+It is a valid question worth pondering. For a key/value store there are many other databases worth pondering. And some of these may even have slightly better performance than sqlite.
+
+Reason 1: Availability
+
+SQLite is on all versions of Mac OS X and iOS (at least for as far back as I can remember). So there are no third party C++ libraries to download and compile. There are no dependency errors, or makefiles to tweak. It's been part of the system for a long long time.
+
+Reason 2: Dependability
+
+SQLite has been around for over a decade. It's used almost everywhere. It's even what Apple uses under the hood of Core Data. You don't get to this level of ubiquity without being dependable.
+
+Reason 3: It's Free
+
+And that's a tough price to beat.
+
+Reason 4: Extensibility
+
+And now we come to the crux of the argument. Truth be told, we probably could swap out sqlite for some other key/value database. And perhaps you'd get a 4% performance improvement. But would you rather have that, or an extension to YapDatabase that provides secondary indexing? Or an extension that provides persistent views? Or an extension that integrates SQLite's Full Text Searching module? Or an extension that integrates SQLite's R*Tree module and provides efficient geospatial queries? Or the ability to write your own extension that has access to the full power of SQLite underneath it?
+
+A minor performance improvement is a theoretical question of little importance most of the time. If you're already using a key/value database then your bottleneck isn't likely something that can be solved with another key/value database that's barely faster. You need something else entirely. You need an efficient way to sort your data for presentation in a table view. Or a secondary index on a particular property to speed up an important query. Or full text search. Etc.
+
+And this is why I think SQLite is a great fit. YapDatabase provides simplicity up front. But there is power under the hood if you need it.
+
+For more information on extensions, see the [[Extensions]] wiki article.
