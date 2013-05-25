@@ -39,4 +39,8 @@
     <td>[[Architecture]]</td>
     <td>A deep dive into the underlying architecture of YapDatabase.</td>
   </tr>
+  <tr>
+    <td>[[Extensions]]</td>
+    <td>Coming in version 2.0</td>
+  </tr>
 </table>
