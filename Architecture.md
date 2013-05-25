@@ -1,4 +1,4 @@
-This article does a deep-dive into the architecture of YapDatabase. It applies to both YapDatabase & YapCollectionsDatabase, both of which use the same overall architecture.
+This article does a deep-dive into the architecture of YapDatabase. It applies to both YapDatabase & YapCollectionsDatabase, both of which use the same underlying architecture.
 
 ### Overview
 
