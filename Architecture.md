@@ -89,7 +89,7 @@ The creation of changesets, and changeset processing is the domain of connection
 
 ### Why SQLite?
 
-It is a valid question worth pondering. For a key/value store there are many other databases worth pondering. And some of these may even have slightly better performance than sqlite.
+It is a valid question worth pondering. For a key/value store there are many other possible underlying databases. And some of these may even have slightly better performance than sqlite.
 
 Reason 1: Availability
 
