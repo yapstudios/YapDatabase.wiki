@@ -26,6 +26,8 @@ A read-only transaction represents an immutable snapshot-in-time of the database
 
 The architecture was designed to solve the main thread dilemma highlighted previously.
 
+### Hello World
+
 **Step One** is to begin a long-lived transaction:
 
 ```objective-c
@@ -61,3 +63,28 @@ Now, obviously, you don't want to stay on the same snapshot forever. When the da
 }
 ```
 
+### Handling Multiple Modifications
+
+YapDatabase is fast. And it can handle multiple read-write transactions extremely fast. In fact, it can often handle multiple read-write transactions in the time it takes your main thread to update its view once...
+
+Which begs the question: **What if multiple read-write transactions occur before my main thread invokes ```beginLongLivedReadTransaction```?**
+
+The answer is that you may jump multiple commits. For example, if you were previously on snapshot 12, you may end up jumping to snapshot 14 (which is 2 read-write commits later).
+
+In fact, you may also jump zero commits. For example, the main thread was busy scrolling, and multiple YapDatabaseModifiedNotification's got queued up on the main thread. The first time ```yapDatabaseModified``` is hit, you jump 2 commits. And the second time ```yapDatabaseModified``` is hit, you jump zero commits (because you already handled it previously).
+
+But no need to freak out! There's a clear way to handle it:
+
+```objective-c
+- (void)yapDatabaseModified:(NSNotification *)notification
+{
+    // End & Re-Begin the long-lived transaction atomically.
+    // Also grab all the notifications for all the commits that I jump.
+    NSArray *notifications = [database beginLongLivedReadTransaction];
+    if ([notifications count] > 0) {
+        [self updateTableOrViewOrWhatever];
+    }
+}
+```
+
+### Important Warning
