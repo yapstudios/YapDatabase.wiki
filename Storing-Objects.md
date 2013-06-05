@@ -129,4 +129,4 @@ And you are free to create your own serialization/deserialization routines. Here
 
 * **ENCRYPTION !!!** Your custom routine enables on-the-fly encryption/decryption. Now your data-on-disk is secure. And you did it with a few lines of code. And you still get the performance of a database (with built-in object caching). BOOM.
 * **Compression** : Storing big long blobs of text? Use zlib compression to deflate/inflate on-the-fly.
-* **Performance** : If your data has a rigid structure (e.g. you're storing tcp packets), then you may be able to whip up a custom serializer/deserializer routine that performs better and/or takes up less space.
+* **Performance** : If your data has a rigid structure (e.g. you're storing TCP packets), then you may be able to whip up a custom serializer/deserializer routine that performs better and/or takes up less space.
