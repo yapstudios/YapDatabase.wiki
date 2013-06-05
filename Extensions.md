@@ -19,7 +19,7 @@ An extension implements a number of "hook" methods. YapDatabase automatically in
     [transaction setObject:myObject forKey:@"abc123"];
 }];
 ```
-The above code doesn't look any different from how you're used to interacting with the database. But internally, your change to the database is forwarded to any extension you may be using. Essentially, there is a hook method that corresponds to ```setObject:forKey:``` that extensions implement. They take part in the read-write transaction and have full access to the sqlite internals.
+The above code doesn't look any different from how you're used to interacting with the database. But internally, your change to the database is forwarded to any extension you may be using. Essentially, there is a hook method that corresponds to ```setObject:forKey:``` that extensions implement. Extensions take part in the read-write transaction, are notified of all changes you make, and have full access to the sqlite internals.
 
 So an extension may create it's own sqlite table. Or perhaps multiple tables. Or perhaps it uses an existing sqlite module (which may in turn create its own virtual table). Or perhaps the extension resides fully in memory. It all depends on what the extension is trying to achieve.
 
