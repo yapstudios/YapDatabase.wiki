@@ -31,7 +31,7 @@ From the database instance you use the ```newConnection``` method to get a 'conn
 - There can only be a single read-write transaction at a time. Read-write transactions go through a per-database serial queue.
 - There can only be a single transaction per connection at a time. Transactions go through a per-connection serial queue.
 
-In SQLite, a database connection is needed in order to do pretty much anything. That is, and instance of ```sqlite3 *```. A YapDatabaseConnection is essentially the equivalent, and in fact each connection contains such an ivar.
+In SQLite, a database connection is needed in order to do pretty much anything. That is, an instance of ```sqlite3 *```. A YapDatabaseConnection is essentially the equivalent, and in fact each connection contains such an ivar.
 
 The YapDatabaseConnection also provides a variety of performance optimizations. To execute an SQL query, it must first be compiled into a byte-code program by SQLite. (That is, to go from a string such as "SELECT object FROM database WHERE key = ?" into a compiled statement.) This is done once by the connection (if needed), and then stored in ivars for re-use. You can find several such compiled statements by searching for ```sqlite3_stmt *```. Each such ivar is private, and has an associated internal method which transactions use to fetch that statement. Thus the statements are created on-demand, and then cached.
 
