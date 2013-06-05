@@ -35,7 +35,7 @@ In SQLite, a database connection is needed in order to do pretty much anything. 
 
 The YapDatabaseConnection also provides a variety of performance optimizations under the hood. For example, to execute an SQL query, the query string must first be compiled into a byte-code program by SQLite. (That is, to go from a string such as "SELECT object FROM database WHERE key = ?" into an executable routine.) This is done once by the connection (if needed), and then stored in ivars for re-use. You can find several such "compiled statements" (as they're called in sqlite) by searching for ```sqlite3_stmt *```. Each such ivar is private, and has an associated internal method which transactions use to fetch that statement. Thus the statements are created on-demand, and then cached.
 
-Additionally, YapDatabaseConnection provides its own internal cache. Caching is an extremely important performance optimization. That is, if you invoke ```objectForKey:``` multiple times with the same object, the cache can provide the result without hitting the disk or incurring the deserialization cost. (SQLite provides its own internal cache as well, which helps speed up performance when a trip to the database is needed.)
+Additionally, YapDatabaseConnection provides its own internal cache. Caching is an extremely important performance optimization. That is, if you invoke ```objectForKey:``` multiple times with the same object, the cache can provide the result without hitting the disk or incurring the deserialization cost. (SQLite provides its own internal cache as well, which helps speed up performance when a trip to the database is needed.) For more information about the built-in cache, see the [[Cache]] wiki article.
 
 ### Transactions
 
