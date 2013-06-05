@@ -12,7 +12,7 @@ One of the primary concerns of YapDatabase is concurrency, and this article will
 
 ### From the top
 
-In order to use YapDatabase, you start by creating an instance of YapDatabase (or YapCollectionsDatabase). The API at this top level is sparse. This is by design. Just as there is only a single sqlite database file, there is only a single instance of this top level database object. You cannot create a second instance of a top level database object that refers to the same database file. (If you try, it won't work and you'll get an error. This is enforced by the internal YapDatabaseManager class.)
+In order to use YapDatabase, you start by creating an instance of YapDatabase (or YapCollectionsDatabase). The API at this top level is sparse. This is by design. Just as there is only a single sqlite database file, there is only a single instance of this top level database object. You cannot create a second instance of a top level database object that refers to the same database file. (If you try, it won't work and you'll get an error. This is enforced by the internal YapDatabaseManager class.) You gain access to the database via 1 or more connections (YapDatabaseConnection or YapCollectionsDatabaseConnection). More on this later.
 
 ### Serialization & Deserialization
 
