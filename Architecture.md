@@ -16,7 +16,7 @@ In order to use YapDatabase, you start by creating an instance of YapDatabase (o
 
 ### Serialization & Deserialization
 
-When you create the database instance, you specify routines (via blocks) to handle the serialization and deserialization of your objects and metadata. You specify your own routines, or you can use any of the built-in routines. You can specify separate routines for objects vs metadata (if desired).
+When you create the database instance, you specify routines (via blocks) to handle the serialization and deserialization of your objects and metadata. You can specify your own routines, or you can use any of the built-in routines. You can specify separate routines for objects vs metadata (if desired).
 
 The ability to specify your own serialization routines is part of the power and flexibility of YapDatabase. For more detailed information, see the [[Storing Objects]] wiki article.
 
