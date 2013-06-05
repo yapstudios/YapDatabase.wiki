@@ -11,7 +11,7 @@
   </tr>
 </table>
 
-## Getting Started
+## Beginner
 
 <table>
   <tr>
@@ -26,9 +26,18 @@
     <td>[[Collections]]</td>
     <td>Want to use collection/key/value? There's a database for that.</td>
   </tr>
+</table>
+
+## Intermediate
+
+<table>
   <tr>
     <td>[[Cache]]</td>
     <td>Configuring the built-in cache.</td>
+  </tr>
+  <tr>
+    <td>[[LongLivedReadTransactions]]</td>
+    <td>Simplifying database access on the main thread.</td>
   </tr>
 </table>
 
