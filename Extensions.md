@@ -7,7 +7,7 @@ YapDatabase supports extensions. It ships with several useful extensions, and yo
 * Full Text Search
 * R-Tree's
 
-Extensions work rather seamlessly as they were designed to match the existing architecture.
+Extensions work rather seamlessly as they were designed to match the existing architecture of YapDatabase.
 
 ### Overview
 
