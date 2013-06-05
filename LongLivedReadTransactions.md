@@ -25,3 +25,39 @@ This is where **long-lived read-only transactions** come in.
 A read-only transaction represents an immutable snapshot-in-time of the database. But the traditional block-based architecture limits the duration of the snapshot. Long-lived transactions allow you to "bookmark" a snapshot of the database, and ensure that all future read-only transactions use the previously "bookmarked" snapshot. Furthermore, the long-lived architecture allows you to move your "bookmarked" snapshot forward in time in a single atomic operation.
 
 The architecture was designed to solve the main thread dilemma highlighted previously.
+
+**Step One** is to begin a long-lived transaction:
+
+```objective-c
+- (void)viewDidLoad
+{
+    [databaseConnection beginLongLivedReadTransaction];
+
+    // ...
+}
+```
+
+After invoking the ```beginLongLivedReadTransaction``` method, then future invocations of ```readWithBlock``` or ```asyncReadWithBlock``` will use the snapshot that was "bookmarked" at the point-in-time in which you called ```beginLongLivedReadTransaction```.
+
+Now, obviously, you don't want to stay on the same snapshot forever. When the database changes, you want to update your view.
+
+**Step Two** is to listen for YapDatabaseModifiedNotification's:
+
+```objective-c
+- (void)viewDidLoad
+{
+    [databaseConnection beginLongLivedReadTransaction];
+
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(yapDatabaseModified:)
+                                                 name:YapDatabaseModifiedNotification
+                                               object:database];
+}
+
+- (void)yapDatabaseModified:(NSNotification *)notification
+{
+    [database beginLongLivedReadTransaction]; // End & Re-Begin the long-lived transaction atomically
+    [self updateTableOrViewOrWhatever];
+}
+```
+
