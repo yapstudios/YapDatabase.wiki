@@ -87,4 +87,47 @@ But no need to freak out! There's a clear way to handle it:
 }
 ```
 
+As you might imagine, the userInfo of each notification has the juicy details on what changed. As you get more advanced, you can drill into the userInfo and inspect it to see if anything related to your view actually changed. Thus you can be more selective about potentially expensive view updates.
+
 ### Important Warning
+
+**It is absolutely critical that you listen for YapDatabaseModifiedNotification's, and properly move your long-lived transactions forward.** Failure to do so will significantly slow down the database.
+
+In order to provide things like concurrency, snapshots, and long-lived transactions the database uses SQLite's write-ahead log ([WAL](What-is-YapDatabase#concurrency)) mechanism. Here's a really high-level overview on how this works:
+
+- There is the database file, and a separate write-ahead log (WAL)
+- The WAL contains commits that have yet to be synced into the database file
+- As the minimum transaction moves forward in time, old commits are moved from the WAL to the database
+- If the WAL gets too big, the performance of the database begins to suffer
+- Typically this won't ever happen, unless you start a long-lived read transaction and never move it forward!
+
+Think of each read-write commit as having a number, where the number is incremented by 1 each time. So the database file might reflect every commit up to, say, number 12. And each commit after number 12 is in the WAL, like so:
+
+<pre>
+Database: {12}
+WAL: [13, 14]
+       ^   ^
+connection1^
+           ^
+    connection2
+</pre>
+
+In the picture above, connection1 is reading commit #13, and connection2 is on the latest (commit #14). At this point we can move commit #13 into the database file. _Why?_ Because every single connection is at or past commit #13. However, we cannot move commit #14 into the database file. _Why?_ Because connection1 doesn't know about it yet. It's still on commit #13.
+
+In most situations this is perfectly fine. Eventually connection1 will move forward, and all commits in the WAL will get moved into the database. And then the WAL file will get reset (become empty).
+
+But if you use long-lived read transaction, and don't bother to move your transaction forward, then you end up with a situation like this:
+
+**Danger, Will Robinson!**
+<pre>
+Database: {12}
+WAL: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+       ^                                               ^
+connection1                                            ^
+                                                       ^
+                                                connection2
+</pre>
+
+As your WAL file continues to grow, the performance begins to degrade. If left unchecked for an extended number of commits, the sqlite database may become sluggish. What may be even worse is the startup time for a database that encounters a giant WAL file.
+
+The solution is quite simple. Just listen for the proper notification and move your long-lived transactions forward in time (as demonstrated above). 
