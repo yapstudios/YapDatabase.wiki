@@ -116,7 +116,7 @@ In the picture above, connection1 is reading commit #13, and connection2 is on t
 
 In most situations this is perfectly fine. Eventually connection1 will move forward, and all commits in the WAL will get moved into the database. And then the WAL file will get reset (become empty).
 
-But if you use long-lived read transaction, and don't bother to move your transaction forward, then you end up with a situation like this:
+But if you use a long-lived read transaction, and don't bother to move your transaction forward, then you end up with a situation like this:
 
 **Danger, Will Robinson!**
 <pre>
