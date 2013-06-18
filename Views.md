@@ -44,7 +44,7 @@ As mentioned above, there are 3 questions you need to answer when creating a vie
 1. filter & group block
 2. sort block
 
-Let's start with block number 1. The "grouping" block:
+Let's start with block number 1. **The "grouping" block:**
 
 ```objective-c
 groupingBlock = ^NSString *(NSString *key, id object, id metadata){
@@ -62,7 +62,7 @@ When you add or update rows in the database the view automatically invokes the g
 
 Otherwise your grouping block returns a group, which can be any string you want. Once the view knows what group the row belongs to, it then needs to determine the index/position of the row within the group.
 
-This is where block number 2 comes in. The "sorting" block:
+This is where block number 2 comes in. **The "sorting" block:**
 
 ```objective-c
 sortingBlock = ^(NSString *group, NSString *key1, id obj1 id meta1, NSString *key2, id obj2, id meta2){
