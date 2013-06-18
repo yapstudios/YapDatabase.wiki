@@ -65,7 +65,7 @@ Otherwise your grouping block returns a group, which can be any string you want.
 This is where block number 2 comes in. **The "sorting" block:**
 
 ```objective-c
-sortingBlock = ^(NSString *group, NSString *key1, id obj1 id meta1, NSString *key2, id obj2, id meta2){
+sortingBlock = ^(NSString *group, NSString *key1, id obj1, id meta1, NSString *key2, id obj2, id meta2){
 
     if ([group isEqualToString:@"books"])
         return [obj1 compareBookByTitleThenAuthor:obj2];
@@ -89,4 +89,118 @@ It's that simple in principle. In reality, it's a bit more complicated. The view
 Now let's take a look at the init method for YapDatabaseView.
 
 ```objective-c
+@interface YapDatabaseView : YapAbstractDatabaseExtension
+
+- (id)initWithGroupingBlock:(YapDatabaseViewGroupingBlock)groupingBlock
+          groupingBlockType:(YapDatabaseViewBlockType)groupingBlockType
+               sortingBlock:(YapDatabaseViewSortingBlock)sortingBlock
+           sortingBlockType:(YapDatabaseViewBlockType)sortingBlockType;
+
+// ...
 ```
+
+You already know about the groupingBlock. And you know about the sortingBlock. But what are those types?
+
+It all has to do with optimizations. Let's take another look at that sorting block:
+
+```objective-c
+sortingBlock = ^(NSString *group, NSString *key1, id obj1, id meta1, NSString *key2, id obj2, id meta2){
+
+    if ([group isEqualToString:@"books"])
+        return [obj1 compareBookByTitleThenAuthor:obj2];
+    else
+        return [obj1 compareMagazineByMonthThenTitle:obj2];
+};
+```
+
+You'll notice that the sorting block doesn't inspect the metadata. Sorting is entirely dependent on the object. So what happens if we make a change to the metadata for a particular key, but we don't change the object? Will the view have to go through the trouble of re-checking the index of the key, and invoking our sorting block needlessly?
+
+In this case, the answer is YES. But we can fix that. We can simply change the parameters to our sorting block, and thus we can inform the view that metadata doesn't impact sorting:
+
+```objective-c
+sortingBlock = ^(NSString *group, NSString *key1, id obj1, NSString *key2, id obj2){
+
+    if ([group isEqualToString:@"books"])
+        return [obj1 compareBookByTitleThenAuthor:obj2];
+    else
+        return [obj1 compareMagazineByMonthThenTitle:obj2];
+};
+```
+
+And voilà! The view can now make various optimizations since it knows that metadata doesn't affect the sort order. In fact, you could make the exact same change to the grouping block. And this brings us to the different types of blocks that you can use. They are defined in the YapDatabaseView header file as follows:
+
+```objective-c
+typedef NSString* (^YapDatabaseViewGroupingWithKeyBlock)(NSString *key);
+typedef NSString* (^YapDatabaseViewGroupingWithObjectBlock)(NSString *key, id object);
+typedef NSString* (^YapDatabaseViewGroupingWithMetadataBlock)(NSString *key, id metadata);
+typedef NSString* (^YapDatabaseViewGroupingWithObjectAndMetadataBlock)(NSString *key, id object, id metadata);
+
+typedef NSComparisonResult (^YapDatabaseViewSortingWithKeyBlock) \
+                 (NSString *group, NSString *key1, NSString *key2);
+typedef NSComparisonResult (^YapDatabaseViewSortingWithObjectBlock) \
+                 (NSString *group, NSString *key1, id object1, NSString *key2, id object2);
+typedef NSComparisonResult (^YapDatabaseViewSortingWithMetadataBlock) \
+                 (NSString *group, NSString *key1, id metadata, NSString *key2, id metadata2);
+typedef NSComparisonResult (^YapDatabaseViewSortingWithObjectAndMetadataBlock) \
+                 (NSString *group, NSString *key1, id object1, id metadata1, NSString *key2, id object2, id metadata2);
+```
+
+As you can see there are a number of options. There is only one caveat:
+
+**Given a block with an unknown set of parameters, there is no public API to extract the number or type of parameters.**
+
+This is unfortunate. Especially because the tools exist to do so for much of the rest of objective-c. So until this is fixed, you also have to tell the init method something about the block type that you're passing in. And this is what the other 2 parameters of the init method are for.
+
+The type parameters are also defined in the YapDatabaseView header file:
+
+```objective-c
+typedef enum {
+	YapDatabaseViewBlockTypeWithKey,
+	YapDatabaseViewBlockTypeWithObject,
+	YapDatabaseViewBlockTypeWithMetadata,
+	YapDatabaseViewBlockTypeWithObjectAndMetadata
+} YapDatabaseViewBlockType;
+```
+
+### Putting it all together
+
+We have everything we need to code the full initialization process.
+
+```objective-c
+YapDatabaseViewBlockType groupingBlockType;
+YapDatabaseViewGroupingWithKeyBlock groupingBlock;
+
+YapDatabaseViewBlockType sortingBlockType;
+YapDatabaseViewSortingWithObjectBlock sortingBlock;
+
+groupingBlockType = YapDatabaseViewBlockTypeWithObject;
+groupingBlock = ^NSString *(NSString *key, id object){
+
+    if ([object isKindOfClass:[BNBook class]])
+        return @"books";
+    if ([object isKindOfClass:[BNMagazine class]])
+        return @"magazines";
+
+    return nil; // exclude from view
+};
+
+sortingBlockType = YapDatabaseViewBlockTypeWithObject;
+sortingBlock = ^(NSString *group, NSString *key1, id obj1, NSString *key2, id obj2){
+
+    if ([group isEqualToString:@"books"])
+        return [obj1 compareBookByTitleThenAuthor:obj2];
+    else
+        return [obj1 compareMagazineByMonthThenTitle:obj2];
+};
+
+YapDatabaseView *databaseView =
+    [[YapDatabaseView alloc] initWithGroupingBlock:groupingBlock
+                                 groupingBlockType:groupingBlockType
+                                      sortingBlock:sortingBlock
+                                  sortingBlockType:sortingBlockType];
+```
+
+Now that we have a view instance, it's time to plug it into the database system.
+
+### Registering a view
+
