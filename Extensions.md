@@ -31,24 +31,24 @@ In order to use an extension, you must go through the registration process. Here
 
 1. Create an instance of your extension (configured however you like).
 
-```objective-c
-YapDatabaseView *salesView = [[YapDatabaseView alloc] initWith...];
-```
+    ```objective-c
+    YapDatabaseView *salesView = [[YapDatabaseView alloc] initWith...];
+    ```
 
 2. Register the extension instance with the database. When you do this, you choose a name for the extension instance. This name can be whatever you want. (Recall that it's possible to register multiple instances of the same extension class.)
 
-```objective-c
-[database registerExtension:salesView withName:@"sales"];
-```
+    ```objective-c
+    [database registerExtension:salesView withName:@"sales"];
+    ```
 
 3. Once registered, the extension can be accessed from within any transaction by simply using the registered name.
 
-```objective-c
-[databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
-
-    topUsaSale = [[transaction ext:@"sales"] objectAtIndex:0 inGroup:@"usa"];
-}];
-```
+    ```objective-c
+    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
+    
+        topUsaSale = [[transaction ext:@"sales"] objectAtIndex:0 inGroup:@"usa"];
+    }];
+    ```
 
 As you can imagine, each extension provides a number of new API's that allow you to interact with it. The YapDatabaseView extension (in the example above) provides a persistent "view" of the data. That is, imagine a SQL query which does something like:
 
