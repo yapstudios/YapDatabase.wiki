@@ -204,3 +204,27 @@ Now that we have a view instance, it's time to plug it into the database system.
 
 ### Registering a view
 
+A view is an extension to YapDatabase. In fact, it is one of several standard extensions that ship with YapDatabase. You are even free to create your own.
+
+Extensions are completely optional. You can use zero of them, or multiples of them. You can even create multiple views.
+
+For example, you might use one view to order books based on a standard sorting scheme. While another view is used exclusively for sorting the best sellers in order of popularity. So a particular book might show up in both views.
+
+Extensions work rather seamlessly behind the scenes. Once an instance of an extension is plugged into the database, it takes part in the transactions. So you can query an extension directly for information. Plus an extension is inherently part of a readwrite transaction, without you having to do anything special. Anytime you make changes to the database, all active extensions are automatically notified of the change you made. This is how views can automatically update themselves. When you invoke ``setObject:forKey:``, the view is automatically invoked with the change so that it may update itself.
+
+So the next step after creating an instance of a view (as we did above), is to "register" it with the database. Once it's registered, it can automatically update itself. And we can query it to get information.
+
+The registration process is fairly simple. It uses a simple naming convention:
+
+```objective-c
+[database registerExtension:databaseView withName:@"order"];
+```
+
+As mentioned above, you might actually use multiple view instances. To do this you'd simply use a different name during the registration process:
+
+```objective-c
+[database registerExtension:anotherDatabaseView withName:@"best-sellers"];
+```
+
+### Accessing a view
+
