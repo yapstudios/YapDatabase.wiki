@@ -228,3 +228,12 @@ As mentioned above, you might actually use multiple view instances. To do this y
 
 ### Accessing a view
 
+Once registered, a view can be accessed from within any transaction by simply using the registered name.
+
+```objective-c
+[databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
+
+    objectForRow = [[transaction ext:@"order"] objectAtIndex:indexPath.row inGroup:@"books"];
+}];
+```
+
