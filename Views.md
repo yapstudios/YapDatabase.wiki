@@ -21,7 +21,7 @@ In SQL this translates into:
 - GROUP BY ...  (group)
 - ORDER BY ...  (sort)
 
-A view provides the same functionality. In fact, the term "view" is meant to describe a particular way of "viewing" your data.
+A view provides the same functionality. In fact, **the term "view" is meant to describe a particular way of "viewing" your data**.
 
 When you create a view you start by answering the 3 questions above. But you don't do so with an esoteric SQL query string. It's even easier. You simply provide a block of code.
 
