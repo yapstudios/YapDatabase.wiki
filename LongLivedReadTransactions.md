@@ -110,7 +110,7 @@ YapDatabaseModifiedNotification has all the juicy details on what changed. And t
 
 ### Important Warning
 
-**It is absolutely critical that you listen for YapDatabaseModifiedNotification's, and properly move your long-lived transactions forward.** Failure to do so will significantly slow down the database.
+**It is absolutely critical that you listen for YapDatabaseModifiedNotification's, and properly move your long-lived transactions forward.** Failure to do so could significantly slow down the database.
 
 In order to provide things like concurrency, snapshots, and long-lived transactions the database uses SQLite's write-ahead log ([WAL](What-is-YapDatabase#concurrency)) mechanism. Here's a really high-level overview on how this works:
 
