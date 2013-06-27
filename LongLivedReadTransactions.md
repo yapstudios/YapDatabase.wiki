@@ -59,7 +59,7 @@ Now, obviously, you don't want to stay on the same snapshot forever. When the da
 - (void)yapDatabaseModified:(NSNotification *)notification
 {
     [databaseConnection beginLongLivedReadTransaction]; // End & Re-Begin the long-lived transaction atomically
-    [self updateTableOrViewOrWhatever];
+    [self updateView];
 }
 ```
 
@@ -82,7 +82,7 @@ But no need to freak out! There's a clear way to handle it:
     // Also grab all the notifications for all the commits that I jump.
     NSArray *notifications = [databaseConnection beginLongLivedReadTransaction];
     if ([notifications count] > 0) {
-        [self updateTableOrViewOrWhatever];
+        [self updateView];
     }
 }
 ```
