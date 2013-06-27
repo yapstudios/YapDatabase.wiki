@@ -124,11 +124,11 @@ Think of each read-write commit as having a number, where the number is incremen
 
 <pre>
 Database: {12}
-WAL: [13, 14]
-       ^   ^
-connection1^
-           ^
-    connection2
+WAL     : [13, 14]
+            ^   ^
+   connection1  ^
+                ^
+       connection2
 </pre>
 
 In the picture above, connection1 is reading commit #13, and connection2 is on the latest (commit #14). At this point we can move commit #13 into the database file. _Why?_ Because every single connection is at or past commit #13. However, we cannot move commit #14 into the database file. _Why?_ Because connection1 doesn't know about it yet. It's still on commit #13.
@@ -140,11 +140,11 @@ But if you use a long-lived read transaction, and don't bother to move your tran
 **Danger, Will Robinson!**
 <pre>
 Database: {12}
-WAL: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
-       ^                                               ^
-connection1                                            ^
-                                                       ^
-                                                connection2
+WAL     : [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+            ^                                               ^
+   connection1                                              ^
+                                                            ^
+                                                   connection2
 </pre>
 
 As your WAL file continues to grow, the performance begins to degrade. If left unchecked for an extended number of commits, the sqlite database may become sluggish. What may be even worse is the startup time for a database that encounters a giant WAL file.
