@@ -49,7 +49,7 @@ The second feature is the YapDatabaseModifiedNotification. These notifications a
 }
 ```
 
-As you can see, these 2 features allow you to write code in a natural manner on the main thread. Even though you have all the power and concurrency that YapDatabase provides, you can easily provide a stable database connection for the main thread. And you can easily manage moving your UI from one state to another.
+As you can see, these 2 features allow you to write code in a natural manner on the main thread. Even though you have all the power and concurrency of YapDatabase throughout the rest of your app, you can easily provide a stable database connection for the main thread. And you can easily manage moving your UI from one state to another.
 
 ### But wait! There's more!
 
