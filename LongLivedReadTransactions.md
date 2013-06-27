@@ -58,7 +58,7 @@ Now, obviously, you don't want to stay on the same snapshot forever. When the da
 
 - (void)yapDatabaseModified:(NSNotification *)notification
 {
-    [database beginLongLivedReadTransaction]; // End & Re-Begin the long-lived transaction atomically
+    [databaseConnection beginLongLivedReadTransaction]; // End & Re-Begin the long-lived transaction atomically
     [self updateTableOrViewOrWhatever];
 }
 ```
@@ -80,14 +80,33 @@ But no need to freak out! There's a clear way to handle it:
 {
     // End & Re-Begin the long-lived transaction atomically.
     // Also grab all the notifications for all the commits that I jump.
-    NSArray *notifications = [database beginLongLivedReadTransaction];
+    NSArray *notifications = [databaseConnection beginLongLivedReadTransaction];
     if ([notifications count] > 0) {
         [self updateTableOrViewOrWhatever];
     }
 }
 ```
 
-As you might imagine, the userInfo of each notification has the juicy details on what changed. As you get more advanced, you can drill into the userInfo and inspect it to see if anything related to your view actually changed. Thus you can be more selective about potentially expensive view updates.
+### Did the change affect my view?
+
+YapDatabaseModifiedNotification has all the juicy details on what changed. And there are various methods you can use to inspect the notification to see if anything related to your view actually changed. Thus you can be more selective about potentially expensive view updates.
+
+```objective-c
+- (void)yapDatabaseModified:(NSNotification *)notification
+{
+    // End & Re-Begin the long-lived transaction atomically.
+    // Also grab all the notifications for all the commits that I jump.
+    NSArray *notifications = [database beginLongLivedReadTransaction];
+
+    // Update views if needed
+    if ([databaseConnection hasChangeForKey:itemId inNotifications:notifications]) {
+        [self updateItemView];
+    }
+    if ([databaseConnection hasChangeForKey:cartId inNotifications:notifications]) {
+        [self updateShoppingCartImage];
+    }
+}
+```
 
 ### Important Warning
 
