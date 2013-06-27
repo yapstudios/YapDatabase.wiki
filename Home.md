@@ -39,6 +39,10 @@
     <td>[[LongLivedReadTransactions]]</td>
     <td>Simplifying database access on the main thread.</td>
   </tr>
+  <tr>
+    <td>[[YapDatabaseModifiedNotification]]</td>
+    <td>Simplifying updates to your views.</td>
+  </tr>
 </table>
 
 ## Advanced
