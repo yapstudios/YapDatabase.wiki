@@ -105,33 +105,33 @@ If a picture is worth a thousand words, what's the ratio for code?
 
     [self.tableView beginUpdates];
 	
-    for (YapDatabaseViewOperation *operation in changes)
+    for (YapDatabaseViewChange *change in changes)
     {
-        switch (operation.type)
+        switch (change.type)
         {
-            case YapDatabaseViewOperationDelete :
+            case YapDatabaseViewChangeDelete :
             {
-                [self.tableView deleteRowsAtIndexPaths:@[ operation.indexPath ]
+                [self.tableView deleteRowsAtIndexPaths:@[ change.indexPath ]
                                       withRowAnimation:UITableViewRowAnimationAutomatic];
                 break;
             }
-            case YapDatabaseViewOperationInsert :
+            case YapDatabaseViewChangeInsert :
             {
-                [self.tableView insertRowsAtIndexPaths:@[ operation.newIndexPath ]
+                [self.tableView insertRowsAtIndexPaths:@[ change.newIndexPath ]
                                       withRowAnimation:UITableViewRowAnimationAutomatic];
                 break;
             }
-            case YapDatabaseViewOperationMove :
+            case YapDatabaseViewChangeMove :
             {
-                [self.tableView deleteRowsAtIndexPaths:@[ operation.indexPath ]
+                [self.tableView deleteRowsAtIndexPaths:@[ change.indexPath ]
                                       withRowAnimation:UITableViewRowAnimationAutomatic];
-                [self.tableView insertRowsAtIndexPaths:@[ operation.newIndexPath ]
+                [self.tableView insertRowsAtIndexPaths:@[ change.newIndexPath ]
                                       withRowAnimation:UITableViewRowAnimationAutomatic];
                 break;
             }
-            case YapDatabaseViewOperationUpdate :
+            case YapDatabaseViewChangeUpdate :
             {
-                [self.tableView reloadRowsAtIndexPaths:@[ operation.indexPath ]
+                [self.tableView reloadRowsAtIndexPaths:@[ change.indexPath ]
                                       withRowAnimation:UITableViewRowAnimationAutomatic];
                 break;
             }
