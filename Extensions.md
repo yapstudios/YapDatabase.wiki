@@ -103,11 +103,30 @@ In order to use an extension, you must go through the registration process. Here
 
 As you can imagine, each extension provides a number of new API's that allow you to interact with it. The YapDatabaseView extension (in the example above) provides a persistent "view" of the data. That is, imagine a SQL query which does something like:
 
+```
 SELECT ... FROM database
 WHERE (filtering criteria...)
 GROUP BY (grouping criteria...)
 ORDER BY (sorting criteria...)
+```
 
-You provide the filtering, grouping and sorting criteria to the view, and it handles the rest.
+You provide the filtering, grouping and sorting criteria to the view, and it handles all the rest. It automatically updates itself when you make changes to the database. And it tells you exactly what changes occurred within the view (such as index 5 moved to index 3).
+
+### Re-Registration
+
+Registering your extension(s) is something you do everytime you initialize the database. If you haven't made any changes to the configuration of the extension since last app run, then the extension will register very quickly.
+
+If you have made changes to the configuration of the extension, then it may need to update itself. For example, say you have a view, and you've decided to change the sorting criteria. So you make the appropriate changes to the view configuration, and relaunch the app.
+
+(More details on configuring and updating views are available on the [[Views]] page.)
+
+The view will see that you've made changes to the sorting criteria, and it will go about updating itself. As such, you may want to use an async registration so it doesn't slow down your app launch:
+
+```objective-c
+[database asyncRegisterExtension:salesView withName:@"sales" completionBlock:^(BOOL ready){
+
+    NSLog(@"The 'sales' view is updated, and ready for use, using the updated sorting criteria.");
+}];
+```
 
 ### Internals
