@@ -85,7 +85,7 @@ sortingBlock = ^(NSString *group, NSString *key1, id obj1, id meta1, NSString *k
 
 With the sorting block, the view can easily compare a new or updated row with existing rows in the same group. And thus the view will efficiently update itself whenever need be.
 
-### Elementary, my dear Watson
+### Understanding Views
 
 As you can see, it's fairly straightforward to create the blocks a view needs. But you might still be a little confused about views. _How do they work? What are they doing internally?_
 
@@ -105,7 +105,7 @@ In reality, it's a bit more complicated. The view needs to store the ordered arr
 
 But if you think about a view like the dictionary above, you get the idea.
 
-### Back to the Code
+### Initialization Tips
 
 Now let's take a look at the init method for YapDatabaseView.
 
@@ -166,24 +166,26 @@ typedef NSComparisonResult (^YapDatabaseViewSortingWithRowBlock) \
                  (NSString *group, NSString *key1, id object1, id metadata1, NSString *key2, id object2, id metadata2);
 ```
 
-As you can see there are a number of options. There is only one caveat:
-
-**Given a block with an unknown set of parameters, there is no public API to extract the number or type of parameters.**
-
-This is unfortunate. Especially because the tools exist to do so for much of the rest of objective-c. So until this is fixed, you also have to tell the init method something about the block type that you're passing in. And this is what the other 2 parameters of the init method are for.
-
-The type parameters are also defined in the YapDatabaseView header file:
+As you can see there are a number of options. The type parameters are also defined in the YapDatabaseView header file:
 
 ```objective-c
 typedef enum {
 	YapDatabaseViewBlockTypeWithKey,
 	YapDatabaseViewBlockTypeWithObject,
 	YapDatabaseViewBlockTypeWithMetadata,
-	YapDatabaseViewBlockTypeWithObjectAndMetadata
+	YapDatabaseViewBlockTypeWithRow
 } YapDatabaseViewBlockType;
 ```
 
-### Putting it all together
+Simply pass the type enum that matches the block you're passing.
+
+> Why can't the view simply inspect the block I pass and infer the type?
+>
+> Sadly, there is no public API to extract the number or type of parameters for a given block. This is unfortunate. Especially because the tools exist to do similar tasks for objective-c methods.
+>
+> However, even if this were fixed, there would still be complications between YapDatabaseViewBlockTypeWithObject vs YapDatabaseViewBlockTypeWithMetadata, as these two blocks have the same number and type of parameters.
+
+### Full init example
 
 We have everything we need to code the full initialization process.
 
@@ -316,4 +318,3 @@ For the full API, please see the relevant header page:
 [YapCollectionsDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Collection-Key-Value/YapCollectionsDatabaseViewTransaction.h)
 
 ### Animating updates in TableViews & CollectionViews
-
