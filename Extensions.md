@@ -129,4 +129,42 @@ The view will see that you've made changes to the sorting criteria, and it will 
 }];
 ```
 
-### Internals
+### On-The-Fly Registration
+
+You can register an extension at any point while using the database. For example, you may opt to create a view only for a particular viewController.
+
+As part of the registration process, the view will enumerate over the existing rows in the database, and automatically populate itself according to its configuration.
+
+The database keeps track of which extensions are registered, under which names, what classes they're using, and whether or not they're up-to-date. Long story short, the database knows if you're registering an extension for the first time, or simply re-registering it from a previous app launch. It passes this information along to the extension, which allows it to re-register quickly, or automatically populate itself when needed.
+
+### On-The-Fly Unregistration
+
+Just as you can bring up extensions on-the-fly, you can take them down on-the-fly.
+
+Unregistering an extension removes it from the database, and results in the associated underlying sqlite table(s) for the extension being dropped.
+
+```objective-c
+[database unregisterExtension:@"sales"];
+```
+
+As you'd imagine, there are asynchronous versions of this too.
+
+### Automatic Unregistration
+
+> What if I no longer need an extension? Like, I used it in version 1 of my app. But I'm doing something different in version 2, and I don't need it anymore. I know I can simply not register the extension anymore, but I want the database to delete the underlying table(s) the extension was using. Do I have to create the instance, and register it, just so I can unregister it?
+
+Actually, you don't have to do a thing. Just don't register the extension anymore and the tables will be automatically deleted.
+
+Here's how it works:
+
+When you register an extension, the database records the name you used to register the extension, along with the class name of the extension.
+
+When you unregister an extension, you simply pass the registered name. At this point, YapDatabase will invoke a class method on the associated class to delete the associated tables. So as long as YapDatabase can still find the class associated with the extension, it can delete any associated underlying sqlite tables.
+
+If you want to be explicit about it, you can manually invoke the ```unregisterExtension:``` method. All you'd have to do is pass it the name you were using back in version 1 of your app, and it will then use the corresponding extension class to execute the code to delete the tables ("DROP TABLE IF EXISTS ...").
+
+However, all this will happen automatically for you. YapDatabase knows what extensions you had previously registered. So if you don't re-register them on a subsequent app launch, and then proceed to make modifications to the database, YapDatabase will recognize that the extension(s) are now out-of-sync with the database, and will proceed to delete them.
+
+(YapDatabase will automatically drop the table(s) associated with orphaned extensions within the first read-write transaction that makes changes to the database.)
+
+Long story short: just stop registering the extension, and YapDatabase will automatically do the right thing.
