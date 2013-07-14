@@ -91,7 +91,19 @@ As you can see, it's fairly straightforward to create the blocks a view needs. B
 
 **A view simply stores an ordered array of keys.**
 
-It's that simple in principle. In reality, it's a bit more complicated. The view needs to store the ordered array of keys to the database, and it needs to do so efficiently. So it splits up the array into pages, and other such little tricks. But you get the idea.
+It's pretty much that simple. In fact, you can conceptualize a view as a dictionary, where the keys are the groups you specified, and the values are ordered arrays of keys. For example:
+
+```
+// Conceptualize a view like this NSDictionary:
+@{
+    @"books"     : @[ @"key24", @"key7", @"key11", @"key92", @"key15" ],
+    @"magazines" : @[ @"key60", @"key49", @"key82" ]
+};
+```
+
+In reality, it's a bit more complicated. The view needs to store the ordered array of keys to the database, and it needs to do so efficiently. So it splits up the array into pages. It also has an efficient mechanism to figure out if a given key is part of a group...
+
+But if you think about a view like the dictionary above, you get the idea.
 
 ### Back to the Code
 
