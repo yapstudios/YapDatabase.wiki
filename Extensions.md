@@ -1,27 +1,78 @@
 ### The following article applies to version 2.0+
 
-YapDatabase supports extensions. It ships with several useful extensions, and you can write your own as well. The following extensions are currently planned:
+YapDatabase supports extensions. An extension provides additional functionality beyond that provided by the key/value API.
 
-* Secondary Indexes
+YapDatabase ships with several useful extensions, and you can write your own as well. The following extensions are currently planned:
+
 * Views
+* Secondary Indexes
 * Full Text Search
 * R-Tree's
 
-Extensions work rather seamlessly as they were designed to match the existing architecture of YapDatabase.
-
 ### Overview
 
-An extension implements a number of "hook" methods. YapDatabase automatically invokes these hooks in response to changes that are made to the database. Let's look at a concrete example:
+Extensions work rather seamlessly as they were designed to match the existing architecture of YapDatabase.
+
+The architecture was designed around 3 core principles:
+- Automatic
+- Transactional
+- Persistent 
+
+### Automatic
+
+One of the best features of extensions is that they automatically update themselves. Let's look at a concrete example. First, this is what your code looks like before you start using extensions:
 
 ```objective-c
 [databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
-
+    // without extensions:
     [transaction setObject:myObject forKey:@"abc123"];
 }];
 ```
-The above code doesn't look any different from how you're used to interacting with the database. But internally, your change to the database is forwarded to any extension you may be using. Essentially, there is a hook method that corresponds to ```setObject:forKey:``` that extensions implement. Extensions take part in the read-write transaction, are notified of all changes you make, and have full access to the sqlite internals.
+And this is what your code looks like after you start using extensions:
+```objective-c
+[databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
+    // with extensions:
+    [transaction setObject:myObject forKey:@"abc123"];
+    // nothing else to do...
+    // the extensions are automatically notified of the change,
+    // and automatically updated.
+}];
+```
+As you can see, there are no differences. So if you already have a bunch of code, you don't have to worry about making a ton of changes throughout your application.
 
-So an extension may create it's own sqlite table. Or perhaps multiple tables. Or perhaps it uses an existing sqlite module (which may in turn create its own virtual table). Or perhaps the extension resides fully in memory. It all depends on what the extension is trying to achieve.
+Once you register an extension, it is automatically forwarded any changes you make to the database. Essentially, there are internal "hook" methods that extensions implement. These hook methods correspond to the existing read-write API. So, from the example above, a call to ```setObject:forKey:``` is automatically forwarded to all registered extensions. This allows extensions to automatically keep their data up-to-date.
+
+### Transactional
+
+The transaction is a core component of YapDatabase. As such, extensions are fully integrated into the transactional architecture.
+
+That is, if you start a read-only transaction, you know you have a "snapshot-in-time" of the database at that moment. The data will not change during your transaction, even if a background thread is making changes. This is the power of transactions. And extensions work the same way.
+
+In fact, you access your extension(s) in the exact same way you're used to accessing the database: through a transaction
+
+```objective-c
+[databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
+
+    topUsaSale = [[transaction ext:@"sales"] objectAtIndex:0 inGroup:@"usa"];
+}];
+```
+
+The same goes for read-write transactions. So if you make changes to the database, you know those changes, and any changes that may have automatically occurred to extensions, are all part of the atomic read-write transaction.
+
+So extensions are transactional and atomic, just like the database is.
+
+### Persistent
+
+Extensions have full access to the sqlite internals. So an extension may create it's own sqlite table(s). Or perhaps it uses an existing sqlite module (which may in turn create its own virtual table).
+
+The point is this: The data that an extension writes to the database is persistent, just like the rest of the key/value API.
+
+So an extension doesn't have to re-create its data on every app launch (assuming you don't change its configuration). It may simply read from its existing internal sqlite table.
+
+_Note: Its also legal to create extensions that reside fully in memory. It all depends on what the extension is trying to achieve._
+
+
+***
 
 ### Registration
 
@@ -60,4 +111,3 @@ ORDER BY (sorting criteria...)
 You provide the filtering, grouping and sorting criteria to the view, and it handles the rest.
 
 ### Internals
-
