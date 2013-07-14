@@ -47,6 +47,10 @@ Let's start with block number 1. **The "grouping" block:**
 ```objective-c
 groupingBlock = ^NSString *(NSString *key, id object, id metadata){
 
+    // The parameters to the block come from a row in the database.
+    // You can inspect the parameters, and determine if the row is included in the view.
+    // And if so, you can decide which "group" it belongs to.
+
     if ([object isKindOfClass:[BNBook class]])
         return @"books";
     if ([object isKindOfClass:[BNMagazine class]])
