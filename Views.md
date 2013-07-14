@@ -154,7 +154,7 @@ And voilà! The view can now make various optimizations since it knows that meta
 typedef NSString* (^YapDatabaseViewGroupingWithKeyBlock)(NSString *key);
 typedef NSString* (^YapDatabaseViewGroupingWithObjectBlock)(NSString *key, id object);
 typedef NSString* (^YapDatabaseViewGroupingWithMetadataBlock)(NSString *key, id metadata);
-typedef NSString* (^YapDatabaseViewGroupingWithObjectAndMetadataBlock)(NSString *key, id object, id metadata);
+typedef NSString* (^YapDatabaseViewGroupingWithRowBlock)(NSString *key, id object, id metadata);
 
 typedef NSComparisonResult (^YapDatabaseViewSortingWithKeyBlock) \
                  (NSString *group, NSString *key1, NSString *key2);
@@ -162,7 +162,7 @@ typedef NSComparisonResult (^YapDatabaseViewSortingWithObjectBlock) \
                  (NSString *group, NSString *key1, id object1, NSString *key2, id object2);
 typedef NSComparisonResult (^YapDatabaseViewSortingWithMetadataBlock) \
                  (NSString *group, NSString *key1, id metadata, NSString *key2, id metadata2);
-typedef NSComparisonResult (^YapDatabaseViewSortingWithObjectAndMetadataBlock) \
+typedef NSComparisonResult (^YapDatabaseViewSortingWithRowBlock) \
                  (NSString *group, NSString *key1, id object1, id metadata1, NSString *key2, id object2, id metadata2);
 ```
 
