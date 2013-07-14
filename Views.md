@@ -311,10 +311,12 @@ As you may imagine, there's a large API for working with views. Here's a small s
 
 - (void)enumerateKeysInGroup:(NSString *)group
                   usingBlock:(void (^)(NSString *key, NSUInteger index, BOOL *stop))block;
+
+- (id)objectAtIndex:(NSUInteger)index inGroup:(NSString *)group;
 ```
 
 For the full API, please see the relevant header page:
-[YapDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Key-Value/YapDatabaseViewTransaction.h)
-[YapCollectionsDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Collection-Key-Value/YapCollectionsDatabaseViewTransaction.h)
+* [YapDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Key-Value/YapDatabaseViewTransaction.h)
+* [YapCollectionsDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Collection-Key-Value/YapCollectionsDatabaseViewTransaction.h)
 
 ### Animating updates in TableViews & CollectionViews
