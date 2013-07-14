@@ -320,3 +320,51 @@ For the full API, please see the relevant header page:
 * [YapCollectionsDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Collection-Key-Value/YapCollectionsDatabaseViewTransaction.h)
 
 ### Animating updates in TableViews & CollectionViews
+
+YapDatabase simplifies many aspects of database development. It provides a simple Objective-C API. It has a straight-forward concurrency model that is a pleasure to use. And it provides a number of other great features such as built-in caching & views.
+
+But sometimes the database itself isn't the difficult aspect of development. Sometimes it's updating the UI and keeping it in-sync with the underlying data model.
+
+This is where YapDatabase really shines. Views were designed to be the data source for UI components. Inclusive in this design is a simple mechanism that makes it dead-simple to animate changes to tableViews and collectionViews.
+
+Here's an overview:
+
+- You create a view to filter, group & sort your data, however you might want to display it in the UI.
+- The rest of the app doesn't have to know anything about your view. It simply updates the data in the database as needed.
+- The view translates any changes that are made (per transaction) into a list of changes that are easily passed to a tableView or collectionView for animations.
+
+There are 2 features of YapDatabase that make all this possible (and make it dead simple to keep the user interface in-sync with the data layer).
+
+1. [Long-Lived Read Transactions](LongLivedReadTransactions)
+1. [[YapDatabaseModifiedNotification]]
+
+Each of these technologies has its own wiki article. For more information, you are encouraged to read the corresponding articles, linked above. For this article, we're just going to give an overview of the technologies as they apply to views.
+
+### Long-Lived Read Transactions
+
+From an abstract perspective, it's easy to think in terms of transactions. We execute a read-write transaction and make some changes to the database. And after the transaction is complete we know that future transactions will see the changes. But the problem is, we don't always think in terms of transactions. This is especially true on the main thread. Consider the following code:
+
+```objective-c
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath
+{
+    __block id onSaleItem = nil;
+    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
+        onSaleItem = [[transaction ext:@"view"] objectAtIndex:indexPath.row inGroup:@"sales"];
+    }];
+    
+    // configure and return cell...
+}
+```
+
+At first glance, this code looks correct. In fact, this is the natural and recommended way to write this code. But what about in terms of transactions? What happens if we execute a read-write transaction on a background thread and remove a bunch of sales items? And meanwhile the main thread is chugging away, populating the tableView or scrolling the tableView, and invoking the above dataSource method?
+
+The answer is that things are going to get out-of-sync. At least temporarily. View controllers such as tableViews and collectionViews require a stable data source. The underlying data needs to remain in a consistent state, until the main thread is able to process a notification (for example), and update the view controller and underlying data in a synchronized fashion.
+
+This is where **long-lived read-only transactions** come in.
+
+A read-only transaction represents an immutable snapshot-in-time of the database. But the traditional block-based architecture limits the duration of the snapshot. Long-lived transactions allow you to "bookmark" a snapshot of the database, and ensure that all future read-only transactions use the previously "bookmarked" snapshot. Furthermore, the long-lived architecture allows you to move your "bookmarked" snapshot forward in time in a single atomic operation.
+
+The architecture was designed to make it easy to use YapDatabase without having to worry about asynchronous read-write issues. Your main thread can move from one steady-state to another. And the code-block above will work just fine, without worrying about transaction issues.
+
+### YapDatabaseModifiedNotification
+
