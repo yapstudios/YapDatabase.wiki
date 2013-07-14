@@ -29,9 +29,9 @@ _Code ?!? Like I can use regular old objective-c code ?!?_
 
 Yup. For example, the sorting block is kinda like writing a compare method. It's both easy and powerful because you have access to any code you need. (So if you've ever wanted to sort strings using Apple's localized string compare methods, then you're in luck.) More on this in a moment.
 
-A view is also persistent.
+**A view is also persistent.**
 
-You set it up once and you're done. Any modifications to the database are automatically handled by the view. That is, you can modify the database just as you always have, and the view will automatically update itself according to the changes you make (insertions, deletions, updates, etc).
+You set it up once and you're done. **Any modifications to the database are automatically handled by the view.** That is, you can modify the database just as you always have, and the view will automatically update itself according to the changes you make (insertions, deletions, updates, etc).
 
 If you're familiar with Core Data, then you can also think of a view like a NSFetchedResultsController. And in fact a view also has a notification mechanism that tells you when something changed, and exactly what indexes were added, deleted, moved, etc.
 
@@ -231,9 +231,9 @@ Extensions are completely optional. You can use zero of them, or multiples of th
 
 For example, you might use one view to order books based on a standard sorting scheme. While another view is used exclusively for sorting the best sellers in order of popularity. So a particular book might show up in both views.
 
-Extensions work rather seamlessly behind the scenes. Once an instance of an extension is plugged into the database, it takes part in the transactions. So you can query an extension directly for information. Plus an extension is inherently part of a readwrite transaction, without you having to do anything special. Anytime you make changes to the database, all active extensions are automatically notified of the change you made. This is how views can automatically update themselves. When you invoke ``setObject:forKey:``, the view is automatically invoked with the change so that it may update itself.
+The next step after creating an instance of a view (as we did above), is to "register" it with the database. Once registered, the extension becomes a part of the database, and it can automatically update itself. Plus we can query it to get information.
 
-So the next step after creating an instance of a view (as we did above), is to "register" it with the database. Once it's registered, it can automatically update itself. And we can query it to get information.
+There is a full wiki article that discusses [[Extensions]] if you want more information. In this article, we're just going to briefly review the registration process in order to continue our discussion on views.
 
 The registration process is fairly simple. It uses a simple naming convention:
 
@@ -247,9 +247,41 @@ As mentioned above, you might actually use multiple view instances. To do this y
 [database registerExtension:anotherDatabaseView withName:@"best-sellers"];
 ```
 
+### Automatic, Transactional & Persistent
+
+All extensions, including views, share 3 core principles.
+
+First, **a view updates itself automatically**. Let's look at a concrete example:
+
+This is what your code looks like before you start using extensions:
+
+```objective-c
+[databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
+    // without extensions:
+    [transaction setObject:myObject forKey:@"abc123"];
+}];
+```
+And this is what your code looks like after you start using extensions:
+```objective-c
+[databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
+    // with extensions:
+    [transaction setObject:myObject forKey:@"abc123"];
+    // nothing else to do...
+    // the extensions are automatically notified of the change,
+    // and automatically updated.
+}];
+```
+As you can see, there are no differences. So if you already have a bunch of code, you don't have to worry about making a ton of changes throughout your application.
+
+Extensions work seamlessly behind the scenes. Once an instance of an extension is plugged into the database, it takes part in the transactions. So you can query an extension directly for information. Plus an extension is inherently part of a readwrite transaction, without you having to do anything special. Anytime you make changes to the database, all active extensions are automatically notified of the change you made. This is how views can automatically update themselves. When you invoke ``setObject:forKey:``, the view is automatically invoked with the change so that it may update itself.
+
+This also means that **all transaction rules that apply to the database also apply to a view**. As you already know, a read-only transaction gives you a snapshot-in-time of the database. From within the transaction, the database is immutable, and won't change even if another connection is making changes. The same rules apply to a view. Similarly, you know that a read-write transaction is atomic. Again, this applies to views as well. Changes that you make affect the database and views in one atomic operation.
+
+Finally, **views are persistent**. They store the groups and the sorted array(s) of keys to an internal sqlite table. So when you re-launch the app, the view is immediately ready to go as the keys are already grouped and sorted.
+
 ### Accessing a view
 
-Once registered, a view can be accessed from within any transaction by simply using the registered name.
+Once registered, **a view can be accessed from within any transaction by simply using the registered name**.
 
 ```objective-c
 [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
@@ -257,4 +289,31 @@ Once registered, a view can be accessed from within any transaction by simply us
     objectForRow = [[transaction ext:@"order"] objectAtIndex:indexPath.row inGroup:@"books"];
 }];
 ```
+
+As you may imagine, there's a large API for working with views. Here's a small sample from YapDatabaseViewTransaction.h :
+
+```objective-c
+- (NSUInteger)numberOfGroups;
+- (NSArray *)allGroups;
+
+- (NSUInteger)numberOfKeysInGroup:(NSString *)group;
+- (NSUInteger)numberOfKeysInAllGroups;
+
+- (NSString *)keyAtIndex:(NSUInteger)index inGroup:(NSString *)group;
+
+- (NSString *)firstKeyInGroup:(NSString *)group;
+- (NSString *)lastKeyInGroup:(NSString *)group;
+
+- (NSString *)groupForKey:(NSString *)key;
+- (BOOL)getGroup:(NSString **)groupPtr index:(NSUInteger *)indexPtr forKey:(NSString *)key;
+
+- (void)enumerateKeysInGroup:(NSString *)group
+                  usingBlock:(void (^)(NSString *key, NSUInteger index, BOOL *stop))block;
+```
+
+For the full API, please see the relevant header page:
+[YapDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Key-Value/YapDatabaseViewTransaction.h)
+[YapCollectionsDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Collection-Key-Value/YapCollectionsDatabaseViewTransaction.h)
+
+### Animating updates in TableViews & CollectionViews
 
