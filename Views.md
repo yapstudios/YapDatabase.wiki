@@ -69,6 +69,13 @@ This is where block number 2 comes in. **The "sorting" block:**
 ```objective-c
 sortingBlock = ^(NSString *group, NSString *key1, id obj1, id meta1, NSString *key2, id obj2, id meta2){
 
+    // The "group" parameter comes from your grouping block.
+    // The other parameters are from 2 different rows,
+    // both of which are part of the given "group".
+    // 
+    // Simply compare the 2 rows however you want,
+    // and return a NSComparisonResult, just like a compare method.
+
     if ([group isEqualToString:@"books"])
         return [obj1 compareBookByTitleThenAuthor:obj2];
     else
