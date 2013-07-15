@@ -4,10 +4,10 @@ YapDatabase supports extensions. An extension provides additional functionality 
 
 YapDatabase ships with several useful extensions, and you can write your own as well. The following extensions are currently planned:
 
-* Views
-* Secondary Indexes
-* Full Text Search
-* R-Tree's
+* **Views** _(2.0)_
+* **Secondary Indexes** _(2.1 || 2.2)_
+* **Full Text Search** _(2.2 || 2.1)_
+* **R-Tree's** _(2.3)_
 
 ### Overview
 
