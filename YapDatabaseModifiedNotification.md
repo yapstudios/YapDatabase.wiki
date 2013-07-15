@@ -87,7 +87,7 @@ If a picture is worth a thousand words, what's the ratio for code?
     // Jump to the most recent commit.
     // End & Re-Begin the long-lived transaction atomically.
     // Also grab all the notifications for all the commits that I jump.
-    NSArray *notifications = [roDatabaseConnection beginLongLivedReadTransaction];
+    NSArray *notifications = [databaseConnection beginLongLivedReadTransaction];
 
     // What changed in my tableView?
 
