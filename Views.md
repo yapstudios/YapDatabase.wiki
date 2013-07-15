@@ -360,7 +360,7 @@ At first glance, this code looks correct. In fact, this is the natural and recom
 
 The answer is that things are going to get out-of-sync. At least temporarily. View controllers such as tableViews and collectionViews require a stable data source. The underlying data needs to remain in a consistent state, until the main thread is able to process a notification (for example), and update the view controller and underlying data in a synchronized fashion.
 
-This is where **long-lived read-only transactions** come in.
+This is where long-lived read-only transactions come in.
 
 A read-only transaction represents an immutable snapshot-in-time of the database. But the traditional block-based architecture limits the duration of the snapshot. Long-lived transactions allow you to "bookmark" a snapshot of the database, and ensure that all future read-only transactions use the previously "bookmarked" snapshot. Furthermore, the long-lived architecture allows you to move your "bookmarked" snapshot forward in time in a single atomic operation.
 
@@ -368,3 +368,103 @@ The architecture was designed to make it easy to use YapDatabase without having 
 
 ### YapDatabaseModifiedNotification
 
+Everytime a read-write transaction makes modifications to the database, a YapDatabaseModifiedNotification is posted to the main thread. This notification is designed to help the you keep the UI in-sync with the database. It contains all the juicy details on what changes were made to the database. In fact, there are API's that allow you to use the notification to find out if certain keys were changed. But views make the notification even sweeter.
+
+Using a YapDatabaseModifiedNotification, you can ask the view for an exact list of changes, from the perspective of the view. For example, "index 5 moved to index 2" or "index 12 was deleted".
+
+If you're familiar with Core Data and NSFetchedResultsController, this is very similar.
+
+### Full animation example
+
+```objective-c
+- (void)viewDidLoad
+{
+    [databaseConnection beginLongLivedReadTransaction];
+
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(yapDatabaseModified:)
+                                                 name:YapDatabaseModifiedNotification
+                                               object:database];
+}
+
+- (NSInteger)tableView:(UITableView *)sender numberOfRowsInSection:(NSInteger)section
+{
+    __block NSUInteger count = 0;
+    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
+
+        count = [[transaction extension:@"sales"] numberOfKeysInGroup:@"bestSellers"];
+    }];
+
+    return (NSInteger)count;
+}
+
+- (UITableViewCell *)tableView:(UITableView *)sender cellForRowAtIndexPath:(NSIndexPath *)indexPath
+{
+    __block SaleItem *item = nil;
+    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
+
+        item = [[transaction extension:@"sales"] objectAtIndex:indexPath.row inGroup:@"bestSellers"];
+    }];
+
+    return [self cellForItem:item];
+}
+
+- (void)yapDatabaseModified:(NSNotification *)notification
+{
+    // Jump to the most recent commit.
+    // End & Re-Begin the long-lived transaction atomically.
+    // Also grab all the notifications for all the commits that I jump.
+    NSArray *notifications = [databaseConnection beginLongLivedReadTransaction];
+
+    // What changed in my tableView?
+
+    NSDictionary *mappings = @{ @"bestSellers" : @(0) };
+    NSArray *changes = [[databaseConnection extension:@"sales"] operationsForNotifications:notifications
+	                                                        withGroupToSectionMappings:mappings];
+    if ([changes count] == 0)
+    {
+        // There aren't any changes that affect our tableView!
+        return;
+    }
+
+    // Familiar with NSFetchedResultsController?
+    // Then this should look pretty familiar
+
+    [self.tableView beginUpdates];
+	
+    for (YapDatabaseViewChange *change in changes)
+    {
+        switch (change.type)
+        {
+            case YapDatabaseViewChangeDelete :
+            {
+                [self.tableView deleteRowsAtIndexPaths:@[ change.indexPath ]
+                                      withRowAnimation:UITableViewRowAnimationAutomatic];
+                break;
+            }
+            case YapDatabaseViewChangeInsert :
+            {
+                [self.tableView insertRowsAtIndexPaths:@[ change.newIndexPath ]
+                                      withRowAnimation:UITableViewRowAnimationAutomatic];
+                break;
+            }
+            case YapDatabaseViewChangeMove :
+            {
+                [self.tableView deleteRowsAtIndexPaths:@[ change.indexPath ]
+                                      withRowAnimation:UITableViewRowAnimationAutomatic];
+                [self.tableView insertRowsAtIndexPaths:@[ change.newIndexPath ]
+                                      withRowAnimation:UITableViewRowAnimationAutomatic];
+                break;
+            }
+            case YapDatabaseViewChangeUpdate :
+            {
+                [self.tableView reloadRowsAtIndexPaths:@[ change.indexPath ]
+                                      withRowAnimation:UITableViewRowAnimationAutomatic];
+                break;
+            }
+        }
+    }
+
+    [self.tableView endUpdates];
+}
+```
