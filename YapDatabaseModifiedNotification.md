@@ -92,8 +92,8 @@ If a picture is worth a thousand words, what's the ratio for code?
     // What changed in my tableView?
 
     NSDictionary *mappings = @{ @"bestSellers" : @(0) };
-    NSArray *changes = [[databaseConnection extension:@"sales"] operationsForNotifications:notifications
-	                                                        withGroupToSectionMappings:mappings];
+    NSArray *changes = [[databaseConnection extension:@"sales"] changesForNotifications:notifications
+	                                                     withGroupToSectionMappings:mappings];
     if ([changes count] == 0)
     {
         // There aren't any changes that affect our tableView!
