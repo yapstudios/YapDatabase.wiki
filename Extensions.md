@@ -137,7 +137,7 @@ You can register an extension at any point while using the database. For example
 
 As part of the registration process, the view will enumerate over the existing rows in the database, and automatically populate itself according to its configuration.
 
-The database keeps track of which extensions are registered, under which names, what classes they're using, and whether or not they're up-to-date. Long story short, the database knows if you're registering an extension for the first time, or simply re-registering it from a previous app launch. It passes this information along to the extension, which allows it to re-register quickly, or automatically populate itself when needed.
+The database keeps track of which extensions are registered, under which names, what classes they're using, and whether or not they're up-to-date. Long story short, the database knows if you're registering an extension for the first time, or simply re-registering it from a previous app launch. The extensions use this information, which allows them to re-register quickly, or automatically populate themselves when needed.
 
 ### On-The-Fly Unregistration
 
