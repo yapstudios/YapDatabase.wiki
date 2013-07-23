@@ -67,7 +67,7 @@ Otherwise your grouping block returns a group, which can be any string you want.
 This is where block number 2 comes in. **The "sorting" block:**
 
 ```objective-c
-sortingBlock = ^(NSString *group, NSString *key1, id obj1, id meta1, NSString *key2, id obj2, id meta2){
+sortingBlock = ^NSComparisonResult (NSString *group, NSString *key1, id obj1, id meta1, NSString *key2, id obj2, id meta2){
 
     // The "group" parameter comes from your grouping block.
     // The other parameters are from 2 different rows,
