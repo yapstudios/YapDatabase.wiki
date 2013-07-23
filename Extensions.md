@@ -167,6 +167,6 @@ If you want to be explicit about it, you can manually invoke the ```unregisterEx
 
 However, all this will happen automatically for you. YapDatabase knows what extensions you had previously registered. So if you don't re-register them on a subsequent app launch, and then proceed to make modifications to the database, YapDatabase will recognize that the extension(s) are now out-of-sync with the database, and will proceed to delete them.
 
-(YapDatabase will automatically drop the table(s) associated with orphaned extensions within the first read-write transaction that makes changes to the database.)
+**YapDatabase will automatically drop the sqlite table(s) associated with orphaned extensions within the first read-write transaction that makes changes to the database.**
 
 Long story short: just stop registering the extension, and YapDatabase will automatically do the right thing.
