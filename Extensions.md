@@ -129,6 +129,8 @@ The view will see that you've made changes to the sorting criteria, and it will 
 }];
 ```
 
+And you don't have to tiptoe around the database while extensions are registering and updating themselves. The database can still be read from (but obviously your extension won't be accessible until its completed the registration process). You can think of the registerExtension method as a readWrite transaction, and asyncRegisterExtension as an asyncReadWrite transaction.
+
 ### On-The-Fly Registration
 
 You can register an extension at any point while using the database. For example, you may opt to create a view only for a particular viewController.
