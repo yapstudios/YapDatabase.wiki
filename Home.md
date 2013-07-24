@@ -50,11 +50,11 @@
 <table>
   <tr>
     <td>[[Extensions]]</td>
-    <td>Coming in version 2.0</td>
+    <td>An overview of extensions in YapDatabase.</td>
   </tr>
   <tr>
     <td>[[Views]]</td>
-    <td>Coming in version 2.0</td>
+    <td>Sort, Group & Filter your data. Perfect for tableViews, collectionViews, and more.</td>
   </tr>
   <tr>
     <td>[[Architecture]]</td>
