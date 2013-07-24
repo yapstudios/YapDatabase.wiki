@@ -1,5 +1,3 @@
-### The following article applies to version 2.0+
-
 _Answering that age old question: "What's new?"_
 
 YapDatabase simplifies many aspects of database development. It provides a simple Objective-C API. It has a straight-forward concurrency model that is a pleasure to use. And it provides a number of other great features such as built-in caching.
