@@ -1,5 +1,3 @@
-### The following article applies to version 2.0+
-
 _There's an extension for that._
 
 Most of us are used to "regular" databases. That is, we're used to tables, columns, indexes, and SQL queries. Which explains the general reaction when we hear the term "key-value database":
