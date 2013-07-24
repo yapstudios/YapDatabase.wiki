@@ -1,5 +1,3 @@
-### The following article applies to version 2.0+
-
 YapDatabase supports extensions. An extension provides additional functionality beyond that provided by the key/value API.
 
 YapDatabase ships with several useful extensions, and you can write your own as well. The following extensions are currently planned:
