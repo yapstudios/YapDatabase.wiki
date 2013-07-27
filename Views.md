@@ -18,6 +18,8 @@ Relax. YapDatabase has you covered.
   -   [Long-Lived Read Transactions](#long_lived_read_transactions)
   -   [YapDatabaseModifiedNotification](#yapdatabasemodifiednotification)
   -   [Full animation example](#full_animation_example)
+-   [Re-Configuring a view](#re_configuring_a_view)
+-   [On-the-fly views](#on_the_fly_views)
 
 <a name="what_are_views"/>
 ## What are views?
@@ -566,3 +568,45 @@ If you're familiar with Core Data and NSFetchedResultsController, this is very s
     [self.tableView endUpdates];
 }
 ```
+
+<a name="re_configuring_a_view"/>
+## Re-Configuring a view
+
+> What if I later need to change my groupingBlock and/or sortingBlock? Is that possible?
+
+Yup, it sure is.
+
+Each time your app launches, it registers the extensions it needs. So if you're using views, then upon each app launch, you're initializing your view instance, and registering it with the database system.
+
+This is explained in much more detail in the [[Extensions]] article. But we'll review it briefly here.
+
+The database persists various metadata about the extensions that you register. So the very first time you register a view, the database system knows its a "virgin" view, and the view automatically populates itself. That is, if you already have a database with a bunch of key/values, and you add a new view, then the view will automatically enumerate over the pre-existing rows in the database and populate itself.
+
+When you run the app a second time, the database system knows the view is being re-registered, and it doesn't have to do much. That is, the database system knows the view is already up-to-date, so it doesn't have to do much besides the basic extension registration process.
+
+But this begs the question: If I change the groupingBlock and/or sortingBlock, how do I tell the view that I've changed the blocks so it will automatically re-populate itself?
+
+**If you make changes to the groupingBlock and/or sortingBlock, then just increment the version number, and the view will automatically re-populate itself.**
+
+```objective-c
+int databaseViewVersion = 2; // Increment me when you change the groupingBlock and/or sortingBlock
+YapDatabaseView *databaseView =
+    [[YapDatabaseView alloc] initWithGroupingBlock:groupingBlock_UPDATED
+                                 groupingBlockType:groupingBlockType
+                                      sortingBlock:sortingBlock_UPDATED
+                                  sortingBlockType:sortingBlockType
+                                           version:databaseViewVersion]; // <-- versioning your view
+```
+
+The view persists the version number in the database. So if you change it, then the view will notice the change during the registration process. And then it will automatically flush its tables, and repopulate itself.
+
+(As you might imagine, if you've never explicitly set the version number, then it's persisted as zero.)
+
+<a name="on_the_fly_views"/>
+## On-the-fly views
+
+This is explained in much more detail in the [[Extensions]] article. But it's worth briefly mentioning here:
+
+**You can register & unregister extensions at any time, even while you're actively using the database.**
+
+This applies to views as well. So perhaps you have a dedicated view that's only accessed by a rarely used viewController... You might consider bringing the view up on-the-fly. And then dropping it when the viewController gets deallocated. Not a problem at all.
