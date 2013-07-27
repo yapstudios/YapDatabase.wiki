@@ -356,7 +356,7 @@ From an abstract perspective, it's easy to think in terms of transactions. We ex
 
 At first glance, this code looks correct. In fact, this is the natural and recommended way to write this code. But what about in terms of transactions? What happens if we execute a read-write transaction on a background thread and remove a bunch of sales items? And meanwhile the main thread is chugging away, populating the tableView or scrolling the tableView, and invoking the above dataSource method?
 
-The answer is that things are going to get out-of-sync. At least temporarily. View controllers such as tableViews and collectionViews require a stable data source. The underlying data needs to remain in a consistent state, until the main thread is able to process a notification (for example), and update the view controller and underlying data in a synchronized fashion.
+The answer is that things are going to get out-of-sync. At least temporarily. View controllers such as tableViews and collectionViews require a stable data source. The underlying data needs to remain in a consistent state, until the main thread is able to update the view controller and underlying data in a synchronized fashion. And if the UI is busy, this may be several run loop cycles away.
 
 This is where long-lived read-only transactions come in.
 
@@ -377,34 +377,76 @@ If you're familiar with Core Data and NSFetchedResultsController, this is very s
 ```objective-c
 - (void)viewDidLoad
 {
+    // Freeze our connection for use on the main-thread.
+    // This gives us a stable data-source that won't change until we tell it to.
+
     [databaseConnection beginLongLivedReadTransaction];
+
+    // The view may have a whole bunch of groups.
+    // In this example, our view sorts items in a bookstore by selling rank.
+    // Each book is grouped by its genre within the bookstore.
+    // We only want to display a subset of genres (not every single genre)
+    
+    NSArray *groups = @[ @"fantasy", @"sci-fi", @"horror"];
+    mappings = [[YapDatabaseViewMappings alloc] initWithGroups:groups view:@"salesRank"];
+    
+    // We can do all kinds of cool stuff with the mappings object.
+    // For example, we could say we only want to display the top 20 in each genre.
+    
+    [mappings setLimit:20 forGroup:@"fantasy"];
+    [mappings setLimit:20 forGroup:@"sci-fi"];
+    [mappings setLimit:20 forGroup:@"horror"];
+    mappings.allowEmptySections = YES;
+
+    // Now initialize the mappings object.
+    // It will fetch and cache the counts per group/section.
+    
+    [databaseConnection readWithBlock:(YapDatabaseReadTransaction *transaction){
+        // One-time initialization
+        [mappings updateWithTransaction:transaction];
+    }];
+
+    // And register for notifications when the database changes.
+    // Our method will be invoked on the main-thread,
+    // and will allow us to move our stable data-source from our existing state to an updated state.
 
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(yapDatabaseModified:)
                                                  name:YapDatabaseModifiedNotification
-                                               object:database];
+                                               object:databaseConnection.database];
+}
+
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)sender
+{
+    // We can use the cached information in the mappings object.
+    // 
+    // This comes in handy if my sections are dynamic,
+    // and automatically come and go as individual sections become empty & non-empty.
+ 
+    return [mappings numberOfSections];
 }
 
 - (NSInteger)tableView:(UITableView *)sender numberOfRowsInSection:(NSInteger)section
 {
-    __block NSUInteger count = 0;
-    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
-
-        count = [[transaction extension:@"sales"] numberOfKeysInGroup:@"bestSellers"];
-    }];
-
-    return (NSInteger)count;
+    // We can use the cached information in the mappings object.
+    
+    return [mappings numberOfItemsInSection:section];
 }
 
 - (UITableViewCell *)tableView:(UITableView *)sender cellForRowAtIndexPath:(NSIndexPath *)indexPath
 {
-    __block SaleItem *item = nil;
+    // If my sections are dynamic (they automatically come and go as individual sections
+    // become empty & non-empty), then I can easily use the mappings object to find the appropriate group.
+
+    NSString *group = [mappings groupForSection:indexPath.section];
+
+    __block Book *book = nil;
     [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
 
-        item = [[transaction extension:@"sales"] objectAtIndex:indexPath.row inGroup:@"bestSellers"];
+        item = [[transaction extension:@"salesRank"] objectAtIndex:indexPath.row inGroup:group];
     }];
 
-    return [self cellForItem:item];
+    return [self cellForBook:book];
 }
 
 - (void)yapDatabaseModified:(NSNotification *)notification
@@ -412,16 +454,26 @@ If you're familiar with Core Data and NSFetchedResultsController, this is very s
     // Jump to the most recent commit.
     // End & Re-Begin the long-lived transaction atomically.
     // Also grab all the notifications for all the commits that I jump.
+    
     NSArray *notifications = [databaseConnection beginLongLivedReadTransaction];
 
-    // What changed in my tableView?
+    // Process the notification(s),
+    // and get the change-set(s) as applies to my view and mappings configuration.
 
-    NSDictionary *mappings = @{ @"bestSellers" : @(0) };
-    NSArray *changes = [[databaseConnection extension:@"sales"] operationsForNotifications:notifications
-	                                                        withGroupToSectionMappings:mappings];
-    if ([changes count] == 0)
+    NSArray *sectionChanges = nil;
+    NSArray *rowChanges = nil;
+    
+    [[databaseConnection ext:@"salesRank"] getSectionChanges:&sectionChanges
+                                                  rowChanges:&rowChanges
+                                            forNotifications:notifications
+                                                withMappings:mappings];
+    
+    // No need to update mappings.
+    // The above method did it automatically.
+    
+    if ([sectionChanges count] == 0 & [rowChanges count] == 0)
     {
-        // There aren't any changes that affect our tableView!
+        // Nothing has changed that affects our tableView
         return;
     }
 
@@ -430,33 +482,52 @@ If you're familiar with Core Data and NSFetchedResultsController, this is very s
 
     [self.tableView beginUpdates];
 	
-    for (YapDatabaseViewChange *change in changes)
+    for (YapDatabaseViewSectionChange *sectionChange in sectionChanges)
     {
-        switch (change.type)
+        switch (sectionChange.type)
         {
             case YapDatabaseViewChangeDelete :
             {
-                [self.tableView deleteRowsAtIndexPaths:@[ change.indexPath ]
+                [self.tableView deleteSections:[NSIndexSet indexSetWithIndex:sectionChange.index]
+                              withRowAnimation:UITableViewRowAnimationAutomatic];
+                break;
+            }
+            case YapDatabaseViewChangeInsert :
+            {
+                [self.tableView insertSections:[NSIndexSet indexSetWithIndex:sectionChange.index]
+                              withRowAnimation:UITableViewRowAnimationAutomatic];
+                break;
+            }
+        }
+    }
+    
+    for (YapDatabaseViewRowChange *rowChange in rowChanges)
+    {
+        switch (rowChange.type)
+        {
+            case YapDatabaseViewChangeDelete :
+            {
+                [self.tableView deleteRowsAtIndexPaths:@[ rowChange.indexPath ]
                                       withRowAnimation:UITableViewRowAnimationAutomatic];
                 break;
             }
             case YapDatabaseViewChangeInsert :
             {
-                [self.tableView insertRowsAtIndexPaths:@[ change.newIndexPath ]
+                [self.tableView insertRowsAtIndexPaths:@[ rowChange.newIndexPath ]
                                       withRowAnimation:UITableViewRowAnimationAutomatic];
                 break;
             }
             case YapDatabaseViewChangeMove :
             {
-                [self.tableView deleteRowsAtIndexPaths:@[ change.indexPath ]
+                [self.tableView deleteRowsAtIndexPaths:@[ rowChange.indexPath ]
                                       withRowAnimation:UITableViewRowAnimationAutomatic];
-                [self.tableView insertRowsAtIndexPaths:@[ change.newIndexPath ]
+                [self.tableView insertRowsAtIndexPaths:@[ rowChange.newIndexPath ]
                                       withRowAnimation:UITableViewRowAnimationAutomatic];
                 break;
             }
             case YapDatabaseViewChangeUpdate :
             {
-                [self.tableView reloadRowsAtIndexPaths:@[ change.indexPath ]
+                [self.tableView reloadRowsAtIndexPaths:@[ rowChange.indexPath ]
                                       withRowAnimation:UITableViewRowAnimationAutomatic];
                 break;
             }
