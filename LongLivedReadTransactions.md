@@ -106,6 +106,55 @@ YapDatabaseModifiedNotification has all the juicy details on what changed. And t
 }
 ```
 
+### Keeping it Read-Only
+
+> What happens if I execute a read-write transaction on my databaseConnection while it's in a longLivedReadTransaction?
+
+YapDatabase first spits out a warning: "Implicitly ending long-lived read transaction..."
+
+Then it goes ahead and does what you told it to do. However, in order to execute a read-write transaction, the database connection is forced to drop its long-lived read transaction, and move itself to the most recent commit in order to run the read-write transaction. The end result is that the database connection is no longer in a long-lived read transaction.
+
+> Um, so... can I just... um... restart the long-lived read transaction in the completionBlock?
+
+Nope. At least not safely. _This is not the solution you're looking for._
+
+The whole idea of a long-lived read transaction is to provide a stable data source for your UI thread. So if you abandon your stable snapshot that glues together your UI and data source, you're gonna have a bad time. Imagine the following scenario:
+
+- You start a long-lived read only transaction at snapshot #12 (12 read-write commits after app launch)
+- A background thread starts a read-write transaction (snapshot #13)
+- You accidentally run a read-write transaction using your long-lived read only transaction (snapshot #14)
+- Your main thread gets a YapDatabaseModifiedNotification for snapshot #13
+
+Do you need to process these changes? The database connection doesn't think so. After all, it's at snapshot #14. It thinks this is change-set you've already processed.
+
+Could you jump through multiple flaming hoops and figure out a solution to this situation? I suppose. Is it worth the effort? Nope. Especially since there's a much easier solution.
+
+> So what's the recommended "best practice"?
+
+It's easy. Keep it read-only. That is, keep your long-lived read-only databaseConnection for read-only operations. This ensures your UI and data-source are always glued together properly.
+
+**Keep your UI connection read-only. And use a separate connection to perform read-write transactions.**
+
+```objetive-c
+- (void)flagCommentAsInappropriate:(NSString *)commentId
+{
+    // Keep our UI connection read-only.
+    // Use a separate connection for read-write transactions.
+    // If we do this a lot, we'll use a dedicated "read-write" connection.
+    // But for rarely used operations, an on-the-fly connection is probably fine.
+
+    [[database newConnection] asyncReadWriteWithBlock:^(YapCollectionsDatabaseReadWriteTransaction *transaction){
+
+        PostComment *comment = [[transaction objectForKey:commentId inCollection:postId] copy];
+        comment.inappropriate = YES;
+
+        [transaction setObject:comment forKey:commentId inCollection:postId];
+    }];
+}
+```
+
+As you can see, it's pretty easy to do. And the extra concurrency means we're not going to block our UI, even if there's some other background operation that's blocking the read-write transaction with some big batch insert of freshly downloaded posts. 
+
 ### Important Warning
 
 **It is absolutely critical that you listen for YapDatabaseModifiedNotification's, and properly move your long-lived transactions forward.** Failure to do so could significantly slow down the database.
