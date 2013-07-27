@@ -6,6 +6,15 @@ Most of us are used to "regular" databases. That is, we're used to tables, colum
 
 Relax. YapDatabase has you covered.
 
+-   [What are views?](#what_are_views)
+-   [Initializing a view](#initializing_a_view)
+-   [Understanding Views](#understanding_views)
+-   [Initialization Tips](#initialization_tips)
+-   [Full init example](#full_init_example)
+-   [Registering a view](#registering_a_view)
+-   [View attributes](#view_attributes)
+
+<a name="what_are_views"/>
 ### What are views?
 
 Imagine you want to display your data in a table. How would you go about it? You would start by answering the following questions:
@@ -33,6 +42,7 @@ You set it up once and you're done. **Any modifications to the database are auto
 
 If you're familiar with Core Data, then you can also think of a view like a NSFetchedResultsController. And in fact a view also has a notification mechanism that tells you when something changed, and exactly what indexes were added, deleted, moved, etc.
 
+<a name="initializing_a_view"/>
 ### Initializing a view
 
 As mentioned above, there are 3 questions you need to answer when creating a view. These translate into 2 separate blocks of code that answer these questions:
@@ -83,6 +93,7 @@ sortingBlock = ^NSComparisonResult (NSString *group, NSString *key1, id obj1, id
 
 With the sorting block, the view can easily compare a new or updated row with existing rows in the same group. And thus the view will efficiently update itself whenever need be.
 
+<a name="understanding_views"/>
 ### Understanding Views
 
 As you can see, it's fairly straightforward to create the blocks a view needs. But you might still be a little confused about views. _How do they work? What are they doing internally?_
@@ -103,6 +114,7 @@ In reality, it's a bit more complicated. The view needs to store the ordered arr
 
 But if you think about a view like the dictionary above, you get the idea.
 
+<a name="initialization_tips"/>
 ### Initialization Tips
 
 Now let's take a look at the init method for YapDatabaseView.
@@ -183,6 +195,7 @@ Simply pass the type enum that matches the block you're passing.
 >
 > However, even if this were fixed, there would still be complications between YapDatabaseViewBlockTypeWithObject vs YapDatabaseViewBlockTypeWithMetadata, as these two blocks have the same number and type of parameters.
 
+<a name="full_init_example"/>
 ### Full init example
 
 We have everything we need to code the full initialization process.
@@ -223,6 +236,7 @@ YapDatabaseView *databaseView =
 
 Now that we have a view instance, it's time to plug it into the database system.
 
+<a name="registering_a_view"/>
 ### Registering a view
 
 A view is an extension to YapDatabase. In fact, it is one of several standard extensions that ship with YapDatabase. You are even free to create your own.
@@ -247,9 +261,14 @@ As mentioned above, you might actually use multiple view instances. To do this y
 [database registerExtension:anotherDatabaseView withName:@"best-sellers"];
 ```
 
-### Automatic, Transactional & Persistent
+<a name="view_attributes"/>
+### View attributes
 
-All extensions, including views, share 3 core principles.
+All extensions, including views, share 3 core attributes:
+
+- Automatic
+- Transactional
+- Persistent
 
 First, **a view updates itself automatically**. Let's look at a concrete example:
 
