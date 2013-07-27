@@ -13,9 +13,14 @@ Relax. YapDatabase has you covered.
 -   [Full init example](#full_init_example)
 -   [Registering a view](#registering_a_view)
 -   [View attributes](#view_attributes)
+-   [Accessing a view](#accessing_a_view)
+-   [Animating updates in TableViews & CollectionViews](#animating_updates_in_tableviews_collectionviews)
+  -   [Long-Lived Read Transactions](#long_lived_read_transactions)
+  -   [YapDatabaseModifiedNotification](#yapdatabasemodifiednotification)
+  -   [Full animation example](#full_animation_example)
 
 <a name="what_are_views"/>
-### What are views?
+## What are views?
 
 Imagine you want to display your data in a table. How would you go about it? You would start by answering the following questions:
 
@@ -43,7 +48,7 @@ You set it up once and you're done. **Any modifications to the database are auto
 If you're familiar with Core Data, then you can also think of a view like a NSFetchedResultsController. And in fact a view also has a notification mechanism that tells you when something changed, and exactly what indexes were added, deleted, moved, etc.
 
 <a name="initializing_a_view"/>
-### Initializing a view
+## Initializing a view
 
 As mentioned above, there are 3 questions you need to answer when creating a view. These translate into 2 separate blocks of code that answer these questions:
 
@@ -115,7 +120,7 @@ In reality, it's a bit more complicated. The view needs to store the ordered arr
 But if you think about a view like the dictionary above, you get the idea.
 
 <a name="initialization_tips"/>
-### Initialization Tips
+## Initialization Tips
 
 Now let's take a look at the init method for YapDatabaseView.
 
@@ -196,7 +201,7 @@ Simply pass the type enum that matches the block you're passing.
 > However, even if this were fixed, there would still be complications between YapDatabaseViewBlockTypeWithObject vs YapDatabaseViewBlockTypeWithMetadata, as these two blocks have the same number and type of parameters.
 
 <a name="full_init_example"/>
-### Full init example
+## Full init example
 
 We have everything we need to code the full initialization process.
 
@@ -237,7 +242,7 @@ YapDatabaseView *databaseView =
 Now that we have a view instance, it's time to plug it into the database system.
 
 <a name="registering_a_view"/>
-### Registering a view
+## Registering a view
 
 A view is an extension to YapDatabase. In fact, it is one of several standard extensions that ship with YapDatabase. You are even free to create your own.
 
@@ -262,7 +267,7 @@ As mentioned above, you might actually use multiple view instances. To do this y
 ```
 
 <a name="view_attributes"/>
-### View attributes
+## View attributes
 
 All extensions, including views, share 3 core attributes:
 
@@ -298,7 +303,8 @@ This also means that **all transaction rules that apply to the database also app
 
 Finally, **views are persistent**. They store the groups and the sorted array(s) of keys to an internal sqlite table. So when you re-launch the app, the view is immediately ready to go as the keys are already grouped and sorted.
 
-### Accessing a view
+<a name="accessing_a_view"/>
+## Accessing a view
 
 Once registered, **a view can be accessed from within any transaction by simply using the registered name**.
 
@@ -336,7 +342,8 @@ For the full API, please see the relevant header page:
 * [YapDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Key-Value/YapDatabaseViewTransaction.h)
 * [YapCollectionsDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Collection-Key-Value/YapCollectionsDatabaseViewTransaction.h)
 
-### Animating updates in TableViews & CollectionViews
+<a name="animating_updates_in_tableviews_collectionviews"/>
+## Animating updates in TableViews & CollectionViews
 
 YapDatabase simplifies many aspects of database development. It provides a simple Objective-C API. It has a straight-forward concurrency model that is a pleasure to use. And it provides a number of other great features such as built-in caching & views.
 
@@ -357,7 +364,8 @@ There are 2 features of YapDatabase that make all this possible (and make it dea
 
 Each of these technologies has its own wiki article. For more information, you are encouraged to read the corresponding articles, linked above. For this article, we're just going to give an overview of the technologies as they apply to views.
 
-### Long-Lived Read Transactions
+<a name="long_lived_read_transactions"/>
+#### Long-Lived Read Transactions
 
 From an abstract perspective, it's easy to think in terms of transactions. We execute a read-write transaction and make some changes to the database. And after the transaction is complete we know that future transactions will see the changes. But the problem is, we don't always think in terms of transactions. This is especially true on the main thread. Consider the following code:
 
@@ -383,7 +391,8 @@ A read-only transaction represents an immutable snapshot-in-time of the database
 
 The architecture was designed to make it easy to use YapDatabase without having to worry about asynchronous read-write issues. Your main thread can move from one steady-state to another. And the code-block above will work just fine, without worrying about transaction issues.
 
-### YapDatabaseModifiedNotification
+<a name="yapdatabasemodifiednotification"/>
+#### YapDatabaseModifiedNotification
 
 Everytime a read-write transaction makes modifications to the database, a YapDatabaseModifiedNotification is posted to the main thread. This notification is designed to help the you keep the UI in-sync with the database. It contains all the juicy details on what changes were made to the database. In fact, there are API's that allow you to use the notification to find out if certain keys were changed. But views make the notification even sweeter.
 
@@ -391,7 +400,8 @@ Using a YapDatabaseModifiedNotification, you can ask the view for an exact list 
 
 If you're familiar with Core Data and NSFetchedResultsController, this is very similar.
 
-### Full animation example
+<a name="full_animation_example"/>
+#### Full animation example
 
 ```objective-c
 - (void)viewDidLoad
