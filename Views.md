@@ -209,7 +209,7 @@ We have everything we need to code the full initialization process.
 
 ```objective-c
 YapDatabaseViewBlockType groupingBlockType;
-YapDatabaseViewGroupingWithKeyBlock groupingBlock;
+YapDatabaseViewGroupingWithObjectBlock groupingBlock;
 
 YapDatabaseViewBlockType sortingBlockType;
 YapDatabaseViewSortingWithObjectBlock sortingBlock;
