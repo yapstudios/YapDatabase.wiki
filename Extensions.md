@@ -114,11 +114,11 @@ You provide the filtering, grouping and sorting criteria to the view, and it han
 
 Registering your extension(s) is something you do everytime you initialize the database. If you haven't made any changes to the configuration of the extension since last app run, then the extension will register very quickly.
 
-If you have made changes to the configuration of the extension, then it may need to update itself. For example, say you have a view, and you've decided to change the sorting criteria. So you make the appropriate changes to the view configuration, and relaunch the app.
+If you have made changes to the configuration of the extension, then it may need to update itself. For example, say you have a view, and you've decided to change the sorting criteria. So you make the appropriate changes to the view's sortingBlock, increment the view's version number (to signal a configuration change), and relaunch the app.
 
 (More details on configuring and updating views are available on the [[Views]] page.)
 
-The view will see that you've made changes to the sorting criteria, and it will go about updating itself. As such, you may want to use an async registration so it doesn't slow down your app launch:
+The view will see that its configuration has been changed, and it will go about updating itself. That is, it will dump its internal tables, and repopulate itself. As such, you may want to use an async registration so the disk IO doesn't slow down your app launch:
 
 ```objective-c
 [database asyncRegisterExtension:salesView withName:@"sales" completionBlock:^(BOOL ready){
