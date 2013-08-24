@@ -22,6 +22,8 @@ Relax. YapDatabase has you covered.
 -   [On-the-fly views](#on_the_fly_views)
 -   [Mappings](#mappings)
   -   [Dynamic Sections](#dynamic_sections)
+  -   [Fixed Ranges](#fixed_ranges)
+  -   [Flexible Ranges](#flexible_ranges)
 
 <a name="what_are_views"/>
 ## What are views?
@@ -625,7 +627,6 @@ If a section is empty, should it disappear from the tableView / collectionView? 
 A "dynamic" section is how mappings refers to a section that automatically disappears when it becomes empty. If the section later becomes non-empty, it reappears.
 
 For example:
-
 You're making a chat application, and you're designing the tableView for the roster. You have 3 sections:
 * available
 * away
@@ -701,3 +702,138 @@ It's not exactly rocket science. But it gets annoying when you have to copy-and-
 }
 ```
 
+There are a variety of other methods in YapDatabaseViewMappings that can assist you when using dynamic sections. See file[YapDatabaseViewMappings.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Utilities/YapDatabaseViewMappings.h) for more information.
+
+<a name="fixed_ranges"/>
+#### Fixed Ranges
+
+Fixed ranges are the equivalent of using a LIMIT & OFFSET in an SQL query. (Or using a limit and offset in a NSFetchedResultsController.)
+
+For example:
+You have a view which sorts items by "sales rank". That is, the best selling items are at index zero, and the worst selling items are at the end. You want to display the top 20 best selling items in a tableView. Here's all you have to do:
+
+```objective-c
+- (void)viewDidLoad
+{
+    // Freeze our connection for use on the main-thread.
+    // This gives us a stable data-source that won't change until we tell it to.
+    [databaseConnection beginLongLivedReadTransaction];
+    
+    // Setup and configure our mappings
+    NSArray *groups = @[@"books"];
+    mappings = [[YapDatabaseViewMappings alloc] initWithGroups:groups view:@"salesRank"];
+
+    YapDatabaseViewRangeOptions *rangeOptions =
+        [YapDatabaseViewRangeOptions fixedRangeWithLength:20 offset:0 from:YapDatabaseViewBeginning];
+    [mappings setRangeOptions:rangeOptions forGroup:@"books"];
+      
+    // Initialize the mappings.
+    // This will allow the mappings object to get the counts per group.
+    [databaseConnection readWithBlock:(YapDatabaseReadTransaction *transaction){
+        // One-time initialization
+        [mappings updateWithTransaction:transaction];
+    }];
+    
+    // Register for notifications when the database changes.
+    // Our method will be invoked on the main-thread,
+    // and will allow us to move our stable data-source from our existing state to an updated state.
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(yapDatabaseModified:)
+                                                 name:YapDatabaseModifiedNotification
+                                               object:databaseConnection.database];
+}   
+```
+
+That's all there is to it. Mappings will automatically handle the rest. This includes edge cases, such as when there are less than 20 items available at first. But more importantly, it includes live updates. That is, the boiler-plate code for [animating updates](#full_animation_example) will automatically keep your tableView just the way you want it.
+
+That is, if a new best-seller gets inserted into the number 5 spot, then the row changes you get handed during a YapDatabaseModifiedNotification will include the insert of the new item at number 5, as well as the delete of the item that was previously number 20, but has now fallen off the top 20 list.
+
+In other words, everything just works.
+
+<a name="flexible_ranges"/>
+#### Flexible Ranges
+
+A fixed range isn't always what you want. Sometimes you need something a little more flexible...
+
+A flexible range is similar to a fixed range, but is allowed to grow and shrink automatically based on its configuration.
+
+Consider Apple's Messages app:
+
+    When you go into a conversation (tap on a persons name),
+    the messages app starts by displaying the most recent 50 messages (with the most recent at bottom).
+    Although there might be thousands of old messages between you and the other person,
+    only 50 are in the view to begin with. (This keeps the UI snappy.)
+    As you send and/or receive messages within the view, the length will grow.
+    And similarly, if you manually delete messages, the length will shrink.
+
+You can achieve something like this in SQL using additional WHERE clauses. That is, you'd have to first figure out the timestamp for the message that's 50 back from the latest message. And then you'd write the SQL query with an additional "WHERE timestamp >= minTimestamp" clause.
+
+A flexible range is similar to this. But easier to deal with. You can simply specify what you want (in terms of numbers), and let it handle the rest. To get the functionality of Apple's Messages app:
+
+```objective-c
+- (void)viewDidLoad
+{
+    // Freeze our connection for use on the main-thread.
+    // This gives us a stable data-source that won't change until we tell it to.
+    [databaseConnection beginLongLivedReadTransaction];
+    
+    // Setup and configure our mappings
+    NSArray *groups = @[@"books"];
+    mappings = [[YapDatabaseViewMappings alloc] initWithGroups:groups view:@"salesRank"];
+
+    YapDatabaseViewRangeOptions *rangeOptions =
+        [YapDatabaseViewRangeOptions flexibleRangeWithLength:50 offset:0 from:YapDatabaseViewEnd];
+    
+    // Let's also set a max, so that if the conversation grows to some obnoxious length,
+    // our UI doesn't get bogged down.
+    rangeOptions.maxLength = 300;    
+
+    // We can set a min length too.
+    // So if the user goes and manually deletes most of the messages,
+    // we can automatically "move backwards" and display older messages.
+    rangeOptions.minLength = 20;
+
+    [mappings setRangeOptions:rangeOptions forGroup:@"books"];
+    
+    // Initialize the mappings.
+    // This will allow the mappings object to get the counts per group.
+    [databaseConnection readWithBlock:(YapDatabaseReadTransaction *transaction){
+        // One-time initialization
+        [mappings updateWithTransaction:transaction];
+    }];
+    
+    // Register for notifications when the database changes.
+    // Our method will be invoked on the main-thread,
+    // and will allow us to move our stable data-source from our existing state to an updated state.
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(yapDatabaseModified:)
+                                                 name:YapDatabaseModifiedNotification
+                                               object:databaseConnection.database];
+}
+```
+
+There are a few interesting things to notice in the code sample.
+
+First, the flexible range is "pinned" to the end. That is, it is configured to have offset=0 from the end.
+
+Both fixed and flexible ranges allow you to pin the range to the beginning or end. Pinning a range to the end is convenient because it allows you to specify "what you want" without getting bogged down with the math.
+
+This gets very helpful if want to have a background cleanup task that deletes old items from the database on some schedule. It can run without ever interfering with the UI. Even if it deletes hundreds of old items, it won't matter because you've pinned your range to the end. So the count can drop from 1,000 to 200, but your range stays put without fuss thanks to pinning.
+
+Second, flexible ranges allow you to specify max and min lengths. If the range length grows to surpass the max length, then it will automatically start truncating items from the side opposite its pinned side. (That is, it will start acting similar to a fixed range.) And if the range length drops below the min length, then the range will attempt to automatically grow to have at least min length.
+
+Again, you can specify "what you want" without having to code all the edge cases.
+
+_A note about offsets in flexible ranges:_
+
+Consider the following code:
+
+```objective-c
+YapDatabaseViewRangeOptions *rangeOptions =
+    [YapDatabaseViewRangeOptions flexibleRangeWithLength:50 offset:25 from:YapDatabaseViewEnd];
+[mappings setRangeOptions:rangeOptions forGroup:@"books"];
+```
+
+The range is pinned to the end, but it has an offset of 25. So if there are 100 items, the range displays items 25-75. This is as expected. But what happens if an item it added to the end, such that there are now 101 items?
+
+Just as a flexible range can grow & shrink in length, its offset can grow and shrink. So a flexible range will keep the same items within its range by increasing the offset to 26. From a strict database perspective, this may seem a bit odd at first. But from a user interface perspective, its what you'd want to keep the UI consistent. The UI is displaying a certain subset of cells. We want it to continue displaying those cells even if items outside our range get added / deleted. In other words, the range stays put where you told it to be, which means the UI stays put where you told it to be.
