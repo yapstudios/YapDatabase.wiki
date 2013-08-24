@@ -24,6 +24,7 @@ Relax. YapDatabase has you covered.
   -   [Dynamic Sections](#dynamic_sections)
   -   [Fixed Ranges](#fixed_ranges)
   -   [Flexible Ranges](#flexible_ranges)
+  -   [Cell Drawing Dependencies](#cell_drawing_dependencies)
 
 <a name="what_are_views"/>
 ## What are views?
@@ -837,3 +838,73 @@ YapDatabaseViewRangeOptions *rangeOptions =
 The range is pinned to the end, but it has an offset of 25. So if there are 100 items, the range displays items 25-75. This is as expected. But what happens if an item it added to the end, such that there are now 101 items?
 
 Just as a flexible range can grow & shrink in length, its offset can grow and shrink. So a flexible range will keep the same items within its range by increasing the offset to 26. From a strict database perspective, this may seem a bit odd at first. But from a user interface perspective, its what you'd want to keep the UI consistent. The UI is displaying a certain subset of cells. We want it to continue displaying those cells even if items outside our range get added / deleted. In other words, the range stays put where you told it to be, which means the UI stays put where you told it to be.
+
+<a name="cell_drawing_dependencies"/>
+#### Cell Drawing Dependencies
+
+If you've ever encountered this problem before, this one will make you smile.
+
+There are times when the drawing of cell B is dependent upon cell A. That is, in order to draw certain components of a cell, we need to know something about the neighboring cell.
+
+Consider Apple's Messages app:
+
+    If more than a certain amount of time has elapsed between a message and the previous message,
+    then a timestamp is drawn. The timestamp is actually drawn at the top of a cell.
+    So cell-B would draw a timestamp at the top of its cell if cell-A represented a message
+    that was sent/received say 3 hours ago.
+
+Another example can be found in Skype's app:
+
+    The first message from a particular user is displayed with the name and avatar.
+    Subsequent messages are displayed with the same background color, but don't display the name or avatar.
+    In this manner, multiple consecutive messages from the same user get displayed cleanly
+    without taking up too much space.
+
+Sometimes these inter-cell-dependencies aren't a problem. That is, if you follow these rules:
+1. Messages cannot be deleted
+2. New messages always get appended to the end
+
+Violate either of these rules, and you may need to redraw multiple cells to keep the UI consistent. And with the new wave of apps that support syncing between multiple devices, these rules become harder to follow. This is where "cell drawing dependencies" come in to save the day.
+
+You can actually tell the mappings object that you have such dependencies. And it will automatically emit proper row updates to make sure your UI stays consistent:
+
+```objective-c
+- (void)viewDidLoad
+{
+    // Freeze our connection for use on the main-thread.
+    // This gives us a stable data-source that won't change until we tell it to.
+    [databaseConnection beginLongLivedReadTransaction];
+    
+    // Setup and configure our mappings
+    NSArray *groups = @[currentUserId];
+    mappings = [[YapDatabaseViewMappings alloc] initWithGroups:groups view:@"messages"];
+
+    // Our timestamp calculations depend upon the previous cell
+    [mappings setCellDrawingDependencyForNeighboringCellWithOffset:-1 forGroup:currentGroup];
+    
+    // Initialize the mappings.
+    // This will allow the mappings object to get the counts per group.
+    [databaseConnection readWithBlock:(YapDatabaseReadTransaction *transaction){
+        // One-time initialization
+        [mappings updateWithTransaction:transaction];
+    }];
+    
+    // Register for notifications when the database changes.
+    // Our method will be invoked on the main-thread,
+    // and will allow us to move our stable data-source from our existing state to an updated state.
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(yapDatabaseModified:)
+                                                 name:YapDatabaseModifiedNotification
+                                               object:databaseConnection.database];
+}
+```
+
+For example, say you have items in the table like this:
+- You there? (5 PM)
+- Hi (8 PM) <timestamp header>
+- You done coding yet?? (8:01 PM)
+
+Then the user manually deletes the "Hi" message. When your [boiler plate update code](#full_animation_example) requests the list of row changes, it will include both the row delete for the "Hi" message, and also a row update for the "You done coding yet??" message. So your tableView will automatically update to become this (for free!):
+
+- You there? (5 PM)
+- You done coding yet?? (8:01 PM) <timestamp header>
