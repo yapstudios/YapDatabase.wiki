@@ -861,6 +861,7 @@ Another example can be found in Skype's app:
     without taking up too much space.
 
 Sometimes these inter-cell-dependencies aren't a problem. That is, if you follow these rules:
+
 1. Messages cannot be deleted
 2. New messages always get appended to the end
 
@@ -901,10 +902,10 @@ You can actually tell the mappings object that you have such dependencies. And i
 
 For example, say you have items in the table like this:
 - You there? (5 PM)
-- Hi (8 PM) <timestamp header>
+- Hi (8 PM) [timestamp header]
 - You done coding yet?? (8:01 PM)
 
 Then the user manually deletes the "Hi" message. When your [boiler plate update code](#full_animation_example) requests the list of row changes, it will include both the row delete for the "Hi" message, and also a row update for the "You done coding yet??" message. So your tableView will automatically update to become this (for free!):
 
 - You there? (5 PM)
-- You done coding yet?? (8:01 PM) <timestamp header>
+- You done coding yet?? (8:01 PM) [timestamp header]
