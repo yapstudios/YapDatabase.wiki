@@ -20,6 +20,8 @@ Relax. YapDatabase has you covered.
   -   [Full animation example](#full_animation_example)
 -   [Re-Configuring a view](#re_configuring_a_view)
 -   [On-the-fly views](#on_the_fly_views)
+-   [Mappings](#mappings)
+  -   [Dynamic Sections](#dynamic_sections)
 
 <a name="what_are_views"/>
 ## What are views?
@@ -101,7 +103,7 @@ sortingBlock = ^NSComparisonResult (NSString *group, NSString *key1, id obj1, id
 With the sorting block, the view can easily compare a new or updated row with existing rows in the same group. And thus the view will efficiently update itself whenever need be.
 
 <a name="understanding_views"/>
-### Understanding Views
+## Understanding Views
 
 As you can see, it's fairly straightforward to create the blocks a view needs. But you might still be a little confused about views. _How do they work? What are they doing internally?_
 
@@ -423,12 +425,8 @@ If you're familiar with Core Data and NSFetchedResultsController, this is very s
     
     // We can do all kinds of cool stuff with the mappings object.
     // For example, we could say we only want to display the top 20 in each genre.
-    
-    [mappings setLimit:20 forGroup:@"fantasy"];
-    [mappings setLimit:20 forGroup:@"sci-fi"];
-    [mappings setLimit:20 forGroup:@"horror"];
-    mappings.allowEmptySections = YES;
-
+    // This will be covered later.
+    // 
     // Now initialize the mappings object.
     // It will fetch and cache the counts per group/section.
     
@@ -550,16 +548,13 @@ If you're familiar with Core Data and NSFetchedResultsController, this is very s
             }
             case YapDatabaseViewChangeMove :
             {
-                [self.tableView deleteRowsAtIndexPaths:@[ rowChange.indexPath ]
-                                      withRowAnimation:UITableViewRowAnimationAutomatic];
-                [self.tableView insertRowsAtIndexPaths:@[ rowChange.newIndexPath ]
-                                      withRowAnimation:UITableViewRowAnimationAutomatic];
+                [self.tableView moveRowAtIndexPath:rowChange.indexPath toIndexPath:rowChange.newIndexPath];
                 break;
             }
             case YapDatabaseViewChangeUpdate :
             {
                 [self.tableView reloadRowsAtIndexPaths:@[ rowChange.indexPath ]
-                                      withRowAnimation:UITableViewRowAnimationAutomatic];
+                                      withRowAnimation:UITableViewRowAnimationNone];
                 break;
             }
         }
@@ -610,3 +605,99 @@ This is explained in much more detail in the [[Extensions]] article. But it's wo
 **You can register & unregister extensions at any time, even while you're actively using the database.**
 
 This applies to views as well. So perhaps you have a dedicated view that's only accessed by a rarely used viewController... You might consider bringing the view up on-the-fly. And then dropping it when the viewController gets deallocated. Not a problem at all.
+
+<a name="mappings"/>
+## Mappings
+
+The YapDatabaseViewMappings class assists in "mapping" from a 'group-in-a-view' to 'section-in-a-table'. It provides a bunch of useful features including:
+
+* Dynamic vs Static sections
+* Range Options
+* Cell-Drawing-Dependency support
+* Reversing
+* Mapping & Caching
+
+<a name="dynamic_sections"/>
+#### Dynamic Sections
+
+If a section is empty, should it disappear from the tableView / collectionView? This is obviously a question for you to decide. Either way, mappings can help.
+
+A "dynamic" section is how mappings refers to a section that automatically disappears when it becomes empty. If the section later becomes non-empty, it reappears.
+
+For example:
+
+You're making a chat application, and you're designing the tableView for the roster. You have 3 sections:
+* available
+* away
+* offline
+
+You want the "available" and "away" sections to automatically get removed if they don't have any users in them. But you've decided you want the "offline" section to always be visible. In mappings terminology, the "available" and "away" sections are "dynamic", and the "offline" section is "static". Here's how you would configure this:
+
+```objective-c
+- (void)viewDidLoad
+{
+    // Freeze our connection for use on the main-thread.
+    // This gives us a stable data-source that won't change until we tell it to.
+    [databaseConnection beginLongLivedReadTransaction];
+    
+    // Setup and configure our mappings
+    NSArray *groups = @[@"available", @"away", @"offline"];
+    mappings = [[YapDatabaseViewMappings alloc] initWithGroups:groups view:@"roster"];
+
+    [mappings setIsDynamicSection:YES forGroup:@"available"];
+    [mappings setIsDynamicSection:YES forGroup:@"away"];
+    [mappings setIsDynamicSection:NO  forGroup:@"offline"];
+      
+    // Initialize the mappings.
+    // This will allow the mappings object to get the counts per group.
+    [databaseConnection readWithBlock:(YapDatabaseReadTransaction *transaction){
+        // One-time initialization
+        [mappings updateWithTransaction:transaction];
+    }];
+    
+    // Register for notifications when the database changes.
+    // Our method will be invoked on the main-thread,
+    // and will allow us to move our stable data-source from our existing state to an updated state.
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(yapDatabaseModified:)
+                                                 name:YapDatabaseModifiedNotification
+                                               object:databaseConnection.database];
+}
+```
+
+Now the tricky part about dynamic sections is that section numbers change. That is, what group does section number zero refer to?
+
+The answer depends on the current state of the "available" and "away" groups. If there are one or more available users, then section zero refers to the "available" group. If not, and there are one or more away users, then section zero refers to the "away" group. Otherwise, it refers to the "offline" group.
+
+It's not exactly rocket science. But it gets annoying when you have to copy-and-paste the same code block in 20 different places. Luckily, the mappings object can map it for you!
+
+```objective-c
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)sender
+{
+    // Could be 1, 2, or 3. Mappings can tell us.
+    // (plus it has this information cached for us)
+    return [mappings numberOfSections];
+}
+
+- (NSInteger)tableView:(UITableView *)sender numberOfRowsInSection:(NSInteger)section
+{
+    // We can use the cached information in the mappings object.
+    return [mappings numberOfItemsInSection:section];
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath
+{
+    // What group does the section belong to?
+    // Mappings can tell us using its cached information.
+    NSString *group = [mappings groupForSection:indexPath.section];
+
+    __block id object = nil;
+    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
+        
+        object = [[transaction ext:@"view"] objectAtIndex:indexPath.row inGroup:group];
+    }];
+
+    // configure and return cell...
+}
+```
+
