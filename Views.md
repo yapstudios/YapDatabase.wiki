@@ -451,31 +451,24 @@ If you're familiar with Core Data and NSFetchedResultsController, this is very s
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)sender
 {
     // We can use the cached information in the mappings object.
-    // 
-    // This comes in handy if my sections are dynamic,
-    // and automatically come and go as individual sections become empty & non-empty.
- 
     return [mappings numberOfSections];
 }
 
 - (NSInteger)tableView:(UITableView *)sender numberOfRowsInSection:(NSInteger)section
 {
     // We can use the cached information in the mappings object.
-    
     return [mappings numberOfItemsInSection:section];
 }
 
 - (UITableViewCell *)tableView:(UITableView *)sender cellForRowAtIndexPath:(NSIndexPath *)indexPath
 {
-    // If my sections are dynamic (they automatically come and go as individual sections
-    // become empty & non-empty), then I can easily use the mappings object to find the appropriate group.
-
+    // We can use the mappings to easily get the group for the section number.
     NSString *group = [mappings groupForSection:indexPath.section];
 
     __block Book *book = nil;
     [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
 
-        item = [[transaction extension:@"salesRank"] objectAtIndex:indexPath.row inGroup:group];
+        book = [[transaction extension:@"salesRank"] objectAtIndex:indexPath.row inGroup:group];
     }];
 
     return [self cellForBook:book];
