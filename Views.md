@@ -479,6 +479,7 @@ If you're familiar with Core Data and NSFetchedResultsController, this is very s
     // Jump to the most recent commit.
     // End & Re-Begin the long-lived transaction atomically.
     // Also grab all the notifications for all the commits that I jump.
+    // If the UI is a bit backed up, I may jump multiple commits.
     
     NSArray *notifications = [databaseConnection beginLongLivedReadTransaction];
 
