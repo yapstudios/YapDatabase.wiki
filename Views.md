@@ -1014,7 +1014,6 @@ The mappings object will store all configuration options (internally) as if noth
 Fixed ranges & flexible ranges are both "pinned" to either the beginning or the end. All the configuration options for the range are calculated based on this pin. So if the group is reversed, this simply means the pin is switched. Simple as that.
 
 ```objective-c
-// The following code
 - (void)viewDidLoad
 {
     // ...
