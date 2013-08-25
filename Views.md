@@ -25,6 +25,7 @@ Relax. YapDatabase has you covered.
   -   [Fixed Ranges](#fixed_ranges)
   -   [Flexible Ranges](#flexible_ranges)
   -   [Cell Drawing Dependencies](#cell_drawing_dependencies)
+  -   [Reverse](#reverse)
 
 <a name="what_are_views"/>
 ## What are views?
@@ -736,7 +737,7 @@ You have a view which sorts items by "sales rank". That is, the best selling ite
                                              selector:@selector(yapDatabaseModified:)
                                                  name:YapDatabaseModifiedNotification
                                                object:databaseConnection.database];
-}   
+}
 ```
 
 That's all there is to it. Mappings will automatically handle the rest. This includes edge cases, such as when there are less than 20 items available at first. But more importantly, it includes live updates. That is, the boiler-plate code for [animating updates](#full_animation_example) will automatically keep your tableView just the way you want it.
@@ -904,3 +905,158 @@ Then the user manually deletes the "Hi" message. When your [boiler plate update 
 
 - You there? (5 PM)
 - You done coding yet?? (8:01 PM) [timestamp header]
+
+<a name="reverse"/>
+#### Reverse
+
+If you need to display items from a view, but in the opposite order, then the reverse option can help.
+
+For example:
+You have a view which sorts items by "sales rank". That is, the best selling items are at index zero, and the worst selling items are at the end. You want to display the 20 worst selling items in a tableView. (Candidates for the clearance section to make room for new inventory.) BUT, you want the #1 worst selling item to be at the TOP of the tableView. This is actually the opposite order from how they appear in the "sales rank" view.
+
+_You many notice this example is similar to the one from the [fixed ranges](#fixed_ranges) section._
+
+Here's all you need to do:
+
+```objective-c
+- (void)viewDidLoad
+{
+    // Freeze our connection for use on the main-thread.
+    // This gives us a stable data-source that won't change until we tell it to.
+    [databaseConnection beginLongLivedReadTransaction];
+    
+    // Setup and configure our mappings
+    NSArray *groups = @[@"books"];
+    mappings = [[YapDatabaseViewMappings alloc] initWithGroups:groups view:@"salesRank"];
+
+    YapDatabaseViewRangeOptions *rangeOptions =
+        [YapDatabaseViewRangeOptions fixedRangeWithLength:20 offset:0 from:YapDatabaseViewEnd];
+    [mappings setRangeOptions:rangeOptions forGroup:@"books"];
+    
+    [mappings setIsReversed:YES forGroup:@"books"];
+
+    // Initialize the mappings.
+    // This will allow the mappings object to get the counts per group.
+    [databaseConnection readWithBlock:(YapDatabaseReadTransaction *transaction){
+        // One-time initialization
+        [mappings updateWithTransaction:transaction];
+    }];
+    
+    // Register for notifications when the database changes.
+    // Our method will be invoked on the main-thread,
+    // and will allow us to move our stable data-source from our existing state to an updated state.
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(yapDatabaseModified:)
+                                                 name:YapDatabaseModifiedNotification
+                                               object:databaseConnection.database];
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath
+{
+    // We're looking at the end of the view, and in reverse...
+    // So what is the actual view index? Mappings can tell us.
+    NSUInteger index = [mappings indexForRow:indexPath.row inSection:indexPath.section];
+
+    __block id object = nil;
+    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
+        
+        object = [[transaction ext:@"salesRank"] objectAtIndex:index inGroup:@"books"];
+    }];
+
+    // configure and return cell...
+}
+```
+
+One of the nice things about the reverse option is that **order matters**. This allows you to configure your mappings in the way that makes the most sense to you. For example:
+
+```objective-c
+// The following code
+- (void)viewDidLoad
+{
+    // ...
+
+    YapDatabaseViewRangeOptions *rangeOptions =
+        [YapDatabaseViewRangeOptions fixedRangeWithLength:20 offset:0 from:YapDatabaseViewEnd]; // <- 1st
+    [mappings setRangeOptions:rangeOptions forGroup:@"books"];
+    
+    [mappings setIsReversed:YES forGroup:@"books"]; // <- 2nd
+
+    // ...
+}
+
+// IS EQUIVALENT TO:
+
+- (void)viewDidLoad
+{
+    // ...
+
+    [mappings setIsReversed:YES forGroup:@"books"]; // <- 1st
+
+    YapDatabaseViewRangeOptions *rangeOptions =
+        [YapDatabaseViewRangeOptions fixedRangeWithLength:20 offset:0 from:YapDatabaseViewBeginning]; // <- 2nd
+    [mappings setRangeOptions:rangeOptions forGroup:@"books"];
+
+    // ...
+}
+```
+
+Once you set a group to be reversed, you are free to configure it (from that point forward) as if it was reversed. Both configuration techniques are equivalent. It's simply a matter of how you visualize it.
+
+1. I visualize getting the last 20 items from the view, and then reversing them.
+2. I visualize reversing the entire view, and then getting the first 20.
+
+A deeper understanding of the internals:
+
+With Fixed Ranges, Flexible Ranges & Cell Drawing Dependencies, it may seem like throwing reverse into the mix could cause some complexities within the internals of views. But in reality, its pretty darn simple.
+
+The mappings object will store all configuration options (internally) as if nothing is reversed. After all the row changes have been calculated, it will then apply reverse as needed, as the last step.
+
+Fixed ranges & flexible ranges are both "pinned" to either the beginning or the end. All the configuration options for the range are calculated based on this pin. So if the group is reversed, this simply means the pin is switched. Simple as that.
+
+```objective-c
+// The following code
+- (void)viewDidLoad
+{
+    // ...
+
+    [mappings setIsReversed:YES forGroup:@"books"]; // <- 1st
+
+    YapDatabaseViewRangeOptions *rangeOptions =
+        [YapDatabaseViewRangeOptions fixedRangeWithLength:20 offset:0 from:YapDatabaseViewBeginning]; // <- 2nd
+    [mappings setRangeOptions:rangeOptions forGroup:@"books"];
+    // ^ Because this group has already been configured to be reversed,
+    // mappings will simply reverse the rangeOptions.pin from YapDatabaseViewBeginning to YapDatabaseViewEnd
+    // when storing it internally.
+    
+    // ...
+}
+```
+
+And cell drawing dependencies are just as simple:
+
+```objective-c
+// The following code
+- (void)viewDidLoad
+{
+    // ...
+
+    [mappings setCellDrawingDependencyForNeighboringCellWithOffset:1 forGroup:group]; // <- 1st
+    [mappings setIsReversed:YES forGroup:group]; // <- 2nd
+
+    // ...
+}
+
+// IS EQUIVALENT TO:
+
+- (void)viewDidLoad
+{
+    // ...
+
+    [mappings setIsReversed:YES forGroup:@"books"]; // <- 1st
+    [mappings setCellDrawingDependencyForNeighboringCellWithOffset:-1 forGroup:group]; // <- 2nd
+
+    // ...
+}
+```
+
+So '-1' becomes '+1'. Simple as that.
