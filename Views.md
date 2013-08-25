@@ -850,7 +850,8 @@ Consider Apple's Messages app:
 Another example can be found in Skype's app:
 
     The first message from a particular user is displayed with the name and avatar.
-    Subsequent messages are displayed with the same background color, but don't display the name or avatar.
+    Subsequent messages from the same user (without other messages in between)
+    are displayed with the same background color, but don't display the name or avatar.
     In this manner, multiple consecutive messages from the same user get displayed cleanly
     without taking up too much space.
 
