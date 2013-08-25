@@ -773,8 +773,8 @@ A flexible range is similar to this. But easier to deal with. You can simply spe
     [databaseConnection beginLongLivedReadTransaction];
     
     // Setup and configure our mappings
-    NSArray *groups = @[@"books"];
-    mappings = [[YapDatabaseViewMappings alloc] initWithGroups:groups view:@"salesRank"];
+    NSArray *groups = @[userId];
+    mappings = [[YapDatabaseViewMappings alloc] initWithGroups:groups view:@"conversations"];
 
     YapDatabaseViewRangeOptions *rangeOptions =
         [YapDatabaseViewRangeOptions flexibleRangeWithLength:50 offset:0 from:YapDatabaseViewEnd];
@@ -788,7 +788,7 @@ A flexible range is similar to this. But easier to deal with. You can simply spe
     // we can automatically "move backwards" and display older messages.
     rangeOptions.minLength = 20;
 
-    [mappings setRangeOptions:rangeOptions forGroup:@"books"];
+    [mappings setRangeOptions:rangeOptions forGroup:userId];
     
     // Initialize the mappings.
     // This will allow the mappings object to get the counts per group.
