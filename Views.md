@@ -845,7 +845,7 @@ Consider Apple's Messages app:
     If more than a certain amount of time has elapsed between a message and the previous message,
     then a timestamp is drawn. The timestamp is actually drawn at the top of a cell.
     So cell-B would draw a timestamp at the top of its cell if cell-A represented a message
-    that was sent/received say 3 hours ago.
+    that was sent/received say 3 hours prior to cell-B's message.
 
 Another example can be found in Skype's app:
 
