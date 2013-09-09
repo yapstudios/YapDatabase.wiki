@@ -1,5 +1,6 @@
 It's easy to achieve great performance with YapDatabase. You just need to understand the basics behind connections and transactions.
 
+***
 ### Connections & Concurrency
 
 With YapDatabase you can create multiple connections. Each connection is thread-safe. But...
@@ -79,6 +80,7 @@ To achieve concurrency we use multiple connections. Here's the **good code**:
 }
 ```
 
+***
 ### Connections & Cost
 
 You can achieve concurrency by using multiple connections. And it's just so darn easy to create a connection that it becomes easy to forgot that **connections aren't free**.
@@ -189,4 +191,104 @@ Here's the **good code**:
     }];
 }
 ```
+
+***
 ### Read-Only vs Read-Write Transactions
+
+**A read-only transaction is fundamentally different from a read-write transaction.**
+
+As mentioned above, each YapDatabaseConnection can only perform a single transaction at a time. Concurrency comes from using multiple connections. However...
+
+**A database can only perform a single read-write transaction at a time.**
+
+This is an inherit limitation of sqlite. And it means that even if you have multiple YapDatabaseConnection's, all your readWrite transactions will execute in a serial fashion.
+
+Recall that each YapDatabaseConnection has a serial queue, and that all transactions on that connection go through the connection's serial queue. In a similar fashion, YapDatabase has a serial queue for read-write transactions, and all read-write transactions (regardless of connection) must go through this "global" serial queue.
+
+**Never use a read-write transaction if a read-only transaction will do.**
+
+Consider the following **bad code**:
+```objective-c
+@implementation MyUITableViewController {
+    YapDatabaseConnection *uiConnection;
+    YapDatabaseConnection *bgConnection;
+}
+
+// ...
+- (UITableViewCell *)tableView:(UITableView *)sender cellForRowAtIndexPath:(NSIndexPath *)indexPath
+{
+    // BAD CODE !!!
+    __block BNBook *book = nil;
+    [uiConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {    
+        book = [[transaction ext:@"order"] objectAtIndex:indexPath.row inGroup:@"books"];
+    }];
+    
+    // create and configure cell using book...
+    return cell;
+}
+
+- (void)missingBooksDidDownload:(NSArray *)books
+{
+    [bgConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
+        
+        for (BNBook *book in books) {
+            [transaction setObject:book forKey:book.uuid];
+        }
+    }];
+}
+```
+
+Even though we have multiple connections, we are still blocking the main thread because we're using an unnecessary read-write transaction.
+
+**The great thing about a read-only transaction on connectionA is that it can execute in parallel with a read-write transaction on connectionB.**
+
+Thus the following "best practice" is recommended to achieve great performance, and to prevent ever blocking the main thread:
+
+- Use a dedicated connection for the main thread
+- Do not use this connection anywhere but on your main thread
+- Do not execute any readWrite transactions with this connection
+- Only execute read-only transactions with this connection
+- Create separate YapDatabaseConnection(s) for background operations
+- Use these separate connections to do your readWrite transactions
+
+The fix for the bad code example above is easy. We were almost doing everything correct.
+
+The **good code**:
+```objective-c
+@implementation MyUITableViewController {
+    YapDatabaseConnection *uiConnection;
+    YapDatabaseConnection *bgConnection;
+}
+
+// ...
+- (UITableViewCell *)tableView:(UITableView *)sender cellForRowAtIndexPath:(NSIndexPath *)indexPath
+{
+    // Good code.
+    __block BNBook *book = nil;
+    [uiConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {    
+        book = [[transaction ext:@"order"] objectAtIndex:indexPath.row inGroup:@"books"];
+    }];
+    
+    // create and configure cell using book...
+    return cell;
+}
+
+- (void)missingBooksDidDownload:(NSArray *)books
+{
+    [bgConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
+        
+        for (BNBook *book in books) {
+            [transaction setObject:book forKey:book.uuid];
+        }
+    }];
+}
+```
+
+***
+
+Armed with these concepts you can easily achieve concurrency and performance. And (just as important) you can avoid blocking your main thread.
+
+Once you have these concepts down cold, you'll be ready to move onto the next optimizations:
+
+- Configuring your dedicated main-thread connection to use [[LongLivedReadTransactions]].
+- And reducing UI updates by using [[YapDatabaseModifiedNotification]].
