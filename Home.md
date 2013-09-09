@@ -26,6 +26,10 @@
     <td>[[Collections]]</td>
     <td>Want to use collection/key/value? There's a database for that.</td>
   </tr>
+  <tr>
+    <td>[[Performance Primer]]</td>
+    <td>Understanding the basics to avoid commit pitfalls, and to achieve great performance.</td>
+  </tr>
 </table>
 
 ## Intermediate
