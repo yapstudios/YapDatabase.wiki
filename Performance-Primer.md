@@ -251,7 +251,7 @@ Thus the following "best practice" is recommended to achieve great performance, 
 - Create separate YapDatabaseConnection(s) for background operations
 - Use these separate connections to do your readWrite transactions
 
-The fix for the bad code example above is easy. We were almost doing everything correct.
+The fix for the bad code example is easy. We were almost doing everything correct.
 
 The **good code**:
 ```objective-c
