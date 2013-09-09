@@ -149,7 +149,7 @@ Here's the **good code**:
     uiConnection.objectCacheLimit = 500; // increase object cache size
     uiConnection.metadataCacheEnabled = NO; // not using metadata on this connection
 
-    bgConnection.objectCacheEnabled = 500; // don't need cache for write-only connection
+    bgConnection.objectCacheEnabled = NO; // don't need cache for write-only connection
     bcConnection.metadataCacheEnabled = NO; // don't need cache for write-only connection
 }
 
