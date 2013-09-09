@@ -45,7 +45,7 @@ The above code will technically work, but the performance won't be what you want
 
 Essentially, each YapDatabaseConnection has an internal serial queue. All transactions on the connection must go through the connection's serial queue. This includes both read-only transactions and read-write transactions. It also includes async transactions.
 
-Thus, in the bad code example above, we are blocking the main thread by blocking the single databaseConnection. That is, we are doing an "expensive" (disk IO) read-write transaction, which will block the 'databaseConnection' until it completes.
+Thus, in the bad code example above, we are blocking the main thread by blocking the single databaseConnection. That is, we are doing an "expensive" (disk IO) read-write transaction on the 'databaseConnection', which will block the 'databaseConnection' from doing other transactions until it completes.
 
 **A read-write transaction on connectionA will block read-only transactions on connectionA until the read-write transaction completes.**
 
