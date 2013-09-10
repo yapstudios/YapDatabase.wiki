@@ -1,5 +1,11 @@
+The standard FAQ page. As you submit 'em, this page keeps getting bigger...
+
+-   [Are there any recommended "best practices"?](#best_practices)
+-   [Can I use KVO on objects?](#kvo)
+
 ****
-### Are there any "best practices" I should know about?
+<a name="best_practices"/>
+### Are there any recommended "best practices"?
 
 There are a few best practices you should follow in order to prevent "shooting yourself in the foot". These best practices follow naturally from a basic understanding of how YapDatabase works. Thus, I'll highlight the basics first, and then list the associated best practices.
 
@@ -63,6 +69,7 @@ Which brings us to **Best Practice #4** :
 Follow these best practices and you'll enjoy just how simple and powerful YapDatabase can be.
 
 ****
+<a name="kvo"/>
 ### Can I use KVO on objects?
 
 Key-Value Observing in a database system is dependent upon several things. First, the objects that you fetch from the database must be mutable. Second, the mutable objects would need to be automatically updated by something. As in, changes to objects made on other threads/connections must get merged into the objects you already have in your hand (the objects you've already fetched from the database) on your thread. In order for this to happen:
