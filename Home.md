@@ -47,6 +47,10 @@
     <td>[[YapDatabaseModifiedNotification]]</td>
     <td>Simplifying updates to your views.</td>
   </tr>
+  <tr>
+    <td>[[Frequently Asked Questions]]</td>
+    <td>The standard FAQ page that grows with time.</td>
+  </tr>
 </table>
 
 ## Advanced
