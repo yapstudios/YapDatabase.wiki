@@ -3,6 +3,8 @@ The standard FAQ page. As you submit 'em, this page keeps getting bigger...
 -   [Are there any recommended "best practices"?](#best_practices)
 -   [Can I use KVO on objects?](#kvo)
 
+<p>&nbsp;</p>
+
 ****
 <a name="best_practices"/>
 ### Are there any recommended "best practices"?
