@@ -57,7 +57,7 @@ Now having a read-only connection means you're going to need a way to notify the
 
 Which brings us to **Best Practice #4** :
 
-- **Configure your dedicated main-thread read-only connection to use a [[LongLivedReadTransactions]]**
+- **Configure your dedicated main-thread read-only connection to use [[LongLivedReadTransactions]]**
 - **And then use [[YapDatabaseModifiedNotification]] to handle updating your UI**
 
 Follow these best practices and you'll enjoy just how simple and powerful YapDatabase can be.
