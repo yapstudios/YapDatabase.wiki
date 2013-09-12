@@ -17,6 +17,8 @@ The second feature is the YapDatabaseModifiedNotification. These notifications a
 
 ### What changed?
 
+A YapDatabaseModifiedNotification allows you to see what changed in a particular commit. For example:
+
 ```objective-c
 - (void)viewDidLoad
 {
@@ -49,15 +51,113 @@ The second feature is the YapDatabaseModifiedNotification. These notifications a
 
 As you can see, these 2 features allow you to write code in a natural manner on the main thread. Even though you have all the power and concurrency of YapDatabase throughout the rest of your app, you can easily provide a stable database connection for the main thread. And you can easily manage moving your UI from one state to another.
 
-### But wait! There's more!
+### Simple API's
 
-YapDatabase comes with several cool extensions. One such extension is [[Views]], which allows you to do some pretty cool stuff. Views are particularly helpful when displaying your data in a tableView or collectionView.
+Both YapDatabaseConnection & YapCollectionsDatabaseConnection have a number of API's to inspect YapDatabaseModifiedNotification's.
+
+From **YapDatabaseConnection.h**:
+```objective-c
+- (BOOL)hasChangeForKey:(NSString *)key inNotifications:(NSArray *)notifications;
+- (BOOL)hasObjectChangeForKey:(NSString *)key inNotifications:(NSArray *)notifications;
+- (BOOL)hasMetadataChangeForKey:(NSString *)key inNotifications:(NSArray *)notifications;
+
+- (BOOL)hasChangeForAnyKeys:(NSSet *)key inNotifications:(NSArray *)notifications;
+- (BOOL)hasObjectChangeForAnyKeys:(NSSet *)keys inNotifications:(NSArray *)notifications;
+- (BOOL)hasMetadataChangeForAnyKeys:(NSSet *)keys inNotifications:(NSArray *)notifications;
+```
+
+From **YapCollectionsDatabaseConnection.h**:
+```objective-c
+// Query for any change to a collection
+
+- (BOOL)hasChangeForCollection:(NSString *)collection inNotifications:(NSArray *)notifications;
+- (BOOL)hasObjectChangeForCollection:(NSString *)collection inNotifications:(NSArray *)notifications;
+- (BOOL)hasMetadataChangeForCollection:(NSString *)collection inNotifications:(NSArray *)notifications;
+
+// Query for a change to a particular key/collection tuple
+
+- (BOOL)hasChangeForKey:(NSString *)key
+           inCollection:(NSString *)collection
+        inNotifications:(NSArray *)notifications;
+
+- (BOOL)hasObjectChangeForKey:(NSString *)key
+                 inCollection:(NSString *)collection
+              inNotifications:(NSArray *)notifications;
+
+- (BOOL)hasMetadataChangeForKey:(NSString *)key
+                   inCollection:(NSString *)collection
+                inNotifications:(NSArray *)notifications;
+
+// Query for a change to a particular set of keys in a collection
+
+- (BOOL)hasChangeForAnyKeys:(NSSet *)keys
+               inCollection:(NSString *)collection
+            inNotifications:(NSArray *)notifications;
+
+- (BOOL)hasObjectChangeForAnyKeys:(NSSet *)keys
+                     inCollection:(NSString *)collection
+                  inNotifications:(NSArray *)notifications;
+
+- (BOOL)hasMetadataChangeForAnyKeys:(NSSet *)keys
+                       inCollection:(NSString *)collection
+                    inNotifications:(NSArray *)notifications;
+```
+
+You'll notice that all the methods take an array of notifications. This is designed to match the NSArray of notifications you get via ```beginLongLivedReadTransaction``` and ```endLongLivedReadTransaction```.
+
+The processing code is the same. Internally it doesn't matter if you pass it an array with one notification, or with 10 notifications. Multiple change-sets can always be and treated as one.
+
+### Extensions Too
+
+YapDatabase comes with several cool extensions. One such extension is [[Views]], which allows you to do some pretty cool stuff. Views are particularly helpful when sorting your data for display in a tableView or collectionView.
 
 And extensions are also integrated into the YapDatabaseModifiedNotification architecture.
 
-If a picture is worth a thousand words, what's the ratio for code?
+In terms of views, this means that you can pass a YapDatabaseModifiedNotification to a view, and it will spit out what changed in terms of the view. That is, it can say something like this:
+
+- The row at index 7 was moved to index 7
+- A row was inserted at index 12
+- The row at index 4 was deleted
+
+In short, exactly what you need to pass to UITableView / UICollectionView in order to animate changes.
+
+And again, it doesn't matter if you need to jump 1 commit, or 10 commits. No sweat.
 
 ```objective-c
+- (void)viewDidLoad
+{
+    // Freeze our connection for use on the main-thread.
+    // This gives us a stable data-source that won't change until we tell it to.
+
+    [databaseConnection beginLongLivedReadTransaction];
+
+    // The view may have a whole bunch of groups.
+    // In this example, we just want to look at a single group (1 section).
+    
+    NSArray *groups = @[ @"bestSellers" ];
+    mappings = [[YapDatabaseViewMappings alloc] initWithGroups:groups view:@"sales"];
+    
+    // We can do all kinds of cool stuff with the mappings object.
+    // See the views article for more information.
+    // 
+    // Now initialize the mappings object.
+    // It will fetch and cache the counts per group/section.
+    
+    [databaseConnection readWithBlock:(YapDatabaseReadTransaction *transaction){
+        // One-time initialization
+        [mappings updateWithTransaction:transaction];
+    }];
+
+    // And register for notifications when the database changes.
+    // Our method will be invoked on the main-thread,
+    // and will allow us to move our stable data-source from our existing state to an updated state.
+
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(yapDatabaseModified:)
+                                                 name:YapDatabaseModifiedNotification
+                                               object:databaseConnection.database];
+}
+
 - (NSInteger)tableView:(UITableView *)sender numberOfRowsInSection:(NSInteger)section
 {
     __block NSUInteger count = 0;
@@ -89,10 +189,13 @@ If a picture is worth a thousand words, what's the ratio for code?
 
     // What changed in my tableView?
 
-    NSDictionary *mappings = @{ @"bestSellers" : @(0) };
-    NSArray *changes = [[databaseConnection extension:@"sales"] changesForNotifications:notifications
-	                                                     withGroupToSectionMappings:mappings];
-    if ([changes count] == 0)
+    NSArray *rowChanges = nil;
+    
+    [[databaseConnection ext:@"salesRank"] getSectionChanges:NULL
+                                                  rowChanges:&rowChanges
+                                            forNotifications:notifications
+                                                withMappings:mappings];
+    if ([rowChanges count] == 0)
     {
         // There aren't any changes that affect our tableView!
         return;
@@ -102,40 +205,40 @@ If a picture is worth a thousand words, what's the ratio for code?
     // Then this should look pretty familiar
 
     [self.tableView beginUpdates];
-	
-    for (YapDatabaseViewChange *change in changes)
+
+    for (YapDatabaseViewRowChange *rowChange in rowChanges)
     {
-        switch (change.type)
+        switch (rowChange.type)
         {
             case YapDatabaseViewChangeDelete :
             {
-                [self.tableView deleteRowsAtIndexPaths:@[ change.indexPath ]
+                [self.tableView deleteRowsAtIndexPaths:@[ rowChange.indexPath ]
                                       withRowAnimation:UITableViewRowAnimationAutomatic];
                 break;
             }
             case YapDatabaseViewChangeInsert :
             {
-                [self.tableView insertRowsAtIndexPaths:@[ change.newIndexPath ]
+                [self.tableView insertRowsAtIndexPaths:@[ rowChange.newIndexPath ]
                                       withRowAnimation:UITableViewRowAnimationAutomatic];
                 break;
             }
             case YapDatabaseViewChangeMove :
             {
-                [self.tableView deleteRowsAtIndexPaths:@[ change.indexPath ]
+                [self.tableView deleteRowsAtIndexPaths:@[ rowChange.indexPath ]
                                       withRowAnimation:UITableViewRowAnimationAutomatic];
-                [self.tableView insertRowsAtIndexPaths:@[ change.newIndexPath ]
+                [self.tableView insertRowsAtIndexPaths:@[ rowChange.newIndexPath ]
                                       withRowAnimation:UITableViewRowAnimationAutomatic];
                 break;
             }
             case YapDatabaseViewChangeUpdate :
             {
-                [self.tableView reloadRowsAtIndexPaths:@[ change.indexPath ]
-                                      withRowAnimation:UITableViewRowAnimationAutomatic];
+                [self.tableView reloadRowsAtIndexPaths:@[ rowChange.indexPath ]
+                                      withRowAnimation:UITableViewRowAnimationNone];
                 break;
             }
         }
     }
-
+    
     [self.tableView endUpdates];
 }
 ```
