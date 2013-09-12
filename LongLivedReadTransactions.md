@@ -85,9 +85,11 @@ But no need to freak out! There's a clear way to handle it:
 }
 ```
 
+The 'notifications' array corresponds to all the individual 'notification' objects that are pending. This allows your main thread to catch up in a single leap, as opposed to slowly processing each change one-at-a-time (which can be expensive if you're wanting to animate changes).
+
 ### Did the change affect my view?
 
-YapDatabaseModifiedNotification has all the juicy details on what changed. And there are various methods you can use to inspect the notification to see if anything related to your view actually changed. Thus you can be more selective about potentially expensive view updates.
+YapDatabaseModifiedNotification has all the juicy details on what changed. And there are various methods you can use to inspect the notification(s) to see if anything related to your view actually changed. Thus you can be more selective about potentially expensive view updates.
 
 ```objective-c
 - (void)yapDatabaseModified:(NSNotification *)notification
@@ -106,15 +108,25 @@ YapDatabaseModifiedNotification has all the juicy details on what changed. And t
 }
 ```
 
+You'll notice that all methods for detecting changes take an array of notifications. Which handily matches the longLivedReadTransaction API. All such methods can handle multiple notifications in the same way they would handle a single notification.
+
 ### Keeping it Read-Only
 
 > What happens if I execute a read-write transaction on my databaseConnection while it's in a longLivedReadTransaction?
 
-YapDatabase first spits out a warning: "Implicitly ending long-lived read transaction..."
+In order to execute a read-write transaction, the database connection is forced to drop its long-lived read transaction, and move itself to the most recent commit in order to run the read-write transaction. The end result is that the database connection is no longer in a long-lived read transaction.
 
-Then it goes ahead and does what you told it to do. However, in order to execute a read-write transaction, the database connection is forced to drop its long-lived read transaction, and move itself to the most recent commit in order to run the read-write transaction. The end result is that the database connection is no longer in a long-lived read transaction.
+This is almost always a mistake. And one that's pretty easy to make. I speak from experience. But don't worry, we've got you covered...
 
-> Um, so... can I just... um... restart the long-lived read transaction in the completionBlock?
+By default, when compiling in DEBUG mode (#if DEBUG), you'll get an exception.
+
+If you implicitly execute a readWrite transaction on a connection that is in a longLivedReadTransaction, then YapDatabase will throw an exception:
+
+**YapDatabaseException: YapDatabaseConnection had long-lived read transaction implicitly ended by executing a read-write transaction.**
+
+The exception allows you to quickly catch your mistakes (as opposed to waiting weeks before noticing some goofy timing bug that's nearly impossible to reproduce).
+
+> Yeah, but... couldn't I just restart the long-lived read transaction in the completionBlock?
 
 Nope. At least not safely. _This is not the solution you're looking for._
 
@@ -197,3 +209,8 @@ WAL     : [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
 As your WAL file continues to grow, the performance begins to degrade. If left unchecked for an extended number of commits, the sqlite database may become sluggish. What may be even worse is the startup time for a database that encounters a giant WAL file.
 
 The solution is quite simple. Just listen for the proper notification and move your long-lived transactions forward in time (as demonstrated above). 
+
+
+***
+
+To learn more about this topic, see the [[YapDatabaseModifiedNotification]] article.
