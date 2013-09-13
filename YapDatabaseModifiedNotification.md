@@ -242,3 +242,78 @@ And again, it doesn't matter if you need to jump 1 commit, or 10 commits. No swe
     [self.tableView endUpdates];
 }
 ```
+
+### YapDatabaseModifiedNotification Internals
+
+So what exactly is inside a YapDatabaseModifiedNotification?
+
+For the most part, if you don't care, you don't ever need to know. Because the API's (mentioned above) can translation the notifications into answers to questions you might have. Like "did this key change"?
+
+But you're more than welcome to inspect it yourself. In fact, you may find it useful occasionally.
+
+From **YapAbstractDatabase.h**:
+```objective-c
+/**
+ * This notification is posted following a readwrite transaction where the database was modified.
+ *
+ * The notification object will be the database instance itself.
+ * That is, it will be an instance of YapDatabase or YapCollectionsDatabase.
+ * 
+ * The userInfo dictionary will look something like this:
+ * @{
+ *     YapDatabaseSnapshotKey = <NSNumber of snapshot, incremented per read-write transaction w/modification>,
+ *     YapDatabaseConnectionKey = <YapDatabaseConnection instance that made the modification(s)>,
+ *     YapDatabaseExtensionsKey = <NSDictionary with individual changeset info per extension>,
+ *     YapDatabaseCustomKey = <Optional object associated with this change, set by you>,
+ * }
+ * 
+ * This notification is always posted to the main thread.
+**/
+extern NSString *const YapDatabaseModifiedNotification;
+
+extern NSString *const YapDatabaseSnapshotKey;
+extern NSString *const YapDatabaseConnectionKey;
+extern NSString *const YapDatabaseExtensionsKey;
+extern NSString *const YapDatabaseCustomKey;
+```
+
+The **snapshot** is a uint64_t that gets incremented every-time a read-write transaction is executed (which actually makes a change to the database). So every-time the app launches, the snapshot starts at zero. And then it gets incremented as you make changes to the database.
+
+```objective-c
+uint64_t snapshotOfCommit = [[notification.userInfo objectForKey:YapDatabaseSnapshotKey] unsignedLongLongValue];
+```
+
+This is generally "internal" information. But it can sometimes come in handy. Most often when debugging. Being able to log commit numbers as they get processed can sometimes give you a deeper understanding of what your UI is processing, and where that tricky bug is coming from.
+
+_Snapshot information is prevalent throughout the architecture. At any time, you can query the YapDatabase object to see what the most recent commit number is. And you can query YapDatabaseConnection objects to see what commit number they are on._
+
+The **connection** tells you what connection was used to make the change. This is, again, generally only useful for debugging purposes. (Don't forget about the handy optional name property of connections.)
+
+```objective-c
+YapDatabaseConnection *committer = [notification.userInfo objectForKey:YapDatabaseConnectionKey];
+NSLog(@"Processing commit from: %p (%@)", committer, committer.name);
+```
+
+The **YapDatabaseExtensionsKey** returns a dictionary, with change-set information from each registered extension. For example, if you registered a YapDatabaseView under the name @"order", then the dictionary would have a key named @"order", and the value would be change-set information for that YapDatabaseView instance. This is internal information. But if you create your own extension for YapDatabase, then the key would come in handy.
+
+And the **YapDatabaseCustomKey** is just for you! You can put whatever you want in it. See below.
+
+### Adding custom information to a YapDatabaseModifiedNotification
+
+It is sometimes useful to have extra information about a commit. That is, more than just the commit itself. Application specific information.
+
+For example, we may want to know if a change was initiated by the user, or if came through application internals. Maybe we want this information in order to customize the animation(s).
+
+Whatever the case may be, you can do so by injecting whatever custom information you may need into YapDatabaseModifiedNotification:
+
+```objective-c
+[backgroundConnection asyncReadWriteWithBlock:^(YapCollectionsDatabaseReadWriteTransaction *transaction){
+        
+    [transaction removeAllObjectsInCollection:collectionId];
+
+    NSDictionary *transactionExtendedInfo = @{
+        USER_MANUALLY_CLEARED_COLLECTION_ID: collectionId };
+    [transaction setCustomObjectForYapDatabaseModifiedNotification:transactionExtendedInfo];
+}];
+```
+
