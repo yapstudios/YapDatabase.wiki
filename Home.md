@@ -71,4 +71,7 @@
 </table>
 
 <p>&nbsp;</p>
+
+***
 **Still got questions?** Try the **[YapDatabase Mailing List](https://groups.google.com/forum/#!forum/yapdatabase)**.
+***
