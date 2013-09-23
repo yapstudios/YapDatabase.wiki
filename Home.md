@@ -69,3 +69,6 @@
     <td>A deep dive into the underlying architecture of YapDatabase.</td>
   </tr>
 </table>
+
+<p>&nbsp;</p>
+**Still got questions?** Try the **[YapDatabase Mailing List](https://groups.google.com/forum/#!forum/yapdatabase)**.
