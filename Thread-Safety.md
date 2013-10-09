@@ -487,7 +487,7 @@ deserializer = ^(NSString *key, NSData *data){
 	
 sanitizer = ^(NSString *key, id object){
 
-    if ([object isKindOfClass:[STDatabaseObject class]])
+    if ([object isKindOfClass:[MyDatabaseObject class]])
         [object makeImmutable];
 
     return object;
