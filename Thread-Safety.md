@@ -244,7 +244,7 @@ For a simple example, assume all objects you put into the database are NSString'
 }];
 ```
 
-You'll notice that we're actually storing an NSMutableString. We could actually use the sanitizer to ensure that all string objects we store into the database are immutable. This ensures that we won't later forget about thread-safety, and start casting and mutating the string.
+You'll notice that we're actually storing an NSMutableString. We could use the sanitizer to ensure that all string objects we store into the database are immutable. This ensures that we won't later forget about thread-safety, and start casting and mutating the string.
 
 ```objective-c
 YapCollectionsDatabaseSanitizer sanitizer = NULL;
