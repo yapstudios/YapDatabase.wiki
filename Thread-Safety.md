@@ -194,7 +194,7 @@ Consider the following common scenario:
 
 In the example code above, an object is being updated on 'bgConnection', but it will immediately be needed on the 'uiConnection' in order to redraw the corresponding cell in the tableView. As you might imagine, this is a very common scenario.
 
-If all connections operate as separate "islands", then this would require the 'uiConnection' to refetch the serialized object from disk and then deserialize it in order to fetch the updated version of the object.
+If all connections operate as separate "islands", then this would require the 'uiConnection' to refetch the serialized object from disk, and then deserialize it, in order to fetch the updated version of the object.
 
 YapDatabase can do better. It can be much more efficient than this.
 
