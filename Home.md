@@ -45,7 +45,11 @@
   </tr>
   <tr>
     <td>[[YapDatabaseModifiedNotification]]</td>
-    <td>Simplifying updates to your views.</td>
+    <td>Simplifying updates to your user interface.</td>
+  </tr>
+  <tr>
+    <td>[[Thread Safety]]</td>
+    <td>How to not shoot yourself in the foot.</td>
   </tr>
   <tr>
     <td>[[Frequently Asked Questions]]</td>
