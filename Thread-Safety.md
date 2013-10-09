@@ -204,6 +204,11 @@ Thus, if this promise is kept (or if YapDatabase has cool tools to enforce this 
 
 **By default, YapDatabase will share objects between connections.** There are tools and best practices to ensure this is thread-safe. Following these techniques will result in a nice performance boost. Alternatively, this sharing can be disabled.
 
+> What exactly do you mean by "sharing objects between connections" ?
+> 
+> Say there are 2 connections: connectionA and connectionB.
+> Both connectionA and connectionB have their own separate caches. And say both connections have, in their cache, the object for key @"abc123". Then connectionA executes a read-write transaction, makes a copy of said object, modifies it, and then saves it back into the database. What will happen is that, connectionB, when it updates to this latest commit, it will internally process a "change-set" from connectionA. And in doing so, it will update the contents of its own cache. Specifically, it will replace the object for key @"abc123" with the object from the "change-set" that was passed from connectionA. Thus both connectionA and connectionB will have, in their separate caches, the same exact object instance for key @"abc123". (Both connections will have a reference (in their cache) to the same object in memory for key @"abc123".)
+
 #### Enforcing immutability using the sanitizer
 
 As noted above, the recommended best practice is to makes copies of database objects before modifying them. There are multiple reasons this is recommended:
