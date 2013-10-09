@@ -446,8 +446,8 @@ The template class works rather simply. It observes changes to itself via KVO, a
 #import "MyDatabaseObject.h"
 
 @interface Car : MyDatabaseObject
-@property (nonatomic, strong, readwrite) NSString *make;
-@property (nonatomic, strong, readwrite) NSString *model;
+@property (nonatomic, copy, readwrite) NSString *make;
+@property (nonatomic, copy, readwrite) NSString *model;
 @end
 
 @implementation Car
@@ -499,3 +499,74 @@ sanitizer = NULL; // Don't use a sanitizer
 #endif
 ```
 
+As noted in the comments of the template class, if you have custom setters then you'll need to add checks for immutability. This handles mostly every case except one: mutable ivars.
+
+For example:
+
+```objective-c
+#import "MyDatabaseObject.h"
+
+@interface Car : MyDatabaseObject
+@property (nonatomic, copy, readwrite) NSString *make;
+@property (nonatomic, copy, readwrite) NSString *model;
+@property (nonatomic, strong, readwrite) NSMutableArray *passengers; // danger...
+@end
+
+@implementation Car
+@synthesize make;
+@synthesize model;
+@synthesize passengers;
+@end
+
+@implementation AppDelegate
+
+- (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
+{
+    Car *car = [[Car alloc] init];
+    car.make = @"Tesla";
+    car.model = @"Model S";
+    car.passengers = [NSMutableArray arrayWithObjects:@"Harry", @"Hermione", nil];
+
+    [car makeImmutable];
+
+    [car.passengers addObject:@"Ron"]; // No exception!
+}
+```
+
+The solution is straight-forward: use immutable properties when possible. It's good defensive programming anyway, especially in a concurrent system.
+
+_Note: A copy operation on an immutable object just returns 'self'. That is, it doesn't actually copy any bytes._
+
+```objective-c
+#import "MyDatabaseObject.h"
+
+@interface Car : MyDatabaseObject
+@property (nonatomic, copy, readwrite) NSString *make;
+@property (nonatomic, copy, readwrite) NSString *model;
+@property (nonatomic, copy, readwrite) NSArray *passengers; // Fixed to be Thread-Safe
+@end
+```
+
+#### Opting out of object sharing
+
+You can optionally opt out of object sharing on a per-connection basis. That is, you can mark a connection as being an "island", such that it won't share its objects to other connections, and it won't use shared objects from other connections. All objects that you get/set with this connection will remain only within this connection.
+
+This is done via the "policy" settings, which can be configured independently for objects & metadata.
+
+```objective-c
+YapDatabaseConnection *connection = [database newConnection];
+
+// Opting out of object sharing
+connection.objectPolicy = YapDatabasePolicyContainment;
+connection.metadataPolicy = YapDatabasePolicyContainment;
+```
+
+Please keep in mind that this is not a magic one-liner solution for problems you may be having. In particular, the very first example within this section demonstrated a thread-safety issue that involved only a single connection. Even with 'YapDatabasePolicyContainment', that thread-safety issue still exists.
+
+Thus the recommended best practice, as stated further above, is to makes copies of database objects before modifying them. This recommendation is there for a reason:
+- it's straight-forward and easy to do
+- it allows all your database objects to be passed among threads
+- it allows your database objects to be shared between connections
+- it's enforceable using a few tricks
+
+If you do choose to opt out of object sharing, I encourage you to do so on a temporary basis. Add a task to your bug tracking system to come back and tackle this issue properly. You'll get a little performance boost when you do. Not to mention enhanced thread-safety and peace of mind.
