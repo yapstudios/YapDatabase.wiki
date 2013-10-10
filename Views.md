@@ -123,7 +123,7 @@ It's pretty much that simple. In fact, you can conceptualize a view as a diction
 };
 ```
 
-In reality, it's a bit more complicated. The view needs to store the ordered array of keys to the database, and it needs to do so efficiently. So it splits up the array into pages. It also has an efficient mechanism to figure out if a given key is part of a group...
+In reality, it's a bit more complicated. The view needs to store the ordered array of keys to the database, and it needs to do so efficiently. So it splits up the array into pages. It also has an efficient mechanism to figure out if a given key is part of a group. And technically it stores ordered array's of int64_t rowId's...
 
 But if you think about a view like the dictionary above, you get the idea.
 
