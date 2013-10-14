@@ -279,6 +279,8 @@ Just have your custom objects extend this class instead of NSObject.
 
 - (NSException *)immutableExceptionForKey:(NSString *)key;
 
++ (NSMutableSet *)immutableProperties;
+
 @end
 ```
 
@@ -298,6 +300,9 @@ Just have your custom objects extend this class instead of NSObject.
 
 #pragma mark NSCopying
 
+/**
+ * All copies are automatically mutable.
+**/
 - (id)copyWithZone:(NSZone *)zone
 {
     // You can optionally call this method via [super copyWithZone:zone].
@@ -306,7 +311,7 @@ Just have your custom objects extend this class instead of NSObject.
     // doing so is optional.
 
     id copy = [[[self class] alloc] init];
-    ((STDatabaseObject *)copy)->isImmutable = NO;
+    ((MyDatabaseObject *)copy)->isImmutable = NO;
 
     return copy;
 }
@@ -340,34 +345,67 @@ Just have your custom objects extend this class instead of NSObject.
 
 + (NSSet *)keyPathsForValuesAffectingIsImmutable
 {
-    // In order for the KVO magic to work, we need to specify that the isImmutable property is dependent
-    // upon all other mutable properties in the class.
+    // In order for the KVO magic to work, we specify that the isImmutable property is dependent
+    // upon all other properties in the class that should become immutable..
     //
     // The code below ** attempts ** to do this automatically.
-    // It does so by inspecting all the properties in the class.
+    // It does so by creating a list of all the properties in the class.
     //
     // Obviously this will not work for every situation.
     // In particular:
     //
-    // - if you have custom setter methods
+    // - if you have custom setter methods that aren't specified as properties
     // - if you have other custom methods that modify the object
     //
     // To cover these edge cases, simply add code like the following at the beginning of such methods:
     //
-    // - (void)setFoo:(id)newFoo
+    // - (void)recalculateFoo
     // {
     //     if (self.isImmutable) {
     //         @throw [self immutableExceptionForKey:@"foo"];
     //     }
     //
-    //     // ... setter code ...
+    //     // ... normal code ...
     // }
+    
+    return [self immutableProperties];
+}
 
++ (NSMutableSet *)immutableProperties
+{
+    // This method returns a list of all properties that should be considered immutable once
+    // the makeImmutable method has been invoked.
+    //
+    // By default this method returns a list of all properties in each subclass in the
+    // hierarchy leading to "[self class]".
+    //
+    // However, this is not always exactly what you want.
+    // For example, if you have any properties which are simply used for caching.
+    //
+    // @property (nonatomic, strong, readwrite) UIImage *avatarImage;
+    // @property (nonatomic, strong, readwrite) UIImage *cachedTransformedAvatarImage;
+    //
+    // In this example, you store the user's plain avatar image.
+    // However, your code transforms the avatar in various ways for display in the UI.
+    // So to reduce overhead, you'd like to cache these transformed images in the user object.
+    // Thus the 'cachedTransformedAvatarImage' property doesn't actually mutate the user object.
+    // It's just temporary.
+    //
+    // So your subclass would override this method like so:
+    //
+    // + (NSMutableSet *)immutableProperties
+    // {
+    //     NSMutableSet *immutableProperties = [super immutableProperties];
+    //     [immutableProperties removeObject:@"cachedTransformedAvatarImage"];
+    //
+    //     return immutableProperties;
+    // }
+    
     NSMutableSet *dependencies = nil;
-
-    Class rootClass = [STDatabaseObject class];
+    
+    Class rootClass = [MyDatabaseObject class];
     Class subClass = [self class];
-
+    
     while (subClass != rootClass)
     {
         unsigned int count = 0;
