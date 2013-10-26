@@ -52,6 +52,10 @@
     <td>How to not shoot yourself in the foot.</td>
   </tr>
   <tr>
+    <td>[[Performance Pro]]</td>
+    <td>Take your game to the next level.</td>
+  </tr>
+  <tr>
     <td>[[Frequently Asked Questions]]</td>
     <td>The standard FAQ page that grows with time.</td>
   </tr>
