@@ -242,14 +242,16 @@ Even though we have multiple connections, we are still blocking the main thread 
 
 **The great thing about a read-only transaction on connectionA is that it can execute in parallel with a read-write transaction on connectionB.**
 
-Thus the following "best practice" is recommended to achieve great performance, and to prevent ever blocking the main thread:
+Thus the following "best practice" is _recommended_ to achieve great performance, and to prevent ever blocking the main thread:
 
 - Use a dedicated connection for the main thread
 - Do not use this connection anywhere but on your main thread
 - Do not execute any readWrite transactions with this connection
 - Only execute read-only transactions with this connection
-- Create separate YapDatabaseConnection(s) for background operations
+- Create separate YapDatabaseConnection(s) for readWrite operations
 - Use these separate connections to do your readWrite transactions
+
+Remember, these are just performance tips. It's perfectly legal to do a readWrite transaction on the main thread. YapDatabase doesn't care. The philosophy behind these tips is simply to avoid expensive disk writes on the main thread, as a matter of general best practice.
 
 The fix for the bad code example is easy. We were almost doing everything correct.
 
