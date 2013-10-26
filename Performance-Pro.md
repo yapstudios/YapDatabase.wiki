@@ -1,9 +1,9 @@
 Ready to take your game to the next level? Read on.
 
 ***
-#### Sharing objects between connections
+### Understanding object policy
 
-In fact YapDatabase has tools to help enforce thread-safety. More on this in moment. But first we need to discuss how objects may get shared between multiple connections.
+By now you understand serializers and deserializers. And you understand how to achieve concurrency using multiple connections. So now its time to learn about YapDatabasePolicy rules. And how you can use them to achieve an extra performance boost.
 
 Consider the following common scenario:
 
@@ -14,7 +14,7 @@ Consider the following common scenario:
     
     // Access IMMessage on main thread (via uiConnection)
     [uiConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
-        onSaleItem = [[transaction ext:@"view"] objectAtIndex:indexPath.row inGroup:conversationId];
+        message = [[transaction ext:@"view"] objectAtIndex:indexPath.row inGroup:conversationId];
     }];
     
     // configure and return cell...
@@ -38,20 +38,79 @@ Consider the following common scenario:
 
 In the example code above, an object is being updated on 'bgConnection', but it will immediately be needed on the 'uiConnection' in order to redraw the corresponding cell in the tableView. As you might imagine, this is a very common scenario.
 
-If all connections operate as separate "islands", then this would require the 'uiConnection' to refetch the serialized object from disk, and then deserialize it, in order to fetch the updated version of the object.
+So what exactly happens? That is, how does the 'IMMessage' object go from 'bgConnection' to 'uiConnection'?
 
-YapDatabase can do better. It can be much more efficient than this.
+The exact answer depends upon how YapDatabase is configured. Specifically, it depends on what objectPolicy is set. If you look in YapAbstractDatabaseConnection.h you'll see this:
 
-You'll notice in the example above that the code is following the recommended practice of copying objects before modifying them. Thus the updated object, once saved to the database, is thread-safe. That is, other threads/connections have promised to never directly modify that object. Instead they promise to first make copies, and then only modify the copies.
+```objective-c
+typedef enum {
+	YapDatabasePolicyContainment = 0,
+	YapDatabasePolicyShare       = 1,
+	YapDatabasePolicyCopy        = 2,
+} YapDatabasePolicy;
 
-Thus, if this promise is kept (or if YapDatabase has cool tools to enforce this promise), then YapDatabase can drastically give itself a huge performance boost by directly passing the updated object to other connections. And the other connections can then update their cache in-place.
+/**
+ * YapDatabase can use various optimizations to reduce overhead and memory footprint.
+ * The policy properties allow you to opt in to these optimizations when ready.
+ * 
+ * The default value is YapDatabasePolicyContainment.
+ * It is the slowest, but also the safest policy.
+ * The other policies require a little more work, and little deeper understanding.
+**/
+@property (atomic, assign, readwrite) YapDatabasePolicy objectPolicy;
+@property (atomic, assign, readwrite) YapDatabasePolicy metadataPolicy;
+```
 
-**By default, YapDatabase will share objects between connections.** There are tools and best practices to ensure this is thread-safe. Following these techniques will result in a nice performance boost. Alternatively, this sharing can be disabled.
+So if the databaseConnections are using the default objectPolicy (YapDatabasePolicyContainment), then here's what happens:
 
-> What exactly do you mean by "sharing objects between connections" ?
-> 
+- The 'bgConnection' serializes the object and writes it to disk
+- The 'uiConnection' then reads the serialized data from disk, and deserializes it
+
+But YapDatabase can do better. You can do better. We can be much more efficient than this.
+
+***
+### Copying objects between connections
+
+The default policy, YapDatabasePolicyContainment, is a policy to contain all objects to their connection. In this respect, it works conceptually like Core Data, where every NSManagedObject is tied to its NSManagedObjectContext.
+
+An alternative to this is YapDatabasePolicyCopy. Here's how the above example plays out under YapDatabasePolicyCopy:
+
+- The 'bgConnection' serializes the object and writes it to disk (same as before)
+- The 'uiConnection' receives a copy of the object ([object copy]) automatically
+- The 'uiConnection' does NOT need to re-read it from disk (or deserialize it) if the object was previously in the cache
+
+When a read-write transaction completes, a change-set is posted internally to the other connections. This allows other connections to automatically update their cache. This is how connections manage to keep their cache in-sync as they move from commit to commit.
+
+So if we use YapDatabasePolicyCopy, then we can move objects from connection to connection without forcing a re-read from disk.
+
+There is still the memory overhead of having multiple copies of the object, one per connection. And if the object doesn't support the NSCopying protocol, then it falls back to YapDatabasePolicyContainment for that particular object. But the disk overhead is reduced, and that's the biggest bottleneck.
+
+***
+### Sharing objects between connections
+
+You may have noticed in the example above that the code is copying objects before modifying them. You is the **recommended practice** from the [[Performance Primer]] article.
+
+That is, other threads/connections have promised to never directly modify an object received from the database. Instead they promise to first make copies, and then modify the copy before writing it back to the database. Thus the updated object, once saved to the database, is thread-safe. 
+
+If this promise is kept _(or if YapDatabase has cool tools to enforce this promise)_, then YapDatabase can give itself an additional performance boost by directly passing the updated object to other connections. No copies, and no re-reading from disk if the object was already in the connection's cache. Thus multiple connections can share the single instance of this object.
+
+This is how YapDatabasePolicyShare works.
+
+Continuing our example, here's how it plays out under YapDatabasePolicyShare:
+
+- The 'bgConnection' serializes the object and writes it to disk (same as before)
+- The 'uiConnection' receives the object automatically
+- The 'uiConnection' does NOT need to re-read it from disk (or deserialize it) if the object was previously in the cache
+
+This is similar to the copy policy, but without the overhead of making copies, or the memory cost of having multiple copies in RAM.
+
+> _I'm a little confused still. What do you mean by "sharing objects between connections" ? Can you give an example?_
+>
 > Say there are 2 connections: connectionA and connectionB.
-> Both connectionA and connectionB have their own separate caches. And say both connections have, in their cache, the object for key @"abc123". Then connectionA executes a read-write transaction, makes a copy of said object, modifies it, and then saves it back into the database. What will happen is that, connectionB, when it updates to this latest commit, it will internally process a "change-set" from connectionA. And in doing so, it will update the contents of its own cache. Specifically, it will replace the object for key @"abc123" with the object from the "change-set" that was passed from connectionA. Thus both connectionA and connectionB will have, in their separate caches, the same exact object instance for key @"abc123". (Both connections will have a reference (in their cache) to the same object in memory for key @"abc123".)
+>
+> Both connectionA and connectionB have their own separate caches. And say both connections have, in their cache, the object for key @"abc123". Then connectionA executes a read-write transaction, makes a copy of said object, modifies it, and then saves it back into the database. What will happen is that, connectionB, when it updates to this latest commit, will internally process a "change-set" from connectionA. And in doing so, it will update the contents of its own cache. Specifically, it will replace the object for key @"abc123" with the object from the "change-set" that was passed from connectionA. Thus both connectionA and connectionB will have, in their separate caches, the same exact object instance for key @"abc123". (Both connections will have a reference (in their cache) to the same object in memory for key @"abc123".)
+
+Of course, this policy can be a little "dangerous" if you start breaking "promises". Luckily YapDatabase has tools to help you keep your promise. Break your promise and it ~~breaks your kneecaps~~ throws an exception.
 
 #### Enforcing immutability using the sanitizer
 
