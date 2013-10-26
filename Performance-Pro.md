@@ -85,6 +85,20 @@ So if we use YapDatabasePolicyCopy, then we can move objects from connection to 
 
 There is still the memory overhead of having multiple copies of the object, one per connection. And if the object doesn't support the NSCopying protocol, then it falls back to YapDatabasePolicyContainment for that particular object. But the disk overhead is reduced, and that's the biggest bottleneck.
 
+#### Opting In
+
+The policy settings can be configured for objects and metadata separately. And they can be configured for each connection separately.
+
+The easiest way to configure your policy is to set it as the default policy when initializing your database. That way all connections inherit the correct policy automatically when they're created:
+
+```objective-c
+YapDatabase *database = [[YapDatabase alloc] initWithPath:databasePath];
+database.defaultObjectPolicy = YapDatabasePolicyCopy;
+database.defaultMetadataPolicy = YapDatabasePolicyCopy;
+
+// All connections going forward will default to YapDatabasePolicyCopy when created.
+```
+
 ***
 ### Sharing objects between connections
 
@@ -114,7 +128,7 @@ Of course, this policy can be a little "dangerous" if you start breaking "promis
 
 #### Enforcing immutability using the sanitizer
 
-As noted above, the recommended best practice is to makes copies of database objects before modifying them. There are multiple reasons this is recommended:
+As noted, the recommended best practice is to makes copies of database objects before modifying them. There are multiple reasons this is consistently recommended:
 - it's straight-forward and easy to do
 - it allows all your database objects to be passed among threads
 - it allows your database objects to be shared between connections
@@ -286,13 +300,13 @@ Just have your custom objects extend this class instead of NSObject.
     // For example, if you have any properties which are simply used for caching.
     //
     // @property (nonatomic, strong, readwrite) UIImage *avatarImage;
-    // @property (nonatomic, strong, readwrite) UIImage *cachedTransformedAvatarImage;
+    // @property (atomic, strong, readwrite) UIImage *cachedTransformedAvatarImage;
     //
     // In this example, you store the user's plain avatar image.
     // However, your code transforms the avatar in various ways for display in the UI.
     // So to reduce overhead, you'd like to cache these transformed images in the user object.
     // Thus the 'cachedTransformedAvatarImage' property doesn't actually mutate the user object.
-    // It's just temporary.
+    // It's just temporary. (Not stored to disk either.)
     //
     // So your subclass would override this method like so:
     //
@@ -487,27 +501,3 @@ _Note: A copy operation on an immutable object just returns 'self'. That is, it 
 @property (nonatomic, copy, readwrite) NSArray *passengers; // Fixed to be Thread-Safe
 @end
 ```
-
-#### Opting out of object sharing
-
-You can optionally opt out of object sharing on a per-connection basis. That is, you can mark a connection as being an "island", such that it won't share its objects to other connections, and it won't use shared objects from other connections. All objects that you get/set with this connection will remain only within this connection.
-
-This is done via the "policy" settings, which can be configured independently for objects & metadata.
-
-```objective-c
-YapDatabaseConnection *connection = [database newConnection];
-
-// Opting out of object sharing
-connection.objectPolicy = YapDatabasePolicyContainment;
-connection.metadataPolicy = YapDatabasePolicyContainment;
-```
-
-Please keep in mind that this is not a magic one-liner solution for problems you may be having. In particular, the very first example within this section demonstrated a thread-safety issue that involved only a single connection. Even with 'YapDatabasePolicyContainment', that thread-safety issue still exists.
-
-Thus the recommended best practice, as stated further above, is to makes copies of database objects before modifying them. This recommendation is there for a reason:
-- it's straight-forward and easy to do
-- it allows all your database objects to be passed among threads
-- it allows your database objects to be shared between connections
-- it's enforceable using a few tricks
-
-If you do choose to opt out of object sharing, I encourage you to do so on a temporary basis. Add a task to your bug tracking system to come back and tackle this issue properly. You'll get a little performance boost when you do. Not to mention enhanced thread-safety and peace of mind.
