@@ -57,7 +57,7 @@
   </tr>
 </table>
 
-## Advanced
+## Extensions
 
 <table>
   <tr>
@@ -68,9 +68,18 @@
     <td>[[Views]]</td>
     <td>Sort, Group & Filter your data. Perfect for tableViews, collectionViews, and more.</td>
   </tr>
+</table>
+
+## Advanced
+
+<table>
   <tr>
     <td>[[Architecture]]</td>
     <td>A deep dive into the underlying architecture of YapDatabase.</td>
+  </tr>
+  <tr>
+    <td>Custom Extensions</td>
+    <td>Writing your own custom extensions (coming soon)</td>
   </tr>
 </table>
 
