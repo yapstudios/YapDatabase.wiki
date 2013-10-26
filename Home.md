@@ -27,6 +27,10 @@
     <td>Want to use collection/key/value? There's a database for that.</td>
   </tr>
   <tr>
+    <td>[[Cache]]</td>
+    <td>Configuring the built-in cache.</td>
+  </tr>
+  <tr>
     <td>[[Performance Primer]]</td>
     <td>Understanding the basics to avoid commit pitfalls, and to achieve great performance.</td>
   </tr>
@@ -35,10 +39,6 @@
 ## Intermediate
 
 <table>
-  <tr>
-    <td>[[Cache]]</td>
-    <td>Configuring the built-in cache.</td>
-  </tr>
   <tr>
     <td>[[LongLivedReadTransactions]]</td>
     <td>Simplifying database access on the main thread.</td>
