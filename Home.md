@@ -72,6 +72,10 @@
     <td>[[Views]]</td>
     <td>Sort, Group & Filter your data. Perfect for tableViews, collectionViews, and more.</td>
   </tr>
+  <tr>
+    <td>[[Secondary Indexes]]</td>
+    <td>Optimize your queries and find your item(s) faster.</td>
+  </tr>
 </table>
 
 ## Advanced
