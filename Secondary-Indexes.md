@@ -103,7 +103,7 @@ There are two steps to using a secondary index:
 - creating the query
 - executing the query
 
-If you're familiar with SQL, you'll notice that the query looks like a subset of a normal query. Rather than shield you from SQL, the door is left wide open for you. Everything that SQLite supports you can throw into the query. Including SORT BY and ORDER BY if you want.
+If you're familiar with SQL, you'll notice that the query looks like a subset of a normal query. Rather than shield you from SQL, the door is left wide open for you. Everything that SQLite supports you can throw into the query. Including ORDER BY and GROUP BY if you want.
 
 Here's how it works. The query you supply will be automatically prepended with the proper SELECT clause that matches the enumerate method you call. In the example above we used ```enumerateKeysMatchingQuery:```, so the full query looks something akin to this:
 
