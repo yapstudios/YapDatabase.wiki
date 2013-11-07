@@ -1,6 +1,6 @@
 YapDatabase supports extensions. An extension provides additional functionality beyond that provided by the key/value API.
 
-YapDatabase ships with several useful extensions, and you can write your own as well. The following extensions are currently planned:
+YapDatabase ships with several useful extensions, and you can write your own as well. The following extensions are available (or planned):
 
 * **[[Views]]**
 * **Secondary Indexes**
