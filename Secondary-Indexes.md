@@ -86,3 +86,81 @@ For more information about registering & unregistering extensions, see the [[Ext
 
 ## Using secondary indexes
 
+Once you've setup your secondary index, you can access it from within any transaction. For example:
+
+```objective-c
+[connection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
+
+    YapDatabaseQuery *query = [YapDatabaseQuery queryWithFormat:@"WHERE salary >= 100000"];
+    [[transaction ext:@"idx"] enumerateKeysMatchingQuery:query usingBlock:^(NSString *key, BOOL *stop) {
+        
+        // ...
+    }];
+}];
+```
+
+There are two steps to using a secondary index:
+- creating the query
+- executing the query
+
+If you're familiar with SQL, you'll notice that the query looks like a subset of a normal query. Rather than shield you from SQL, the door is left wide open for you. Everything that SQLite supports you can throw into the query. Including SORT BY and ORDER BY if you want.
+
+Here's how it works. The query you supply will be automatically prepended with the proper SELECT clause that matches the enumerate method you call. In the example above we used ```enumerateKeysMatchingQuery:```, so the full query looks something akin to this:
+
+> SELECT key FROM database WHERE salary >= 100000
+
+And then the enumerate method handles stepping over the results and invoking the given block.
+
+Also, YapDatabaseQuery supports query parameters. This works in almost the exact same way as it does in SQLite:
+
+```objective-c
+[connection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
+
+    YapDatabaseQuery *query = nil;
+
+    // Find 28% federal tax bracket employees:
+
+    double minSalary =  87850;
+    double maxSalary = 183250;
+
+    query = [YapDatabaseQuery queryWithFormat:@"WHERE salary > ? AND salary <= ?",
+                                                    @(minSalary), @(maxSalary)];
+    [[transaction ext:@"idx"] enumerateKeysMatchingQuery:query usingBlock:^(NSString *key, BOOL *stop) {
+    
+        // ...
+    }];
+
+    // Find engineers in the 28% federal tax bracket
+
+    NSString *department = @"engineering";
+
+    query = [YapDatabaseQuery queryWithFormat:@"WHERE salary > ? AND salary <= ? AND department == ?",
+                                                    @(minSalary), @(maxSalary), department];
+    [[transaction ext:@"idx"] enumerateKeysMatchingQuery:query usingBlock:^(NSString *key, BOOL *stop) {
+
+        // ...
+    }];
+}];
+```
+
+All the same rules that apply to query syntax in SQLite apply here. The primary differences are:
+- You don't specify the SELECT part the of the query
+- All query parameters need to be objective-c objects (so wrap numbers in NSNumber)
+
+You're highly encouraged to use query parameters. That is, specifying '?' for a value, and then passing the value separately (as above). Doing so means you don't have to worry about escaping strings, and other such caveats. But also because there's an overhead to compile the query string you pass into an executable routine by the sqlite engine. The YapDatabase layer uses some caching optimizations to skip this overhead when you use the same query string multiple times. That is, if the query string doesn't change, then the yapDatabase layer can better optimize automatically for you. Thus using query parameters means the query string remains the same, even when you pass different values.
+
+The examples so far have demonstrated enumerating over just the matching keys. But you can enumerate over whatever components of the row you want. Such as the keys and objects:
+
+```objective-c
+[connection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
+		
+    YapDatabaseQuery *query =
+        [YapDatabaseQuery queryWithFormat:@"WHERE department = ? ORDER by salary DESC", department];
+
+    [[transaction ext:@"idx"] enumerateKeysAndObjectsMatchingQuery:query
+                                                        usingBlock:^(NSString *key, id object, BOOL *stop) {
+        // ...
+    }];
+}];
+```
+
