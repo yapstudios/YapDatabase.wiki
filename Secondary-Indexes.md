@@ -7,7 +7,7 @@ A key/value database, in and off itself, is not all that flexible. There are tim
 There are multiple extensions that come with YapDatabase. It's important to understand what's available so that you can pick the best extension for the job.
 
 - [[Views]]
-- Full Text Search
+- [[Full Text Search]]
 - Secondary Indexes
 
 There is some overlap in functionality between each of these extensions. For example, you could use a secondary index to index strings, and then perform searches on them. This is fine and well if you're searching for exact matches. But if you're doing google style searching for terms and such, then the full text search extension is better suited to your needs.
