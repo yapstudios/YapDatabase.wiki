@@ -130,7 +130,7 @@ Of course, this policy can be a little "dangerous" if you start breaking "promis
 
 As noted, the recommended best practice is to makes copies of database objects before modifying them. There are multiple reasons this is consistently recommended:
 - it's straight-forward and easy to do
-- it allows all your database objects to be passed among threads
+- it allows all your database objects to be safely passed among threads
 - it allows your database objects to be shared between connections
 - it's enforceable using a few tricks
 
