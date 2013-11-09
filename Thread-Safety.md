@@ -93,7 +93,7 @@ And from Apple's [Threading Programming Guide](https://developer.apple.com/libra
 
 > Immutable objects are generally thread-safe. Once you create them, you can safely pass these objects to and from threads. On the other hand, mutable objects are generally not thread-safe. To use mutable objects in a threaded application, the application must synchronize appropriately.
 
-It's important to keep this in mind when using YapDatabase. For example, consider the following code:
+It's important to keep in mind that, although YapDatabase is thread-safe, the objects you're fetching from the database may not be. For example, consider the following code:
 
 ```objective-c
 - (void)someMethodOnMainThread
