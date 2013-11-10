@@ -46,7 +46,7 @@ YapDatabaseFullTextSearchWithObjectBlock block = ^(NSMutableDictionary *dict, NS
 
     if ([object isKindOfClass:[Tweet class]])
     {
-        __unsafe_unretained Tweet *tweet = (tweet *)object;
+        __unsafe_unretained Tweet *tweet = (Tweet *)object;
 
         [dict setObject:tweet.author forKey:@"author"];
         [dict setObject:tweet.tweet forKey:@"tweet"];
