@@ -82,7 +82,7 @@ You may be wondering how the block is used, and how the extension automatically 
 
 Let's say you have an existing database with 1,000 tweets. You add the code to create and register the FTS extension during app launch, as part of the database setup code. The very first time this code is run, and you register the FTS extension, the extension will enumerate over the 1,000 items in your database, invoking the block for each one. Thus it creates its initial index.
 
-If you then quit your app and relaunch, the extension knows its up-to-date and doesn't have to do anything. That is, its index is current. If you then execute a read-write transaction, and add a new tweet, then the FTS extension automatically invokes the block for this new row. Similarly, if you delete a tweet, the FTS extension knows how to remove that row from its index (if needed).
+If you then quit your app and relaunch, the extension knows its up-to-date and doesn't have to do anything. That is, its index is current. If you then execute a read-write transaction, and add a new tweet, then the FTS extension automatically invokes the block for this new row. This is how it keeps its index up-to-date. Similarly, if you delete a tweet, the FTS extension knows how to remove that row from its index (if needed).
 
 So basically a few lines of code is all you need to create the indexes for your search. And the extension automatically keeps it up-to-date. Without any other changes to your app.
 
