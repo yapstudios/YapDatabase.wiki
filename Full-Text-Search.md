@@ -65,9 +65,9 @@ Next we create the extension by feeding it all the configuration from above.
 
 ```objective-c
 YapDatabaseFullTextSearch *fts =
-	    [[YapDatabaseFullTextSearch alloc] initWithColumnNames:propertiesToIndexForMySearch
-	                                                     block:block
-	                                                 blockType:blockType];
+    [[YapDatabaseFullTextSearch alloc] initWithColumnNames:propertiesToIndexForMySearch
+                                                     block:block
+                                                 blockType:blockType];
 ```
 
 And lastly we need to plug the extension into the database system.
