@@ -169,7 +169,7 @@ typedef NSData* (^YapDatabaseSerializer)(NSString *key, id object);
 typedef id (^YapDatabaseDeserializer)(NSString *key, NSData *data);
 ```
 
-So for YapDatabase, which is a key/value database, the serializer block takes as parameters the key and object, and returns NSData. And the deserializer block takes as parameters the key and serialized NSData, and returns the object.
+So for YapDatabase (key/value database) the serializer block takes as parameters the key and object, and returns NSData. And the deserializer block takes as parameters the key and serialized NSData, and returns the object.
 
 For YapCollectionsDatabase:
 ```objective-c
@@ -177,7 +177,7 @@ typedef NSData* (^YapCollectionsDatabaseSerializer)(NSString *collection, NSStri
 typedef id (^YapCollectionsDatabaseDeserializer)(NSString *collection, NSString *key, NSData *data);
 ```
 
-So YapCollectionsDatabase is almost exactly the same, but also includes the collection. That is, the serializer block takes as parameters the collection, key and object, and returns NSData. And the deserializer block takes as parameters the collection, key and serialized NSData, and returns the object.
+So YapCollectionsDatabase (collection/key/value database) is almost exactly the same, but also includes the collection. That is, the serializer block takes as parameters the collection, key and object, and returns NSData. And the deserializer block takes as parameters the collection, key and serialized NSData, and returns the object.
 
 > So with an easy default serializer/deserializer, and several out-of-the-box alternatives, why create my own?
 
