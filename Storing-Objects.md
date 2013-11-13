@@ -113,24 +113,24 @@ This is in contrast to Core Data, which is going to incur a performance hit when
 ***
 ### The Details
 
-Both YapDatabase and YapCollectionsDatabase have the following init methods:
+Both YapDatabase and YapCollectionsDatabase have similar init methods. From [YapDatabase.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Key-Value/YapDatabase.h):
 
 ```objective-c
 - (id)initWithPath:(NSString *)path;
 
 - (id)initWithPath:(NSString *)path
-        serializer:(NSData *(^)(id object))serializer
-      deserializer:(id (^)(NSData *))deserializer;
+        serializer:(YapDatabaseSerializer)serializer
+      deserializer:(YapDatabaseDeserializer)deserializer;
 
-- (id)initWithPath:(NSString *)path objectSerializer:(NSData *(^)(id object))objectSerializer
-                                  objectDeserializer:(id (^)(NSData *))objectDeserializer
-                                  metadataSerializer:(NSData *(^)(id object))metadataSerializer
-                                metadataDeserializer:(id (^)(NSData *))metadataDeserializer;
+- (id)initWithPath:(NSString *)path objectSerializer:(YapDatabaseSerializer)objectSerializer
+                                  objectDeserializer:(YapDatabaseDeserializer)objectDeserializer
+                                  metadataSerializer:(YapDatabaseSerializer)metadataSerializer
+                                metadataDeserializer:(YapDatabaseDeserializer)metadataDeserializer;
 ```
 
 As you can see, the serialization & deserialization process is customizable. In fact, you can have different setups for objects vs metadata.
 
-You already know the default serializer/deserializer uses NSCoding. There are other options available **out of the box**.
+You already know the default serializer/deserializer uses NSCoding. There are other options available **out of the box**. From [YapDatabase.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Key-Value/YapDatabase.h):
 
 ```objective-c
 /**
@@ -140,28 +140,48 @@ You already know the default serializer/deserializer uses NSCoding. There are ot
  * Many of Apple's primary data types support NSCoding out of the box.
  * It's easy to add NSCoding support to your own custom objects.
 **/
-+ (NSData *(^)(id object))defaultSerializer;
-+ (id (^)(NSData *))defaultDeserializer;
++ (YapDatabaseSerializer)defaultSerializer;
++ (YapDatabaseDeserializer)defaultDeserializer;
 
 /**
  * Property lists ONLY support the following: NSData, NSString, NSArray, NSDictionary, NSDate, and NSNumber.
- * Property lists are highly optimized and are used extensively Apple.
+ * Property lists are highly optimized and are used extensively by Apple.
  * 
  * Property lists make a good fit when your existing code already uses them,
  * such as replacing NSUserDefaults with a database.
 **/
-+ (NSData *(^)(id object))propertyListSerializer;
-+ (id (^)(NSData *))propertyListDeserializer;
++ (YapDatabaseSerializer)propertyListSerializer;
++ (YapDatabaseDeserializer)propertyListDeserializer;
 
 /**
  * A FASTER serializer & deserializer than the default, if serializing ONLY a NSDate object.
  * You may want to use timestampSerializer & timestampDeserializer if your metadata is simply an NSDate.
 **/
-+ (NSData *(^)(id object))timestampSerializer;
-+ (id (^)(NSData *))timestampDeserializer;
++ (YapDatabaseSerializer)timestampSerializer;
++ (YapDatabaseDeserializer)timestampDeserializer;
 ```
 
-And you are free to create your own serialization/deserialization routines. Here are some examples of why you might want to do so:
+And you are free to create your own serialization/deserialization routines.
+
+For YapDatabase:
+```objective-c
+typedef NSData* (^YapDatabaseSerializer)(NSString *key, id object);
+typedef id (^YapDatabaseDeserializer)(NSString *key, NSData *data);
+```
+
+So for YapDatabase, which is a key/value database, the serializer block takes as parameters the key and object, and returns NSData. And the deserializer block takes as parameters the key and serialized NSData, and returns the object.
+
+For YapCollectionsDatabase:
+```objective-c
+typedef NSData* (^YapCollectionsDatabaseSerializer)(NSString *collection, NSString *key, id object);
+typedef id (^YapCollectionsDatabaseDeserializer)(NSString *collection, NSString *key, NSData *data);
+```
+
+So YapCollectionsDatabase is almost exactly the same, but also includes the collection. That is, the serializer block takes as parameters the collection, key and object, and returns NSData. And the deserializer block takes as parameters the collection, key and serialized NSData, and returns the object.
+
+> So with an easy default serializer/deserializer, and several out-of-the-box alternatives, why create my own?
+
+Here are some examples of why you might want to do so:
 
 * **ENCRYPTION !!!** Your custom routine enables on-the-fly encryption/decryption. Now your data-on-disk is secure. And you did it with a few lines of code. And you still get the performance of a database (with built-in object caching). BOOM.
 * **Compression** : Storing big long blobs of text? Use zlib compression to deflate/inflate on-the-fly.
