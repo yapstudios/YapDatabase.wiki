@@ -100,7 +100,7 @@ It's important to keep in mind that, although YapDatabase is thread-safe, the ob
 {
     __block Person *person = nil;
     [connection readWithBlock:^(YapDatabaseReadTransaction *transaction){
-        person = [transaction objectForKey:personId];
+        person = [transaction objectForKey:personId inCollection:@"persons"];
     }];
     
     // Accessing children array on main thread...
@@ -114,7 +114,7 @@ It's important to keep in mind that, although YapDatabase is thread-safe, the ob
 {
     [connection readWithBlock:^(YapDatabaseReadTransaction *transaction){
 
-        Person *person = [transaction objectForKey:personId];
+        Person *person = [transaction objectForKey:personId inCollection:@"persons"];
         
         // Modifying children array on background thread...
         [person.children addObject:newChild];
