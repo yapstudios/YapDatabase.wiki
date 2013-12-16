@@ -101,11 +101,11 @@ YapDatabaseModifiedNotification has all the juicy details on what changed. And t
     NSArray *notifications = [database beginLongLivedReadTransaction];
 
     // Update views if needed
-    if ([databaseConnection hasChangeForKey:itemId inNotifications:notifications]) {
-        [self updateItemView];
+    if ([databaseConnection hasChangeForKey:productId inCollection:@"products" inNotifications:notifications]) {
+        [self updateProductView];
     }
-    if ([databaseConnection hasChangeForKey:cartId inNotifications:notifications]) {
-        [self updateShoppingCartImage];
+    if ([databaseConnection hasChangeForCollection:@"shoppingCart" inNotifications:notifications]) {
+        [self updateShoppingCartImageAndBadge];
     }
 }
 ```
