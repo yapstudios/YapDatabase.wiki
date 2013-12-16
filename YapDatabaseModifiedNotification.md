@@ -53,20 +53,9 @@ As you can see, these 2 features allow you to write code in a natural manner on 
 
 ### Simple API's
 
-Both YapDatabaseConnection & YapCollectionsDatabaseConnection have a number of API's to inspect YapDatabaseModifiedNotification's.
+There is an extensive set of API's to inspect YapDatabaseModifiedNotification's. You can use it to easily query to see if anything being displayed was updated.
 
 From **YapDatabaseConnection.h**:
-```objective-c
-- (BOOL)hasChangeForKey:(NSString *)key inNotifications:(NSArray *)notifications;
-- (BOOL)hasObjectChangeForKey:(NSString *)key inNotifications:(NSArray *)notifications;
-- (BOOL)hasMetadataChangeForKey:(NSString *)key inNotifications:(NSArray *)notifications;
-
-- (BOOL)hasChangeForAnyKeys:(NSSet *)key inNotifications:(NSArray *)notifications;
-- (BOOL)hasObjectChangeForAnyKeys:(NSSet *)keys inNotifications:(NSArray *)notifications;
-- (BOOL)hasMetadataChangeForAnyKeys:(NSSet *)keys inNotifications:(NSArray *)notifications;
-```
-
-From **YapCollectionsDatabaseConnection.h**:
 ```objective-c
 // Query for any change to a collection
 
