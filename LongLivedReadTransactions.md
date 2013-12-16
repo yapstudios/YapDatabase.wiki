@@ -192,7 +192,7 @@ WAL     : [13, 14]
        connection2
 </pre>
 
-In the picture above, connection1 is reading commit #13, and connection2 is on the latest (commit #14). At this point we can move commit #13 into the database file. _Why?_ Because every single connection is at or past commit #13. However, we cannot move commit #14 into the database file. _Why?_ Because connection1 doesn't know about it yet. It's still on commit #13.
+In the picture above, connection1 is reading commit #13, and connection2 is on the latest (commit #14). At this point the database can move commit #13 into the database file. _Why?_ Because every single connection is at or past commit #13. However, we cannot move commit #14 into the database file. _Why?_ Because connection1 doesn't know about it yet. It's still on commit #13.
 
 In most situations this is perfectly fine. Eventually connection1 will move forward, and all commits in the WAL will get moved into the database. And then the WAL file will get reset (become empty).
 
