@@ -311,11 +311,11 @@ And this is what your code looks like after you start using extensions:
 ```
 As you can see, there are no differences. So if you already have a bunch of code, you don't have to worry about making a ton of changes throughout your application.
 
-Extensions work seamlessly behind the scenes. Once an instance of an extension is plugged into the database, it takes part in the transactions. So you can query an extension directly for information. Plus an extension is inherently part of a readwrite transaction, without you having to do anything special. Anytime you make changes to the database, all active extensions are automatically notified of the change you made. This is how views can automatically update themselves. When you invoke ``setObject:forKey:``, the view is automatically invoked with the change so that it may update itself.
+Extensions work seamlessly behind the scenes. Once an instance of an extension is plugged into the database, it takes part in the transactions. So you can query an extension directly for information. Plus an extension is inherently part of a readwrite transaction, without you having to do anything special. Anytime you make changes to the database, all active extensions are automatically notified of the change you made. This is how views can automatically update themselves. When you invoke ``setObject:forKey:inCollection:``, the view is automatically invoked with the change so that it may update itself.
 
 This also means that **all transaction rules that apply to the database also apply to a view**. As you already know, a read-only transaction gives you a snapshot-in-time of the database. From within the transaction, the database is immutable, and won't change even if another connection is making changes. The same rules apply to a view. Similarly, you know that a read-write transaction is atomic. Again, this applies to views as well. Changes that you make affect the database and views in one atomic operation.
 
-Finally, **views are persistent**. They store the groups and the sorted array(s) of keys to an internal sqlite table. So when you re-launch the app, the view is immediately ready to go as the keys are already grouped and sorted.
+Finally, **views are persistent**. They store the groups and the sorted array(s) of rowids to an internal sqlite table. So when you re-launch the app, the view is immediately ready to go as the rows are already grouped and sorted.
 
 <a name="accessing_a_view"/>
 ## Accessing a view
@@ -328,6 +328,8 @@ Once registered, **a view can be accessed from within any transaction by simply 
     objectForRow = [[transaction ext:@"order"] objectAtIndex:indexPath.row inGroup:@"books"];
 }];
 ```
+
+Recall (from the [registering a view](#registering_a_view) section) that when we registered the view, we gave it the name @"order". And thus that is the name we used to access it above.
 
 As you may imagine, there's a large API for working with views. Here's a small sample from YapDatabaseViewTransaction.h :
 
