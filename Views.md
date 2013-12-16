@@ -136,7 +136,7 @@ Notice also that there is a difference between a collection (in the regular data
 Now let's take a look at the init method for YapDatabaseView.
 
 ```objective-c
-@interface YapDatabaseView : YapAbstractDatabaseExtension
+@interface YapDatabaseView : YapDatabaseExtension
 
 - (id)initWithGroupingBlock:(YapDatabaseViewGroupingBlock)groupingBlock
           groupingBlockType:(YapDatabaseViewBlockType)groupingBlockType
@@ -151,7 +151,8 @@ You already know about the groupingBlock. And you know about the sortingBlock. B
 It all has to do with optimizations. Let's take another look at that sorting block:
 
 ```objective-c
-sortingBlock = ^(NSString *group, NSString *key1, id obj1, id meta1, NSString *key2, id obj2, id meta2){
+sortingBlock = ^(NSString *group, NSString *collection1, NSString *key1, id obj1, id meta1,
+                                  NSString *collection2, NSString *key2, id obj2, id meta2){
 
     if ([group isEqualToString:@"books"])
         return [obj1 compareBookByTitleThenAuthor:obj2];
@@ -160,12 +161,13 @@ sortingBlock = ^(NSString *group, NSString *key1, id obj1, id meta1, NSString *k
 };
 ```
 
-You'll notice that the sorting block doesn't inspect the metadata. Sorting is entirely dependent on the object. So what happens if we make a change to the metadata for a particular key, but we don't change the object? Will the view have to go through the trouble of re-checking the index of the key, and invoking our sorting block needlessly?
+You'll notice that the sorting block doesn't inspect the metadata. Sorting is entirely dependent on the object. So what happens if we make a change to the metadata for a particular row, but we don't change the object? Will the view have to go through the trouble of re-checking the index of the item within the view, and invoking our sorting block needlessly?
 
 In this case, the answer is YES. But we can fix that. We can simply change the parameters to our sorting block, and thus we can inform the view that metadata doesn't impact sorting:
 
 ```objective-c
-sortingBlock = ^(NSString *group, NSString *key1, id obj1, NSString *key2, id obj2){
+sortingBlock = ^(NSString *group, NSString *collection1, NSString *key1, id obj1,
+                                  NSString *collection2, NSString *key2, id obj2){
 
     if ([group isEqualToString:@"books"])
         return [obj1 compareBookByTitleThenAuthor:obj2];
@@ -177,19 +179,19 @@ sortingBlock = ^(NSString *group, NSString *key1, id obj1, NSString *key2, id ob
 And voilà! The view can now make various optimizations since it knows that metadata doesn't affect the sort order. In fact, you could make the exact same change to the grouping block. And this brings us to the different types of blocks that you can use. They are defined in the YapDatabaseView header file as follows:
 
 ```objective-c
-typedef NSString* (^YapDatabaseViewGroupingWithKeyBlock)(NSString *key);
-typedef NSString* (^YapDatabaseViewGroupingWithObjectBlock)(NSString *key, id object);
-typedef NSString* (^YapDatabaseViewGroupingWithMetadataBlock)(NSString *key, id metadata);
-typedef NSString* (^YapDatabaseViewGroupingWithRowBlock)(NSString *key, id object, id metadata);
+typedef NSString* (^YapDatabaseViewGroupingWithKeyBlock)(NSString *collection, NSString *key);
+typedef NSString* (^YapDatabaseViewGroupingWithObjectBlock)(NSString *collection, NSString *key, id object);
+typedef NSString* (^YapDatabaseViewGroupingWithMetadataBlock)(NSString *collection, NSString *key, id metadata);
+typedef NSString* (^YapDatabaseViewGroupingWithRowBlock)(NSString *collection, NSString *key, id object, id metadata);
 
 typedef NSComparisonResult (^YapDatabaseViewSortingWithKeyBlock) \
-                 (NSString *group, NSString *key1, NSString *key2);
+                 (NSString *group, NSString *collection1, NSString *key1, NSString *collection2, NSString *key2);
 typedef NSComparisonResult (^YapDatabaseViewSortingWithObjectBlock) \
-                 (NSString *group, NSString *key1, id object1, NSString *key2, id object2);
+                 (NSString *group, NSString *collection1, NSString *key1, id object1, NSString *collection2, NSString *key2, id object2);
 typedef NSComparisonResult (^YapDatabaseViewSortingWithMetadataBlock) \
-                 (NSString *group, NSString *key1, id metadata, NSString *key2, id metadata2);
+                 (NSString *group, NSString *collection1, NSString *key1, id metadata, NSString *collection2, NSString *key2, id metadata2);
 typedef NSComparisonResult (^YapDatabaseViewSortingWithRowBlock) \
-                 (NSString *group, NSString *key1, id object1, id metadata1, NSString *key2, id object2, id metadata2);
+                 (NSString *group, NSString *collection1, NSString *key1, id object1, id metadata1, NSString *collection2, NSString *key2, id object2, id metadata2);
 ```
 
 As you can see there are a number of options. The type parameters are also defined in the YapDatabaseView header file:
