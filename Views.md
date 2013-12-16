@@ -66,7 +66,7 @@ As mentioned above, there are 3 questions you need to answer when creating a vie
 Let's start with block number 1. **The "grouping" block:**
 
 ```objective-c
-groupingBlock = ^NSString *(NSString *key, id object, id metadata){
+groupingBlock = ^NSString *(NSString *collection, NSString *key, id object, id metadata){
 
     // The parameters to the block come from a row in the database.
     // You can inspect the parameters, and determine if the row is included in the view.
@@ -88,7 +88,8 @@ Otherwise your grouping block returns a group, which can be any string you want.
 This is where block number 2 comes in. **The "sorting" block:**
 
 ```objective-c
-sortingBlock = ^NSComparisonResult (NSString *group, NSString *key1, id obj1, id meta1, NSString *key2, id obj2, id meta2){
+sortingBlock = ^NSComparisonResult (NSString *group, NSString *collection1, NSString *key1, id obj1, id meta1,
+                                                     NSString *collection2, NSString *key2, id obj2, id meta2){
 
     // The "group" parameter comes from your grouping block.
     // The other parameters are from 2 different rows,
