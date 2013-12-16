@@ -19,7 +19,7 @@ One of the powerful features of the YapDatabase architecture is that connections
         // even though other threads my be using it simultaneously.
         [databaseConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
             
-            [transaction setObject:a forKey:key];
+            [transaction setObject:a forKey:key inCollection:@"answers"];
         }];
     });
 }
