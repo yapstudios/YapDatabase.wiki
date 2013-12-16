@@ -77,10 +77,10 @@ A key/value database by itself may be nice, but it might not provide all the fun
 
 The key/value architecture of YapDatabase is just the foundation for an advanced plugin system. These plugins are called "extensions". And they integrate seamlessly.
 
-[[Views]] allow you Sort, Group & Filter your data. Perfect for tableViews, collectionViews, and more. And they even provide NSFetchedResultsController style updates to make it easy to animate changes to your tableViews/collectionViews.
+**[[Views]]** allow you Sort, Group & Filter your data. Perfect for tableViews, collectionViews, and more. And they even provide NSFetchedResultsController style updates to make it easy to animate changes to your tableViews/collectionViews.
 
-[[Secondary Indexes]] help to optimize your queries so you can find your item(s) faster. They even support SQL style queries, just like you're used to.
+**[[Secondary Indexes]]** help to optimize your queries so you can find your item(s) faster. They even support SQL style queries, just like you're used to.
 
-[[Full Text Search]] provides blazing fast search using SQLite's FTS module (written by Google).
+**[[Full Text Search]]** provides blazing fast search using SQLite's FTS module (written by Google).
 
 More extensions are planned. And you can even write your own.
