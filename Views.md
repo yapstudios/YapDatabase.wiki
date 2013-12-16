@@ -296,14 +296,14 @@ This is what your code looks like before you start using extensions:
 ```objective-c
 [databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
     // without extensions:
-    [transaction setObject:myObject forKey:@"abc123"];
+    [transaction setObject:myObject forKey:@"abc123" inCollection:@"example"];
 }];
 ```
 And this is what your code looks like after you start using extensions:
 ```objective-c
 [databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
     // with extensions:
-    [transaction setObject:myObject forKey:@"abc123"];
+    [transaction setObject:myObject forKey:@"abc123" inCollection:@"example"];
     // nothing else to do...
     // the extensions are automatically notified of the change,
     // and automatically updated.
