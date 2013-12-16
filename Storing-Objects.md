@@ -113,7 +113,7 @@ This is in contrast to Core Data, which is going to incur a performance hit when
 ***
 ### The Details
 
-Both YapDatabase and YapCollectionsDatabase have similar init methods. From [YapDatabase.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Key-Value/YapDatabase.h):
+The init methods allow you to customize exactly how you want to setup serialization & deserialization. From [YapDatabase.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Key-Value/YapDatabase.h):
 
 ```objective-c
 - (id)initWithPath:(NSString *)path;
@@ -165,24 +165,16 @@ And you are free to create your own serialization/deserialization routines.
 
 For YapDatabase:
 ```objective-c
-typedef NSData* (^YapDatabaseSerializer)(NSString *key, id object);
-typedef id (^YapDatabaseDeserializer)(NSString *key, NSData *data);
+typedef NSData* (^YapDatabaseSerializer)(NSString *collection, NSString *key, id object);
+typedef id (^YapDatabaseDeserializer)(NSString *collection, NSString *key, NSData *data);
 ```
 
-So for YapDatabase (key/value database) the serializer block takes as parameters the key and object, and returns NSData. And the deserializer block takes as parameters the key and serialized NSData, and returns the object.
-
-For YapCollectionsDatabase:
-```objective-c
-typedef NSData* (^YapCollectionsDatabaseSerializer)(NSString *collection, NSString *key, id object);
-typedef id (^YapCollectionsDatabaseDeserializer)(NSString *collection, NSString *key, NSData *data);
-```
-
-So YapCollectionsDatabase (collection/key/value database) is almost exactly the same, but also includes the collection. That is, the serializer block takes as parameters the collection, key and object, and returns NSData. And the deserializer block takes as parameters the collection, key and serialized NSData, and returns the object.
+So the serializer block takes as parameters the collection, key and object, and returns NSData. And the deserializer block takes as parameters the collection, key and serialized NSData, and returns the object.
 
 > So with an easy default serializer/deserializer, and several out-of-the-box alternatives, why create my own?
 
 Here are some examples of why you might want to do so:
 
-* **ENCRYPTION !!!** Your custom routine enables on-the-fly encryption/decryption. Now your data-on-disk is secure. And you did it with a few lines of code. And you still get the performance of a database (with built-in object caching). BOOM.
+* **ENCRYPTION !!!** Your custom routine enables on-the-fly encryption/decryption. Now your data-on-disk is secure. And you did it with a few lines of code. And you still get the performance of a database (with built-in object caching too). BOOM.
 * **Compression** : Storing big long blobs of text? Use zlib compression to deflate/inflate on-the-fly.
 * **Performance** : If your data has a rigid structure (e.g. you're storing TCP packets), then you may be able to whip up a custom serializer/deserializer routine that performs better and/or takes up less space.
