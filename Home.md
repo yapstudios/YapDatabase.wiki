@@ -24,7 +24,7 @@
   </tr>
   <tr>
     <td>[[Collections]]</td>
-    <td>Want to use collection/key/value? There's a database for that.</td>
+    <td>Understanding collections.</td>
   </tr>
   <tr>
     <td>[[Cache]]</td>
