@@ -46,11 +46,11 @@ The next step is to create a block which will extract the index information for 
 
 ```objective-c
 YapDatabaseSecondaryIndexBlockType blockType = YapDatabaseSecondaryIndexBlockTypeWithObject;
-YapDatabaseSecondaryIndexWithObjectBlock block = ^(NSMutableDictionary *dict, NSString *key, id object){
+YapDatabaseSecondaryIndexWithObjectBlock block = ^(NSMutableDictionary *dict, NSString *collection, NSString *key, id object){
 
     if ([object isKindOfClass:[Employee class]])
     {
-        __unsafe_unretained Employee *employee = (Employee *)object;
+        Employee *employee = (Employee *)object;
         
         [dict setObject:employee.department forKey:@"department"];
         [dict setObject:@(employee.salary) forKey:@"salary"];
@@ -92,7 +92,7 @@ Once you've setup your secondary index, you can access it from within any transa
 [connection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
 
     YapDatabaseQuery *query = [YapDatabaseQuery queryWithFormat:@"WHERE salary >= 100000"];
-    [[transaction ext:@"idx"] enumerateKeysMatchingQuery:query usingBlock:^(NSString *key, BOOL *stop) {
+    [[transaction ext:@"idx"] enumerateKeysMatchingQuery:query usingBlock:^(NSString *collection, NSString *key, BOOL *stop) {
         
         // ...
     }];
@@ -111,7 +111,7 @@ Here's how it works. The query you supply will be automatically prepended with t
 
 And then the enumerate method handles stepping over the results and invoking the given block.
 
-Also, YapDatabaseQuery supports query parameters. This works in almost the exact same way as it does in SQLite:
+Also, **YapDatabaseQuery supports query parameters**. This works in almost the exact same way as it does in SQLite:
 
 ```objective-c
 [connection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
@@ -125,7 +125,7 @@ Also, YapDatabaseQuery supports query parameters. This works in almost the exact
 
     query = [YapDatabaseQuery queryWithFormat:@"WHERE salary > ? AND salary <= ?",
                                                     @(minSalary), @(maxSalary)];
-    [[transaction ext:@"idx"] enumerateKeysMatchingQuery:query usingBlock:^(NSString *key, BOOL *stop) {
+    [[transaction ext:@"idx"] enumerateKeysMatchingQuery:query usingBlock:^(NSString *collection, NSString *key, BOOL *stop) {
     
         // ...
     }];
@@ -136,7 +136,7 @@ Also, YapDatabaseQuery supports query parameters. This works in almost the exact
 
     query = [YapDatabaseQuery queryWithFormat:@"WHERE salary > ? AND salary <= ? AND department == ?",
                                                     @(minSalary), @(maxSalary), department];
-    [[transaction ext:@"idx"] enumerateKeysMatchingQuery:query usingBlock:^(NSString *key, BOOL *stop) {
+    [[transaction ext:@"idx"] enumerateKeysMatchingQuery:query usingBlock:^(NSString *collection, NSString *key, BOOL *stop) {
 
         // ...
     }];
