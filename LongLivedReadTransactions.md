@@ -139,7 +139,7 @@ The whole idea of a long-lived read transaction is to provide a stable data sour
 - You accidentally run a read-write transaction using your long-lived read only transaction (snapshot #14)
 - Your main thread gets a YapDatabaseModifiedNotification for snapshot #13
 
-Do you need to process these changes? The database connection doesn't think so. After all, it's at snapshot #14. It thinks this is change-set you've already processed.
+Do you need to process these changes? The database connection doesn't think so. After all, it's at snapshot #14. It thinks this is a change-set you've already processed.
 
 Could you jump through multiple flaming hoops and figure out a solution to this situation? I suppose. Is it worth the effort? Nope. Especially since there's a much easier solution.
 
