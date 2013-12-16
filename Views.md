@@ -340,23 +340,23 @@ As you may imagine, there's a large API for working with views. Here's a small s
 - (NSUInteger)numberOfKeysInGroup:(NSString *)group;
 - (NSUInteger)numberOfKeysInAllGroups;
 
-- (NSString *)keyAtIndex:(NSUInteger)index inGroup:(NSString *)group;
+- (BOOL)getKey:(NSString **)keyPtr
+    collection:(NSString **)collectionPtr
+       atIndex:(NSUInteger)index
+       inGroup:(NSString *)group;
 
-- (NSString *)firstKeyInGroup:(NSString *)group;
-- (NSString *)lastKeyInGroup:(NSString *)group;
-
-- (NSString *)groupForKey:(NSString *)key;
-- (BOOL)getGroup:(NSString **)groupPtr index:(NSUInteger *)indexPtr forKey:(NSString *)key;
+- (BOOL)getGroup:(NSString **)groupPtr
+           index:(NSUInteger *)indexPtr
+          forKey:(NSString *)key
+    inCollection:(NSString *)collection;
 
 - (void)enumerateKeysInGroup:(NSString *)group
-                  usingBlock:(void (^)(NSString *key, NSUInteger index, BOOL *stop))block;
+                  usingBlock:(void (^)(NSString *collection, NSString *key, NSUInteger index, BOOL *stop))block;
 
 - (id)objectAtIndex:(NSUInteger)index inGroup:(NSString *)group;
 ```
 
-For the full API, please see the relevant header page:
-* [YapDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Key-Value/YapDatabaseViewTransaction.h)
-* [YapCollectionsDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Collection-Key-Value/YapCollectionsDatabaseViewTransaction.h)
+For the full API, please see [YapDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Key-Value/YapDatabaseViewTransaction.h)
 
 <a name="animating_updates_in_tableviews_collectionviews"/>
 ## Animating updates in TableViews & CollectionViews
