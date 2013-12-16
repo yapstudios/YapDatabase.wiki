@@ -236,17 +236,17 @@ And again, it doesn't matter if you need to jump 1 commit, or 10 commits. No swe
 
 So what exactly is inside a YapDatabaseModifiedNotification?
 
-For the most part, if you don't care, you don't ever need to know. Because the API's (mentioned above) can translation the notifications into answers to questions you might have. Like "did this key change"?
+For the most part, if you don't care, you don't ever need to know. Because the API's (mentioned above) can translate the notifications into answers to questions you might have. Like "did this key change"?
 
 But you're more than welcome to inspect it yourself. In fact, you may find it useful occasionally.
 
-From **YapAbstractDatabase.h**:
+From **YapDatabase.h**:
 ```objective-c
 /**
  * This notification is posted following a readwrite transaction where the database was modified.
  *
  * The notification object will be the database instance itself.
- * That is, it will be an instance of YapDatabase or YapCollectionsDatabase.
+ * That is, it will be an instance of YapDatabase.
  * 
  * The userInfo dictionary will look something like this:
  * @{
