@@ -145,31 +145,31 @@ typedef id (^YapDatabaseSanitizer)(NSString *key, id object);
          sanitizer:(YapDatabaseSanitizer)sanitizer;
 ```
 
-Whenever you invoke ```setObject:forKey:```, the sanitizer will automatically be run on the given object, before it enters the database system.
+Whenever you invoke ```setObject:forKey:inCollection:```, the sanitizer will automatically be run on the given object, before it enters the database system.
 
 For a simple example, assume all objects you put into the database are NSString's. For example:
 
 ```objective-c
 [databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
 
-    NSString *fortune = [transaction objectForKey:fortuneCookieId];
+    NSString *fortune = [transaction objectForKey:fortuneCookieId inCollection:@"fortunes"];
     
     NSMutableString *updatedFortune = [fortune mutableCopy];
     [updatedFortune appendString:@" in bed"];
 
-    [transaction setObject:updatedFortune forKey:fortuneCookieId];
+    [transaction setObject:updatedFortune forKey:fortuneCookieId inCollection:@"fortunes"];
 }];
 ```
 
 You'll notice that we're actually storing an NSMutableString. We could use the sanitizer to ensure that all string objects we store into the database are immutable. This ensures that we won't later forget about thread-safety, and start casting and mutating the string.
 
 ```objective-c
-YapCollectionsDatabaseSanitizer sanitizer = NULL;
+YapDatabaseSanitizer sanitizer = NULL;
 #if DEBUG
 sanitizer = ^(NSString *collection, NSString *key, id object){
     
     if ([object isKindOfClass:[NSString class]])
-        return [object copy];
+        return [object copy]; // NSMutableString => copy, NSString => retain
     else
         return object;
 };
