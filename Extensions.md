@@ -1,4 +1,4 @@
-YapDatabase supports extensions. An extension provides additional functionality beyond that provided by the key/value API.
+The key/value architecture of YapDatabase is just the foundation for an advanced plugin system. These plugins are called "extensions". An extension provides additional functionality beyond that provided by the key/value API.
 
 YapDatabase ships with several useful extensions, and you can write your own as well. The following extensions are available (or planned):
 
@@ -11,7 +11,7 @@ YapDatabase ships with several useful extensions, and you can write your own as 
 
 Extensions work rather seamlessly as they were designed to match the existing architecture of YapDatabase.
 
-The architecture was designed around 3 core principles:
+The extensions architecture was designed around 3 core principles:
 - Automatic
 - Transactional
 - Persistent 
@@ -23,14 +23,14 @@ One of the best features of extensions is that they automatically update themsel
 ```objective-c
 [databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
     // without extensions:
-    [transaction setObject:myObject forKey:@"abc123"];
+    [transaction setObject:myObject forKey:@"abc123" inCollection:@"example"];
 }];
 ```
 And this is what your code looks like after you start using extensions:
 ```objective-c
 [databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
     // with extensions:
-    [transaction setObject:myObject forKey:@"abc123"];
+    [transaction setObject:myObject forKey:@"abc123" inCollection:@"example"];
     // nothing else to do...
     // the extensions are automatically notified of the change,
     // and automatically updated.
@@ -38,7 +38,7 @@ And this is what your code looks like after you start using extensions:
 ```
 As you can see, there are no differences. So if you already have a bunch of code, you don't have to worry about making a ton of changes throughout your application.
 
-Once you register an extension, it is automatically forwarded any changes you make to the database. Essentially, there are internal "hook" methods that extensions implement. These hook methods correspond to the existing read-write API. So, from the example above, a call to ```setObject:forKey:``` is automatically forwarded to all registered extensions. This allows extensions to automatically keep their data up-to-date.
+Once you register an extension, it is automatically forwarded any changes you make to the database. Essentially, there are internal "hook" methods that extensions implement. These hook methods correspond to the existing read-write API. So, from the example above, a call to ```setObject:forKey:inCollection:``` is automatically forwarded to all registered extensions. This allows extensions to automatically keep their data up-to-date.
 
 ### Transactional
 
