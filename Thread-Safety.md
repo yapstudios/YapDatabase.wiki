@@ -43,7 +43,7 @@ The main thing to watch out for is executing a transaction within a transaction.
     __block id uh_oh = nil;
     [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
         
-        uh_oh = [transaction objectForKey:@"deadlock"];
+        uh_oh = [transaction objectForKey:@"deadlock" inCollection:@"uh oh"];
     }];
 
     return uh_oh;
@@ -70,7 +70,7 @@ This is the most common reason for deadlock reports. Now that you understand the
 {
     NSString *key = [NSString stringWithFormat:@"%d", addr.zip];
 
-    return [[transaction objectForKey:key] floatValue];
+    return [[transaction objectForKey:key inCollection:@"propertyTaxes"] floatValue];
 }
 ```
 
