@@ -137,7 +137,7 @@ The **recommended practice** is to make copies of your objects before you modify
 {
     __block Person *person = nil;
     [connection readWithBlock:^(YapDatabaseReadTransaction *transaction){
-        person = [transaction objectForKey:personId];
+        person = [transaction objectForKey:personId inCollection:@"persons"];
     }];
     
     for (Person *child in person.children)
@@ -150,7 +150,7 @@ The **recommended practice** is to make copies of your objects before you modify
 {
     [connection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
 
-        Person *person = [transaction objectForKey:personId];
+        Person *person = [transaction objectForKey:personId inCollection:@"persons"];
         person = [person copy];
         [person.children addObject:newChild];
         
