@@ -40,7 +40,7 @@ In the example code above, an object is being updated on 'bgConnection', but it 
 
 So what exactly happens? That is, how does the 'IMMessage' object go from 'bgConnection' to 'uiConnection'?
 
-The exact answer depends upon how YapDatabase is configured. Specifically, it depends on what objectPolicy is set. If you look in YapAbstractDatabaseConnection.h you'll see this:
+The exact answer depends upon how YapDatabase is configured. Specifically, it depends on what objectPolicy is set. If you look in YapDatabaseConnection.h you'll see this:
 
 ```objective-c
 typedef enum {
@@ -55,7 +55,7 @@ typedef enum {
  * 
  * The default value is YapDatabasePolicyContainment.
  * It is the slowest, but also the safest policy.
- * The other policies require a little more work, and little deeper understanding.
+ * The other policies are faster, but require a little more work, and little deeper understanding.
 **/
 @property (atomic, assign, readwrite) YapDatabasePolicy objectPolicy;
 @property (atomic, assign, readwrite) YapDatabasePolicy metadataPolicy;
