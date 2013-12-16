@@ -198,10 +198,10 @@ As you can see there are a number of options. The type parameters are also defin
 
 ```objective-c
 typedef enum {
-	YapDatabaseViewBlockTypeWithKey,
-	YapDatabaseViewBlockTypeWithObject,
-	YapDatabaseViewBlockTypeWithMetadata,
-	YapDatabaseViewBlockTypeWithRow
+    YapDatabaseViewBlockTypeWithKey,
+    YapDatabaseViewBlockTypeWithObject,
+    YapDatabaseViewBlockTypeWithMetadata,
+    YapDatabaseViewBlockTypeWithRow
 } YapDatabaseViewBlockType;
 ```
 
