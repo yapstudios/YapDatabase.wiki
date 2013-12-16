@@ -157,7 +157,7 @@ It's easy. Keep it read-only. That is, keep your long-lived read-only databaseCo
     // If we do this a lot, we'll use a dedicated "read-write" connection.
     // But for rarely used operations, an on-the-fly connection is probably fine.
 
-    [[database newConnection] asyncReadWriteWithBlock:^(YapCollectionsDatabaseReadWriteTransaction *transaction){
+    [[database newConnection] asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
 
         PostComment *comment = [[transaction objectForKey:commentId inCollection:postId] copy];
         comment.inappropriate = YES;
