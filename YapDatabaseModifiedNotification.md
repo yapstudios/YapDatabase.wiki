@@ -41,8 +41,8 @@ A YapDatabaseModifiedNotification allows you to see what changed in a particular
     NSArray *notifications = [database beginLongLivedReadTransaction];
 
     // Update views if needed
-    if ([databaseConnection hasChangeForKey:itemId inNotifications:notifications]) {
-        [self updateItemView];
+    if ([databaseConnection hasChangeForKey:productId inCollection:@"products" inNotifications:notifications]) {
+        [self updateProductView];
     }
 
     // ...
