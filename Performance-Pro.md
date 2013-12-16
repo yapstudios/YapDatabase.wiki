@@ -428,10 +428,10 @@ So, using this base class, we can easily mark all of our objects as immutable wh
 
 ```objective-c
 YapDatabaseDeserializer deserializer;
-YapCollectionsDatabaseSanitizer sanitizer;
+YapDatabaseSanitizer sanitizer;
 
 #if DEBUG
-deserializer = ^(NSString *key, NSData *data){
+deserializer = ^(NSString *collection, NSString *key, NSData *data){
 
     id object = [NSKeyedUnarchiver unarchiveObjectWithData:data];
     if ([object isKindOfClass:[MyDatabaseObject class]])
@@ -440,7 +440,7 @@ deserializer = ^(NSString *key, NSData *data){
     return object;
 };
 	
-sanitizer = ^(NSString *key, id object){
+sanitizer = ^(NSString *collection, NSString *key, id object){
 
     if ([object isKindOfClass:[MyDatabaseObject class]])
         [object makeImmutable];
