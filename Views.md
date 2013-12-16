@@ -888,7 +888,7 @@ You can actually tell the mappings object that you have such dependencies. And i
     mappings = [[YapDatabaseViewMappings alloc] initWithGroups:groups view:@"messages"];
 
     // Our timestamp calculations depend upon the previous cell
-    [mappings setCellDrawingDependencyForNeighboringCellWithOffset:-1 forGroup:currentGroup];
+    [mappings setCellDrawingDependencyForNeighboringCellWithOffset:-1 forGroup:currentUserId];
     
     // Initialize the mappings.
     // This will allow the mappings object to get the counts per group.
