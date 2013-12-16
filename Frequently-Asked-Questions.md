@@ -106,16 +106,42 @@ Long story short, pure KVO observing is not supported by YapDatabase. Doing so w
 
 You can register for the [[YapDatabaseModifiedNotification]]. When you receive notification(s), simply pass the notification object to the connection to see if any particular keys (which you may be "observing") have changed.
 
-See the above linked wiki page for some code samples. See also the YapDatabaseConnection & YapCollectionsDatabaseConnection header files for more API information.
+See the above linked wiki page for some code samples.
 
 From YapDatabaseConnection.h :
 
 ```objective-c
-- (BOOL)hasChangeForKey:(NSString *)key inNotifications:(NSArray *)notifications;
-- (BOOL)hasObjectChangeForKey:(NSString *)key inNotifications:(NSArray *)notifications;
-- (BOOL)hasMetadataChangeForKey:(NSString *)key inNotifications:(NSArray *)notifications;
+// Query for any change to a collection
 
-- (BOOL)hasChangeForAnyKeys:(NSSet *)key inNotifications:(NSArray *)notifications;
-- (BOOL)hasObjectChangeForAnyKeys:(NSSet *)keys inNotifications:(NSArray *)notifications;
-- (BOOL)hasMetadataChangeForAnyKeys:(NSSet *)keys inNotifications:(NSArray *)notifications;
+- (BOOL)hasChangeForCollection:(NSString *)collection inNotifications:(NSArray *)notifications;
+- (BOOL)hasObjectChangeForCollection:(NSString *)collection inNotifications:(NSArray *)notifications;
+- (BOOL)hasMetadataChangeForCollection:(NSString *)collection inNotifications:(NSArray *)notifications;
+
+// Query for a change to a particular key/collection tuple
+
+- (BOOL)hasChangeForKey:(NSString *)key
+           inCollection:(NSString *)collection
+        inNotifications:(NSArray *)notifications;
+
+- (BOOL)hasObjectChangeForKey:(NSString *)key
+                 inCollection:(NSString *)collection
+              inNotifications:(NSArray *)notifications;
+
+- (BOOL)hasMetadataChangeForKey:(NSString *)key
+                   inCollection:(NSString *)collection
+                inNotifications:(NSArray *)notifications;
+
+// Query for a change to a particular set of keys in a collection
+
+- (BOOL)hasChangeForAnyKeys:(NSSet *)keys
+               inCollection:(NSString *)collection
+            inNotifications:(NSArray *)notifications;
+
+- (BOOL)hasObjectChangeForAnyKeys:(NSSet *)keys
+                     inCollection:(NSString *)collection
+                  inNotifications:(NSArray *)notifications;
+
+- (BOOL)hasMetadataChangeForAnyKeys:(NSSet *)keys
+                       inCollection:(NSString *)collection
+                    inNotifications:(NSArray *)notifications;
 ```
