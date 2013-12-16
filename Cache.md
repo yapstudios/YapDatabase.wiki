@@ -4,7 +4,7 @@ Each database connection has its own dedicated cache. This is a cache layer that
 ***
 ### FLEXIBILITY
 
-You have complete control over the cache at all times. Let's take a look at the related properties (from YapAbstractDatabaseConnection, which is the base class of both YapDatabaseConnection and YapCollectionsDatabaseConnection).
+You have complete control over the cache at all times. Let's take a look at the related properties (from [YapDatabaseConnection.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/YapDatabaseConnection.h)).
 
 ```objective-c
 /**
