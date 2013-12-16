@@ -112,21 +112,21 @@ With the sorting block, the view can easily compare a new or updated row with ex
 
 As you can see, it's fairly straightforward to create the blocks a view needs. But you might still be a little confused about views. _How do they work? What are they doing internally?_
 
-**A view simply stores an ordered array of keys.**
+**A view simply stores an ordered array of collection/key tuples.**
 
 It's pretty much that simple. In fact, you can conceptualize a view as a dictionary, where the keys are the groups you specified, and the values are ordered arrays of keys. For example:
 
 ```
 // Conceptualize a view like this NSDictionary:
 @{
-    @"books"     : @[ @"key24", @"key7", @"key11", @"key92", @"key15" ],
-    @"magazines" : @[ @"key60", @"key49", @"key82" ]
+    @"books"     : @[ {@"fiction",@"key24"}, {@"fantasy",@"key7"}, {@"mystery",@"key11"} ],
+    @"magazines" : @[ {@"gossip",@"key60"}, {@"science",@"key49"}, {@"travel",@"key82"} ]
 };
 ```
 
-In reality, it's a bit more complicated. The view needs to store the ordered array of keys to the database, and it needs to do so efficiently. So it splits up the array into pages. It also has an efficient mechanism to figure out if a given key is part of a group. And technically it stores ordered array's of int64_t rowId's...
+In reality, it's a bit more complicated. Technically it stores ordered array's of int64_t rowId's... And the view needs to store the ordered array to the database, and it needs to do so efficiently. So it splits up the array into pages. It also has an efficient mechanism to figure out if a given key is part of a group.
 
-But if you think about a view like the dictionary above, you get the idea.
+But if you think about a view like the dictionary above, you get the overall idea.
 
 <a name="initialization_tips"/>
 ## Initialization Tips
