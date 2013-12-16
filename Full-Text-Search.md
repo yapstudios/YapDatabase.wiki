@@ -6,13 +6,9 @@ The full text search extension for YapDatabase is built atop the [FTS](http://ww
 
 With the full text search extension, you can have search up and running in minutes.
 
-The primary header files can be found here (for YapDatabase):
+The primary header files can be found here:
 - [YapDatabaseFullTextSearch.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/FullTextSearch/Key-Value/YapDatabaseFullTextSearch.h)
 - [YapDatabaseFullTextSearchTransaction.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/FullTextSearch/Key-Value/YapDatabaseFullTextSearchTransaction.h)
-
-And here (for YapCollectionsDatabase):
-- [YapCollectionsDatabaseFullTextSearch.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/FullTextSearch/Collection-Key-Value/YapCollectionsDatabaseFullTextSearch.h)
-- [YapCollectionsDatabaseFullTextSearchTransaction.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/FullTextSearch/Collection-Key-Value/YapCollectionsDatabaseFullTextSearchTransaction.h)
 
 ## Intro to extensions
 
@@ -42,11 +38,11 @@ The next step is to create a block which will extract the properties you want to
 
 ```objective-c
 YapDatabaseFullTextSearchBlockType blockType = YapDatabaseFullTextSearchBlockTypeWithObject;
-YapDatabaseFullTextSearchWithObjectBlock block = ^(NSMutableDictionary *dict, NSString *key, id object){
+YapDatabaseFullTextSearchWithObjectBlock block = ^(NSMutableDictionary *dict, NSString *collection, NSString *key, id object){
 
     if ([object isKindOfClass:[Tweet class]])
     {
-        __unsafe_unretained Tweet *tweet = (Tweet *)object;
+        Tweet *tweet = (Tweet *)object;
 
         [dict setObject:tweet.author forKey:@"author"];
         [dict setObject:tweet.tweet forKey:@"tweet"];
@@ -96,7 +92,7 @@ Once you've created your extension, and registered it, you're ready to start sea
     // Find matches for: board meeting
 
     [[transaction ext:@"fts"] enumerateKeysMatching:@"board meeting"
-                                         usingBlock:^(NSString *key, BOOL *stop) {
+                                         usingBlock:^(NSString *collection, NSString *key, BOOL *stop) {
         // ...
     }];
 }];
@@ -117,7 +113,7 @@ Here's a few really simple examples:
     // and row matches: board meeting
 
     [[transaction ext:@"fts"] enumerateKeysMatching:@"author:john board meeting"
-                                         usingBlock:^(NSString *key, BOOL *stop) {
+                                         usingBlock:^(NSString *collection, NSString *key, BOOL *stop) {
         // ...
     }];
 
@@ -125,14 +121,14 @@ Here's a few really simple examples:
     // tweet.tweet contains phrase: "board meeting"
 
     [[transaction ext:@"fts"] enumerateKeysMatching:@"author:john tweet:\\"board meeting\\""
-                                         usingBlock:^(NSString *key, BOOL *stop) {
+                                         usingBlock:^(NSString *collection, NSString *key, BOOL *stop) {
         // ...
     }];
 
     // find any tweets with the words "meeting" or "conference"
 
     [[transaction ext:@"fts"] enumerateKeysMatching:@"meeting OR conference"
-                                         usingBlock:^(NSString *key, BOOL *stop) {
+                                         usingBlock:^(NSString *collection, NSString *key, BOOL *stop) {
         // ...
     }];
 }];
@@ -146,16 +142,16 @@ From the [YapDatabaseFullTextSearchTransaction.h](https://github.com/yaptv/YapDa
 // Regular query matching
 
 - (void)enumerateKeysMatching:(NSString *)query
-                   usingBlock:(void (^)(NSString *key, BOOL *stop))block;
+                   usingBlock:(void (^)(NSString *collection, NSString *key, BOOL *stop))block;
 
 - (void)enumerateKeysAndMetadataMatching:(NSString *)query
-                              usingBlock:(void (^)(NSString *key, id metadata, BOOL *stop))block;
+                              usingBlock:(void (^)(NSString *collection, NSString *key, id metadata, BOOL *stop))block;
 
 - (void)enumerateKeysAndObjectsMatching:(NSString *)query
-                             usingBlock:(void (^)(NSString *key, id object, BOOL *stop))block;
+                             usingBlock:(void (^)(NSString *collection, NSString *key, id object, BOOL *stop))block;
 
 - (void)enumerateRowsMatching:(NSString *)query
-                   usingBlock:(void (^)(NSString *key, id object, id metadata, BOOL *stop))block;
+                   usingBlock:(void (^)(NSString *collection, NSString *key, id object, id metadata, BOOL *stop))block;
 ```
 
 Also, **snippets are supported**! So if you're searching large documents, you can use the snippets feature to get fragments of surrounding text that match the search query. Very helpful to display to the user so they can easily identify the context of each search result, and quickly find exactly what they're looking for.
@@ -165,17 +161,17 @@ Also, **snippets are supported**! So if you're searching large documents, you ca
 
 - (void)enumerateKeysMatching:(NSString *)query
            withSnippetOptions:(YapDatabaseFullTextSearchSnippetOptions *)options
-                   usingBlock:(void (^)(NSString *snippet, NSString *key, BOOL *stop))block;
+                   usingBlock:(void (^)(NSString *snippet, NSString *collection, NSString *key, BOOL *stop))block;
 
 - (void)enumerateKeysAndMetadataMatching:(NSString *)query
                       withSnippetOptions:(YapDatabaseFullTextSearchSnippetOptions *)options
-                              usingBlock:(void (^)(NSString *snippet, NSString *key, id metadata, BOOL *stop))block;
+                              usingBlock:(void (^)(NSString *snippet, NSString *collection, NSString *key, id metadata, BOOL *stop))block;
 
 - (void)enumerateKeysAndObjectsMatching:(NSString *)query
                      withSnippetOptions:(YapDatabaseFullTextSearchSnippetOptions *)options
-                             usingBlock:(void (^)(NSString *snippet, NSString *key, id object, BOOL *stop))block;
+                             usingBlock:(void (^)(NSString *snippet, NSString *collection, NSString *key, id object, BOOL *stop))block;
 
 - (void)enumerateRowsMatching:(NSString *)query
            withSnippetOptions:(YapDatabaseFullTextSearchSnippetOptions *)options
-                   usingBlock:(void (^)(NSString *snippet, NSString *key, id object, id metadata, BOOL *stop))block;
+                   usingBlock:(void (^)(NSString *snippet, NSString *collection, NSString *key, id object, id metadata, BOOL *stop))block;
 ```
