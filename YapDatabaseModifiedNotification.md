@@ -104,7 +104,7 @@ And extensions are also integrated into the YapDatabaseModifiedNotification arch
 
 In terms of views, this means that you can pass a YapDatabaseModifiedNotification to a view, and it will spit out what changed in terms of the view. That is, it can say something like this:
 
-- The row at index 7 was moved to index 7
+- The row at index 7 was moved to index 9
 - A row was inserted at index 12
 - The row at index 4 was deleted
 
