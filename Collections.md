@@ -1,11 +1,18 @@
-**Sometimes key/value just doesn't cut it. What you really want is collection/key/value.**
+**Sometimes a plain-old key just doesn't cut it.** Collisions become possible (multiple items with the same key). To get around this problem you'd normally have to use some kind of key-prefix scheme. 
 
-We've got a database for that.
+But many modern NoSQL databases have an extra level (besides just the key):
+- MongoDb has collection / key / document
+- Riak has bucket / key / value
+- CouchDb has database / id / document
+- Redis even has hashes
 
-* **YapDatabase = Key/Value**
-* **YapCollectionsDatabase = Collection/Key/Value**
+YapDatabase follows suite and provides an extra "level" besides just the key. This extra "level" is called the collection. Thus:
 
-YapCollectionsDatabase is very similar to YapDatabase. But YapCollectionsDatabase uses an extra column in the underlying sqlite database table to store the collection. As such, the queries can be optimized for the collection, key or both. Additionally YapCollectionsDatabase has a separate API that reflects its usage in dealing with collections. For example:
+{collection="languages", key="java"} doesn't collide with {collection="beverages", key="java"}.
+
+Another way to think about it is a "dictionary of dictionaries". So, from the example above, the "key" for the top-level dictionary is the collection. Thus "languages" yields a second-level dictionary. And from this second-level dictionary we apply the "java" key to get our final value.
+
+Internally YapDatabase uses an extra column in the underlying sqlite database table to store the collection. As such, the queries can be optimized for the collection, key or both. And the API provides methods to deal with collections themselves. For example:
 
 ```objective-c
 /**
@@ -36,9 +43,9 @@ YapCollectionsDatabase is very similar to YapDatabase. But YapCollectionsDatabas
                        usingBlock:(void (^)(NSString *key, BOOL *stop))block;
 ```
 
-You can see the **full API** by looking at the [YapCollectionsDatabaseTransaction header file](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Collection-Key-Value/YapCollectionsDatabaseTransaction.h)
+You can see the **full API** by looking at the [YapDatabaseTransaction header file](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/YapDatabaseTransaction.h)
 
-When you have groups of related, but separate, data then YapCollectionsDatabase may be the way to go. That way you can use a single database file, and reduce your overhead while you're at it.
+When you have groups of related, but separate, data then collections become quite useful.
 
 For example: You're storing top-level posts, and related comments. Each group of comments is related to a single post. So that group of comments could use the postId as its collection.
 
@@ -54,3 +61,4 @@ How many comments are there for this post?
 NSUInteger commentsForPostCount = [transaction numberOfKeysInCollection:post.uuid];
 ```
 
+There are many possibilities for how one might use collections to help structure their data.
