@@ -126,7 +126,7 @@ Looking at such a simple example, the mistake seems pretty obvious. But since Ya
 
 > _But are we referring to the exact same person object? Or is each a different copy?_
 
-Recall that every connection has a cache. The cache is important for performance, and drastically reduces both trips to the disk, and the overhead of deserializing an object. Thus its highly likely that both the main thread and background thread are fetching the exact same _Person_ instance. And so the background thread may be modifying the object while the main thread is simultaneously attempting to use it. This is no different than modifying an NSMutableArray from multiple threads without any locks around it.
+Recall that every connection has a cache. The cache is important for performance, and drastically reduces both trips to the disk, and the overhead of deserializing an object. Thus its highly likely that both the main thread and background thread are fetching the exact same _Person_ instance. (Notice that both threads are using the same YapDatabaseConnection instance.) And so the background thread may be modifying the object while the main thread is simultaneously attempting to use it. This is no different than modifying an NSMutableArray from multiple threads without any locks around it.
 
 **If the objects you put in the database are mutable you must follow all the same rules & guidelines that you would for any other mutable object.**
 
