@@ -158,7 +158,7 @@ The examples so far have demonstrated enumerating over just the matching keys. B
         [YapDatabaseQuery queryWithFormat:@"WHERE department = ? ORDER by salary DESC", department];
 
     [[transaction ext:@"idx"] enumerateKeysAndObjectsMatchingQuery:query
-                                                        usingBlock:^(NSString *key, id object, BOOL *stop) {
+                                                        usingBlock:^(NSString *collection, NSString *key, id object, BOOL *stop) {
         // ...
     }];
 }];
