@@ -31,7 +31,7 @@ For example, consider the following **bad code**:
     [databaseConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
         
         for (BNBook *book in books) {
-            [transaction setObject:book forKey:book.uuid];
+            [transaction setObject:book forKey:book.uuid inCollection:@"books"];
         }
     }];
 }
@@ -74,7 +74,7 @@ To achieve concurrency we use multiple connections. Here's the **good code**:
     [bgConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
         
         for (BNBook *book in books) {
-            [transaction setObject:book forKey:book.uuid];
+            [transaction setObject:book forKey:book.uuid inCollection:@"books"];
         }
     }];
 }
@@ -232,7 +232,7 @@ Consider the following **bad code**:
     [bgConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
         
         for (BNBook *book in books) {
-            [transaction setObject:book forKey:book.uuid];
+            [transaction setObject:book forKey:book.uuid inCollection:@"books"];
         }
     }];
 }
@@ -280,7 +280,7 @@ The **good code**:
     [bgConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
         
         for (BNBook *book in books) {
-            [transaction setObject:book forKey:book.uuid];
+            [transaction setObject:book forKey:book.uuid inCollection:@"books"];
         }
     }];
 }
