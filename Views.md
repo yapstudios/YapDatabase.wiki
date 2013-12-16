@@ -226,7 +226,7 @@ YapDatabaseViewBlockType sortingBlockType;
 YapDatabaseViewSortingWithObjectBlock sortingBlock;
 
 groupingBlockType = YapDatabaseViewBlockTypeWithObject;
-groupingBlock = ^NSString *(NSString *key, id object){
+groupingBlock = ^NSString *(NSString *collection, NSString *key, id object){
 
     if ([object isKindOfClass:[BNBook class]])
         return @"books";
@@ -237,7 +237,8 @@ groupingBlock = ^NSString *(NSString *key, id object){
 };
 
 sortingBlockType = YapDatabaseViewBlockTypeWithObject;
-sortingBlock = ^(NSString *group, NSString *key1, id obj1, NSString *key2, id obj2){
+sortingBlock = ^(NSString *group, NSString *collection1, NSString *key1, id obj1,
+                                  NSString *collection2, NSString *key2, id obj2){
 
     if ([group isEqualToString:@"books"])
         return [obj1 compareBookByTitleThenAuthor:obj2];
