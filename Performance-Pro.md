@@ -25,13 +25,13 @@ Consider the following common scenario:
     // Update IMMessage on background thread (via bgConnection)
     [bgConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
     
-        IMMessage *message = [transaction objectForKey:messageId];
+        IMMessage *message = [transaction objectForKey:messageId inCollection:@"messages"];
         
         // As per the recommended best practice, we copy the object before modifying it.
         message = [message copy];
         message.delivered = YES;
 
-        [transaction setObject:message forKey:messageId];
+        [transaction setObject:message forKey:messageId inCollection:@"messages"];
     }];
 }
 ```
