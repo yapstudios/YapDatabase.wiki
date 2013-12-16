@@ -30,4 +30,4 @@ So we went looking for a simple key/value store built atop **sqlite**. We knew a
 
 * **Collections**. Sometimes, but not always, we wanted more than just a single key. We wanted a collection & key. Having this feature simplifies many situations, and allows us to use a single database for a group of related, but separate, data.
 
-And this is how we ended up with **YapDatabase**. It contains all the features above. And then some.
+And this is how we ended up with **YapDatabase**. It contains all the features above. And then we added an advanced plugin system to take it to the next level.
