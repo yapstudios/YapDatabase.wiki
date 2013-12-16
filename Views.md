@@ -128,6 +128,8 @@ In reality, it's a bit more complicated. Technically it stores ordered array's o
 
 But if you think about a view like the dictionary above, you get the overall idea.
 
+Notice also that there is a difference between a collection (in the regular database) and a group (in the view). From the example above, the group named "books" actually consists of items from multiple collections ("fiction", "fantasy", "mystery", etc). Just as a SQL query can pull items from anywhere in the database, so too can a view group and sort items however it wants. 
+
 <a name="initialization_tips"/>
 ## Initialization Tips
 
