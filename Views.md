@@ -114,7 +114,7 @@ As you can see, it's fairly straightforward to create the blocks a view needs. B
 
 **A view simply stores an ordered array of collection/key tuples.**
 
-It's pretty much that simple. In fact, you can conceptualize a view as a dictionary, where the keys are the groups you specified, and the values are ordered arrays of keys. For example:
+It's pretty much that simple. In fact, you can conceptualize a view as a dictionary, where the keys are the groups you specified, and the values are ordered arrays of collection/key tuples. For example:
 
 ```
 // Conceptualize a view like this NSDictionary:
@@ -124,7 +124,7 @@ It's pretty much that simple. In fact, you can conceptualize a view as a diction
 };
 ```
 
-In reality, it's a bit more complicated. Technically it stores ordered array's of int64_t rowId's... And the view needs to store the ordered array to the database, and it needs to do so efficiently. So it splits up the array into pages. It also has an efficient mechanism to figure out if a given key is part of a group.
+In reality, it's a bit more complicated. Technically it stores ordered array's of int64_t rowId's... And the view needs to store the ordered array to the database, and it needs to do so efficiently. So it splits up the array into pages. It also has an efficient mechanism to figure out if a given collection/key tuple is part of a group.
 
 But if you think about a view like the dictionary above, you get the overall idea.
 
