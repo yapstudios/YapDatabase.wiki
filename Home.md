@@ -80,6 +80,10 @@
     <td>[[Full Text Search]]</td>
     <td>Blazing fast search using SQLite's FTS module.</td>
   </tr>
+  <tr>
+    <td>[[Relationships]]</td>
+    <td>Create relationships between objects, and configure automatic deletion rules.</td>
+  </tr>
 </table>
 
 ## Advanced
