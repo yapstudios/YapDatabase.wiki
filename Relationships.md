@@ -1,4 +1,4 @@
-There's an extension for that
+_There's an extension for that._
 
 The YapDatabaseRelationship extension allows you to create a "relationship" between any two objects in the database. If you're familiar with Core Data, it works very much the same way.
 
