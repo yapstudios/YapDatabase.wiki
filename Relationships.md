@@ -257,6 +257,7 @@ However, you can manually invoke the 'flush' method to force the extension to ru
 
 One other thing to note about delayed graph processing: It allows to you create edges to nodes that don't exist yet. For example:
 
+```objective-c
 [databaseTransaction readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
     
     // Add the player to the database
@@ -272,3 +273,4 @@ One other thing to note about delayed graph processing: It allows to you create 
     
     [transaction setObject:avatar forKey:avatar.avatarId inCollection:@"avatars"];
 }];
+```
