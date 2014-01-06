@@ -202,3 +202,55 @@ For example, if you wanted to find all phone numbers for a particular contact:
 
 See YapDatabaseRelationshipTransaction.h for more enumerate methods. There are also similar versions of these methods if you just want to grab the edge count.
 
+## Graph Processing
+
+In order to optimize database access, the YapDatabaseRelationship extension performs its node deletion processing just before the commit. That is, after all the code in your transaction block has finished. For example:
+
+```objective-c
+[databaseTransaction readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
+    
+    Player *player = [transaction objectForKey:playerId inCollection:@"players"];
+    NSString *avatarId = player.avatarKey;
+
+    // (player) ----------> (avatar)
+    //           @"avatar",[YDB_DeleteSourceIfDestinationDeleted]
+    
+    [transaction removeObjectForKey:playerId inCollection:@"players"];
+
+    BOOL huh = [transaction hasObjectForKey:avatarId inCollection:@"avatars"];
+    // huh == YES !!!
+    // Why?
+    // Because the YapDatabaseRelationship extension runs the node deletion processing at the very end
+    // of the transaction, after our code has run.
+}];
+
+[databaseTransaction readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
+
+    BOOL iSee = [transaction hasObjectForKey:avatarId inCollection:@"avatars"];
+    // iSee == NO
+    // Because the avatar was deleted in accordance with the nodeDeleteRules of the edge.
+}];
+```
+
+This optimization allows the extension to optimize cache access, and also allows it to skip deletion attempts on objects that you manually delete. For example, if you manually delete both the player and related avatar, the extension will see this, and then knows it only needs to remove the edge from the database.
+
+However, you can manually invoke the 'flush' method to force the extension to run all its processing code. This may be useful when testing to ensure everything is getting deleted properly.
+
+```objective-c
+[databaseTransaction readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
+    
+    Player *player = [transaction objectForKey:playerId inCollection:@"players"];
+    NSString *avatarId = player.avatarKey;
+
+    // (player) ----------> (avatar)
+    //           @"avatar",[YDB_DeleteSourceIfDestinationDeleted]
+    
+    [transaction removeObjectForKey:playerId inCollection:@"players"];
+
+    [[transaction ext:@"relationships"] flush]; // run node deletion processing now
+
+    BOOL iSee = [transaction hasObjectForKey:avatarId inCollection:@"avatars"];
+    // iSee == NO
+    // Because the avatar was deleted in accordance with the nodeDeleteRules of the edge.
+}];
+```
