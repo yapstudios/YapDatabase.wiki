@@ -254,3 +254,21 @@ However, you can manually invoke the 'flush' method to force the extension to ru
     // Because the avatar was deleted in accordance with the nodeDeleteRules of the edge.
 }];
 ```
+
+One other thing to note about delayed graph processing: It allows to you create edges to nodes that don't exist yet. For example:
+
+[databaseTransaction readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
+    
+    // Add the player to the database
+    [transaction setObject:player forKey:player.playerId inCollection:@"players"];
+    
+    // At the point that we add the object to the database above,
+    // the relationships extension will automatically query the player object for its edges.
+    // Now, at this point, it will return an edge that points to the avatar.
+    // But we haven't added the avatar to the database yet. Is that OK?
+    // The answer is YES. Because the extension will wait till our transaction completes before
+    // requiring the edge node actually exists.
+    // So as long as we also add the avatar during this transaction, everything works fine.
+    
+    [transaction setObject:avatar forKey:avatar.avatarId inCollection:@"avatars"];
+}];
