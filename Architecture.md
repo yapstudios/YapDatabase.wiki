@@ -1,4 +1,4 @@
-This article does a deep-dive into the architecture of YapDatabase. It applies to both YapDatabase & YapCollectionsDatabase, both of which use the same underlying architecture.
+This article does a deep-dive into the architecture of YapDatabase.
 
 ### Overview
 
@@ -12,7 +12,7 @@ One of the primary concerns of YapDatabase is concurrency, and this article will
 
 ### From the top
 
-In order to use YapDatabase, you start by creating an instance of YapDatabase (or YapCollectionsDatabase). The API at this top level is sparse. This is by design. Just as there is only a single sqlite database file, there is only a single instance of this top level database object. You cannot create a second instance of a top level database object that refers to the same database file. (If you try, it won't work and you'll get an error. This is enforced by the internal YapDatabaseManager class.) You gain access to the database via one or more connections (YapDatabaseConnection or YapCollectionsDatabaseConnection). More on this later.
+In order to use YapDatabase, you start by creating an instance of YapDatabase. The API at this top level is sparse. This is by design. Just as there is only a single sqlite database file, there is only a single instance of this top level database object. You cannot create a second instance of a top level database object that refers to the same database file. (If you try, it won't work and you'll get an error. This is enforced by the internal YapDatabaseManager class.) You gain access to the database via one or more connections (YapDatabaseConnection). More on this later.
 
 ### Serialization & Deserialization
 
@@ -78,9 +78,9 @@ Every write transaction (that actually makes changes) increments the snapshot nu
 
 Other connections are aware of the situation. So if they start their transaction while a commit may be going on, then they start by reading the snapshot number from disk. If it doesn't match their state, then they simply fetch the pre-registered changeset from YapDatabse and process it before continuing.
 
-The "snapshot and changeset" architecture is implemented in YapAbstractDatabase, which is the base class of both YapDatabase and YapCollectionsDatabase. A snapshot is simply a ```uint64_t```. And a changeset is just a dictionary. The contents of the changeset itself are largely unknown to YapAbstractDatabase. This allows YapDatabase & YapCollectionsDatabase to separately handle the changeset, however it works best for them. Furthermore, extensions can also take advantage of the changeset. (There are reserved top-level keys so databases and extensions can share the changeset dictionary.)
+The "snapshot and changeset" architecture is implemented in YapAbstractDatabase, which is the base class of YapDatabase. A snapshot is simply a ```uint64_t```. And a changeset is just a dictionary. The contents of the changeset itself are largely unknown to YapAbstractDatabase. This allows YapDatabase to separately handle the changeset, however it works best for them. Furthermore, extensions can also take advantage of the changeset. (There are reserved top-level keys so databases and extensions can share the changeset dictionary.)
 
-The creation of changesets, and changeset processing is the domain of connections. For more information see the following methods in YapDatabaseConnection & YapCollectionsDatabaseConnection:
+The creation of changesets, and changeset processing is the domain of connections. For more information see the following methods in YapDatabaseConnection:
 
 ```objective-
 - (NSMutableDictionary *)changeset
