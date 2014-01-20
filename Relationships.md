@@ -242,6 +242,8 @@ The extension handles invoking the yapDatabaseRelationshipEdges method automatic
 
 Recall that you can use either technique. In fact, you can use both techniques simultaneously. So let's take a look at the pros & cons between the two techniques. This may help to reveal when you may prefer one technique to the other.
 
+#### Manual edge management
+
 Manual edge management is simple & straight-forward. And it tends to work best when the relationship is also simple & straight-forward. In the example above, an edge was manually created from a Player object to the player's Avatar object. You may have noticed that the avatar used the same key as the player:
 
 ```objective-c
@@ -260,6 +262,8 @@ So the Player object does not store an avatarId (not needed), and doesn't have a
 So this use case lends itself naturally to manual edge management. If/when we add the avatar for the user, we can simply add the edge at this point.
 
 But not all relationships are so simple...
+
+#### YapDatabaseRelationshipNode protocol
 
 The beauty of the YapDatabaseRelationshipNode protocol is that the code that creates the edges for you is intimately tied to your existing object model. In the example above, we had a Song object. And this object already had properties for the 'albumId' and 'artistId'. This means that you can use the YapDatabaseRelationshipNode protocol, implement the 'yapDatabaseRelationshipEdges' method within the Song object, and this code handles creating the proper edges for you everywhere. So if there are 10 different places in your code where a Song may get created and added to the database, you don't have to worry about each spot creating the proper edges too. That's automatically handled for you by the 'yapDatabaseRelationshipEdges' method.
 
