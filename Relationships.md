@@ -51,14 +51,14 @@ So you could create the edge like this:
 (player) ----------> (avatar)
           @"avatar",[YDB_DeleteDestinationIfSourceDeleted]
 </pre>
-The sourceNode is the "player" object, and the destination node is the "avatar" object.
+The sourceNode is the "player" object, and the destination node is the "avatar" object. The edge name is "avatar", and the edge nodeDeleteRules specify that if the player object (source) is deleted, then the avatar object (destination) should be automatically deleted.
 
-If it is more convenient for you, you could easily create the same node in reverse, and get the exact same effect:
+If it is more convenient for you, you could easily create the same edge in reverse, and get the exact same effect:
 <pre>
 (avatar) ----------> (player)
           @"player"[YDB_DeleteSourceIfDestinationDeleted]
 </pre>        
-It doesn't make any difference which way you do it. Whichever is easiest, or most convenient for you.
+It does not make any difference which way you do it. Whichever is easiest, or most convenient for you.
 
 #### Parent -> children relationships (one-to-many)
 
