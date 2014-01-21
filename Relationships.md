@@ -9,6 +9,11 @@ The YapDatabaseRelationship extension allows you to create a "relationship" betw
   - [Example 4: Reference counting relationship](#reference_counting_relationship)
 - [Edge creation](#edge_creation)
   - [Manual edge creation](#manual_edge_creation)
+  - [YapDatabaseRelationshipNode protocol](#yapdatabaserelationshipnode_protocol)
+  - [Pros & Cons](#pros_cons)
+- [Querying for edges](#querying_for_edges)
+- [Differences with Core Data](#differences_with_core_data)
+- [Graph Processing](#graph_processing)
 
 
 <a name="graph_concepts"/>
@@ -53,7 +58,7 @@ Note that because it is a bitmask, you can combine multiple rules together. But 
 Let's look at a few examples:
 
 <a name="parent_child_relationship"/>
-#### Example 1: Parent -> child relationship (one-to-one)
+### Example 1: Parent -> child relationship (one-to-one)
 
 In this situation, the "parent" owns the "child", and the child object should be removed from the database if the parent is removed from the database. Usually the child object is a part of the parent, and only makes sense if the parent exists. For example, the parent object is a "Player", and the child object is an "Avatar".
 
@@ -72,7 +77,7 @@ If it is more convenient for you, you could easily create the same edge in rever
 It does not make any difference which way you do it. Whichever is easiest, or most convenient for you.
 
 <a name="parent_children_relationships"/>
-#### Example 2: Parent -> children relationships (one-to-many)
+### Example 2: Parent -> children relationships (one-to-many)
 
 This is really the exact same as the example above. You just create multiple edges. For example, the parent object is a "Contact", and the child objects are "PhoneNumber"s. Because a contact may have multiple phone numbers.
 
@@ -96,7 +101,7 @@ And again, you could alternatively do the inverse:
 </pre>
 
 <a name="parent_child_relationship_notify"/>
-#### Example 3: Parent -> child relationship + Notify
+### Example 3: Parent -> child relationship + Notify
 
 Revisiting the first example (parent -> child relationship), what happens if we delete the "avatar"? We know if we delete the "player", then the "avatar" gets automatically deleted. But what about the reverse? This might be important if there is a person.avatarKey property, and we want to nilify that property if the avatar is deleted.
 <pre>
@@ -108,7 +113,7 @@ This is an example of combining rules to meet your needs. Thus if the avatar is 
 The "Notify" section will describe the notify method, how it works, and how to implement it.
 
 <a name="reference_counting_relationship"/>
-#### Example 4: Reference counting relationship
+### Example 4: Reference counting relationship
 
 There may be times when you place items in the database which have multiple parents. Here are a few examples:
 
@@ -138,7 +143,7 @@ There are two ways in which you create an edge:
 Multiple ways exist for convenience. You can use either. In fact, you can use both at the same time. So perhaps it's easier to manually add edgeA, but easier to use the YapDatabaseRelationshipNode protocol for edgeB. No problem.
 
 <a name="manual_edge_creation"/>
-## Manual edge creation
+### Manual edge creation
 
 There are methods to add & remove edges in YapDatabaseRelationshipTransaction:
 
@@ -190,7 +195,7 @@ For manual edge creation, you generally just add the edge at the same time you a
 ```
 
 <a name="yapdatabaserelationshipnode_protocol"/>
-## YapDatabaseRelationshipNode protocol
+### YapDatabaseRelationshipNode protocol
 
 Many key/value stores don't have any notion of relationships. Everything in the database has an explicit identifier (collection/key tuple), so if you want to specify a relationship between two objects, it's a rather straight-forward exercise to add it to your data model. For example, consider this relationship:
 
@@ -255,13 +260,13 @@ The YapDatabaseRelationshipNode protocol builds atop this standard pattern. It a
 The extension handles invoking the yapDatabaseRelationshipEdges method automatically. That is, it will automatically invoke this method when the object is first inserted into the database, and anytime the object is updated in the database. (That is, if you call 'setObject:forKey:inCollection' or 'replaceObject:forKey:inCollection:'.)
 
 <a name="pros_cons"/>
-## Pros & Cons
+### Pros & Cons
 
 > Two different ways to create an edge? Which do I choose? How do I decide?
 
 Recall that you can use either technique. In fact, you can use both techniques simultaneously. So let's take a look at the pros & cons between the two techniques. This may help to reveal when you may prefer one technique to the other.
 
-#### Manual edge management
+##### Manual edge management
 
 Manual edge management is simple & straight-forward. And it tends to work best when the relationship is also simple & straight-forward. In the example above, an edge was manually created from a Player object to the player's Avatar object. You may have noticed that the avatar used the same key as the player:
 
@@ -282,13 +287,13 @@ So this use case lends itself naturally to manual edge management. If/when we ad
 
 But not all relationships are so simple...
 
-#### YapDatabaseRelationshipNode protocol
+##### YapDatabaseRelationshipNode protocol
 
 The beauty of the YapDatabaseRelationshipNode protocol is that the code that creates the edges for you is intimately tied to your existing object model. In the example above, we had a Song object. And this object already had properties for the 'albumId' and 'artistId'. This means that you can use the YapDatabaseRelationshipNode protocol, implement the 'yapDatabaseRelationshipEdges' method within the Song object, and this code handles creating the proper edges for you everywhere. So if there are 10 different places in your code where a Song may get created and added to the database, you don't have to worry about each spot creating the proper edges too. That's automatically handled for you by the 'yapDatabaseRelationshipEdges' method.
 
 There are some other cool things that the YapDatabaseRelationshipNode protocol can do for you too.
 
-#### Simplified transition to relationship extension
+##### Simplified transition to relationship extension
 
 Perhaps you already have code that manually does the equivalent of an edge with nodeDeleteRules. That is, you have some logic where if something gets deleted, you check the database somehow, and calculate if something else should get deleted. Following from the example above, if a song gets deleted then you check the database to see if that was the last song in the album. And if so then you delete the album too. 
 
@@ -296,7 +301,7 @@ Now you decide to switch to using the relationship extension. You'd like it to a
 
 The YapDatabaseRelationshipNode protocol (and YapDatabaseRelationship extension) can greatly simplify this task. When you first create and register the YapDatabaseRelationship extension, it will automatically populate its list of edges by invoking the 'yapDatabaseRelationshipEdges' methods on objects already in the database. That is, it will automatically enumerate your Song objects, and populate its list of edges. So you get this transition "for free". If you were using manual edge management, you'd have to write this populate code yourself.
 
-#### Edge updates
+##### Edge updates
 
 What happens if the user edits the song information, and changes the artist?
 
