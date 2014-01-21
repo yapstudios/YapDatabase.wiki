@@ -445,7 +445,7 @@ Instead you have several other options to get the list of songs for a given albu
                                                    usingBlock:^(YapDatabaseRelationshipEdge *edge, BOOL *stop){
         Song *song = [transaction objectForKey:edge.sourceKey inCollection:edge.sourceCollection];
         [songs addObject:song];
-}];
+    }];
 }];
 ```
 
