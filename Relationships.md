@@ -221,6 +221,13 @@ Thus, given a song identifier, you can easily fetch the associated album & artis
 The YapDatabaseRelationshipNode protocol builds atop this standard pattern. It allows you to keep your data structured in this standard style, and provides a hook for your objects to report back what relationship edges they want. For example, if we were implementing the Song object (from above):
 
 ```objective-c
+@interface Song : NSObject <NSCoding, YapDatabaseRelationshipNode>
+//...
+@property (nonatomic, copy, readwrite) NSString *albumId;
+@property (nonatomic, copy, readwrite) NSString *artistId;
+// ...
+@end
+
 @implementation Player
 
 @synthesize albumId;
