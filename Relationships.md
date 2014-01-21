@@ -371,7 +371,7 @@ See YapDatabaseRelationshipTransaction.h for more enumerate methods. There are a
 <a name="differences_with_core_data"/>
 ## Differences with Core Data
 
-Since many developers are familiar with Core Data, it's instructive to point out some of the differences.
+Since many developers are familiar with Core Data, it's instructive to point out some of the differences. (We will not be describing all the differences between Core Data and YapDatabase. Only those differences that apply to relationships in Core Data versus relationships in YapDatabase.)
 
 In Core Data, you use the model editor to add a relationship to an entity. In doing so you specify what type of entity the relationship points to (it's class). And you are highly encouraged to create an inverse relationship. Which means editing the destination entity to point back to the source entity.
 
