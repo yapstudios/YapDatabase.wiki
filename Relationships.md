@@ -349,6 +349,8 @@ For example, if you wanted to find all phone numbers for a particular contact:
 
 ```objective-c
 // Get the contact, and all phone numbers
+__block Contact *contact = nil;
+NSMutableArray *numbers = [NSMutableArray array];
 [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
     // Fetch the contact
     Contact *contact = [transaction objectForKey:contactId inCollection:@"contacts"];
@@ -358,8 +360,9 @@ For example, if you wanted to find all phone numbers for a particular contact:
                                                      sourceKey:contactId
                                                     collection:@"contacts"
                                                     usingBlock:(YapDatabaseRelationshipEdge *edge, BOOL *stop){
-        [edges addObject:edge];
-    }]
+        PhoneNumber *number = [transaction objectForKey:edge.destinationKey inCollection:edge.destinationCollection];
+        [numbers addObject:number];
+    }];
 }];
 ```
 
