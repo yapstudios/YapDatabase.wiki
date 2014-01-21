@@ -2,6 +2,16 @@ _There's an extension for that._
 
 The YapDatabaseRelationship extension allows you to create a "relationship" between any two objects in the database. If you're familiar with relationships in Core Data, it works very much the same way.
 
+-   [Graph concepts](#graph_concepts)
+  - [Example 1: Parent -> child relationship (one-to-one)](#parent_child_relationship)
+  - [Example 2: Parent -> children relationships (one-to-many)](#parent_children_relationships)
+  - [Example 3: Parent -> child relationship + Notify](#parent_child_relationship_notify)
+  - [Example 4: Reference counting relationship](#reference_counting_relationship)
+- [Edge creation](#edge_creation)
+  - [Manual edge creation](#manual_edge_creation)
+
+
+<a name="graph_concepts"/>
 ## Graph concepts
 
 In common graph parlance, each object is called a node, and the line between the two nodes is called an edge.
@@ -42,7 +52,8 @@ Note that because it is a bitmask, you can combine multiple rules together. But 
 
 Let's look at a few examples:
 
-#### Parent -> child relationship (one-to-one)
+<a name="parent_child_relationship"/>
+#### Example 1: Parent -> child relationship (one-to-one)
 
 In this situation, the "parent" owns the "child", and the child object should be removed from the database if the parent is removed from the database. Usually the child object is a part of the parent, and only makes sense if the parent exists. For example, the parent object is a "Player", and the child object is an "Avatar".
 
@@ -60,7 +71,8 @@ If it is more convenient for you, you could easily create the same edge in rever
 </pre>        
 It does not make any difference which way you do it. Whichever is easiest, or most convenient for you.
 
-#### Parent -> children relationships (one-to-many)
+<a name="parent_children_relationships"/>
+#### Example 2: Parent -> children relationships (one-to-many)
 
 This is really the exact same as the example above. You just create multiple edges. For example, the parent object is a "Contact", and the child objects are "PhoneNumber"s. Because a contact may have multiple phone numbers.
 
@@ -82,7 +94,9 @@ And again, you could alternatively do the inverse:
 (phoneNumber3) ----------> (contact)
                 @"number"[YDB_DeleteSourceIfDestinationDeleted]
 </pre>
-#### Parent -> child relationship + Notify
+
+<a name="parent_child_relationship_notify"/>
+#### Example 3: Parent -> child relationship + Notify
 
 Revisiting the first example (parent -> child relationship), what happens if we delete the "avatar"? We know if we delete the "player", then the "avatar" gets automatically deleted. But what about the reverse? This might be important if there is a person.avatarKey property, and we want to nilify that property if the avatar is deleted.
 <pre>
@@ -93,7 +107,8 @@ This is an example of combining rules to meet your needs. Thus if the avatar is 
 
 The "Notify" section will describe the notify method, how it works, and how to implement it.
 
-#### Reference counting relationship
+<a name="reference_counting_relationship"/>
+#### Example 4: Reference counting relationship
 
 There may be times when you place items in the database which have multiple parents. Here are a few examples:
 
@@ -112,6 +127,7 @@ These situations are easily handled with YapDatabaseRelationship, using a simple
 </pre>
 Now let's say that property1 gets deleted (maybe because it was sold, and thus no longer on the market). The extension will look at the edges in the database, and see if there are any others with the same name and destination node. In this case, it will find the edges from property2 & property3. And so the neighborhoodInfo will remain in the database, and only the first edge is deleted. But when property2 & property3 are eventually deleted (and if no other edges were added with the same name, pointing at the same neighborhoodInfo), then the neighborhoodInfo gets automatically deleted.
 
+<a name="edge_creation"/>
 ## Edge creation
 
 There are two ways in which you create an edge:
@@ -121,6 +137,7 @@ There are two ways in which you create an edge:
 
 Multiple ways exist for convenience. You can use either. In fact, you can use both at the same time. So perhaps it's easier to manually add edgeA, but easier to use the YapDatabaseRelationshipNode protocol for edgeB. No problem.
 
+<a name="manual_edge_creation"/>
 ## Manual edge creation
 
 There are methods to add & remove edges in YapDatabaseRelationshipTransaction:
@@ -172,6 +189,7 @@ For manual edge creation, you generally just add the edge at the same time you a
 }];
 ```
 
+<a name="yapdatabaserelationshipnode_protocol"/>
 ## YapDatabaseRelationshipNode protocol
 
 Many key/value stores don't have any notion of relationships. Everything in the database has an explicit identifier (collection/key tuple), so if you want to specify a relationship between two objects, it's a rather straight-forward exercise to add it to your data model. For example, consider this relationship:
@@ -236,6 +254,7 @@ The YapDatabaseRelationshipNode protocol builds atop this standard pattern. It a
 
 The extension handles invoking the yapDatabaseRelationshipEdges method automatically. That is, it will automatically invoke this method when the object is first inserted into the database, and anytime the object is updated in the database. (That is, if you call 'setObject:forKey:inCollection' or 'replaceObject:forKey:inCollection:'.)
 
+<a name="pros_cons"/>
 ## Pros & Cons
 
 > Two different ways to create an edge? Which do I choose? How do I decide?
@@ -306,6 +325,7 @@ If using the YapDatabaseRelationshipNode protocol, you needn't do much. In fact,
 
 And again, deleting the old edge (song->oldArtist) will automatically run the nodeDeleteRules as if the source was deleted. Meaning it will "do the right thing" and delete the oldArtist if there were no other songs pointing to it.
 
+<a name="querying_for_edges"/>
 ## Querying for edges
 
 You can query the database to find particular edges using any combination of of the following:
@@ -333,6 +353,7 @@ For example, if you wanted to find all phone numbers for a particular contact:
 
 See YapDatabaseRelationshipTransaction.h for more enumerate methods. There are also similar versions of these methods if you just want to grab the edge count.
 
+<a name="differences_with_core_data"/>
 ## Differences with Core Data
 
 Since many developers are familiar with Core Data, it's instructive to point out some of the differences.
@@ -435,6 +456,7 @@ So if you're coming to YapDatabase with a strong background in Core Data, keep i
 
 If the answer is NO (either because they're not needed, or because you already have code to handle it), then an explicit relationship (graph edge) is unnecessary.
 
+<a name="graph_processing"/>
 ## Graph Processing
 
 In order to optimize database access, the YapDatabaseRelationship extension performs its node deletion processing just before the commit. That is, after all the code in your transaction block has finished. For example:
