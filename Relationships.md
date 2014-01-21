@@ -449,7 +449,7 @@ Instead you have several other options to get the list of songs for a given albu
 }];
 ```
 
-This is one option. Probably not even the best one. Most likely you're planing on displaying all the songs in a tableView. Which means that a better solution is to use the YapDatabaseView extension. This could give you a pre-sorted song list for the given album. (And even change notifications so you could animate changes to the list of songs.)
+This is one option. Probably not even the best one. Most likely you're planing on displaying all the songs in a tableView. Which means that a better solution is to use the YapDatabaseView extension. This could give you a pre-sorted song list for the given album. (And even change notifications so you could animate changes to the list of songs.) The point is, you don't have to do things one way. You can decide what works best for you given the requirements of the application.
 
 I used Core Data extensively for many years before I created YapDatabase. One of the things I learned is that relationships in Core Data can create a significant amount of overhead. But it's difficult to do without them because simple "objectForKey" lookups aren't so simple in Core Data. A key/value database changes this dramatically. **One of the key concepts to understand when switching to YapDatabase is that relationships can be implicit or explicit.**
 
