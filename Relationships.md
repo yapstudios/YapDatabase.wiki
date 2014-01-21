@@ -353,7 +353,7 @@ __block Contact *contact = nil;
 NSMutableArray *numbers = [NSMutableArray array];
 [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
     // Fetch the contact
-    Contact *contact = [transaction objectForKey:contactId inCollection:@"contacts"];
+    contact = [transaction objectForKey:contactId inCollection:@"contacts"];
     
     // Fetch all the phone numbers for the contact
     [[transaction ext:@"relationships"] enumerateEdgesWithName:@"number"
