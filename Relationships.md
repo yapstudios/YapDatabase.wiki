@@ -281,9 +281,30 @@ The YapDatabaseRelationshipNode protocol (and YapDatabaseRelationship extension)
 
 What happens if the user edits the song information, and changes the artist?
 
-In terms of the Song object itself, this means that the artistId property changes. 
+If using manual edge management, you will need to remove the old edge (song->oldArtist), and add the new edge (song->newArtist).
 
-...
+> What happens when I manually remove the edge?
+
+Manually removing an edge is treated similarly to the situation in which the source node was deleted. In this case, the nodeDeleteRules will run as if the source node was deleted, and delete the oldArtist if there are no other edges pointing to it.
+
+If using the YapDatabaseRelationshipNode protocol, you needn't do much. In fact, all you need to do is change the song.artistId property. Everything else is handled for you.
+
+```objective-c
+[databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
+
+    Song *song = [transaction objectForKey:songId inCollection:@"songs"];
+    song.artistId = newArtistId;
+
+    [transaction setObject:song forKey:songId inCollection:@"songs"];
+    // At this point, the YapDatabaseRelationship extension will query the song for its edges.
+    // That is, it will invoke the yapDatabaseRelationshipEdges method.
+    // The updated song object will return a different set of edges than it did previously.
+    // The relationship extension will notice this change, delete the old edge,
+    // and add the new one automatically.
+}];
+```
+
+And again, deleting the old edge (song->oldArtist) will automatically run the nodeDeleteRules as if the source was deleted. Meaning it will "do the right thing" and delete the oldArtist if there were no other songs pointing to it.
 
 ## Querying for edges
 
@@ -323,7 +344,7 @@ In order to optimize database access, the YapDatabaseRelationship extension perf
     NSString *avatarId = player.avatarKey;
 
     // (player) ----------> (avatar)
-    //           @"avatar",[YDB_DeleteSourceIfDestinationDeleted]
+    //           @"avatar",[YDB_DeleteDestinationIfSourceDeleted]
     
     [transaction removeObjectForKey:playerId inCollection:@"players"];
 
@@ -331,7 +352,7 @@ In order to optimize database access, the YapDatabaseRelationship extension perf
     // huh == YES !!!
     // Why?
     // Because the YapDatabaseRelationship extension runs the node deletion processing at the very end
-    // of the transaction, after our code has run.
+    // of this transaction, after our code has run.
 }];
 
 [databaseTransaction readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
@@ -377,7 +398,7 @@ One other thing to note about delayed graph processing: It allows to you create 
     // the relationships extension will automatically query the player object for its edges.
     // Now, at this point, it will return an edge that points to the avatar.
     // But we haven't added the avatar to the database yet. Is that OK?
-    // The answer is YES. Because the extension will wait till our transaction completes before
+    // The answer is YES. Because the extension will wait until our transaction completes before
     // requiring the edge node actually exists.
     // So as long as we also add the avatar during this transaction, everything works fine.
     
