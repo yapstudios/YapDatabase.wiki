@@ -93,11 +93,11 @@ So you could create the edges like this:
 And again, you could alternatively do the inverse:
 <pre>
 (phoneNumber1) ----------> (contact)
-                @"number"[YDB_DeleteSourceIfDestinationDeleted]
+                @"contact"[YDB_DeleteSourceIfDestinationDeleted]
 (phoneNumber2) ----------> (contact)
-                @"number"[YDB_DeleteSourceIfDestinationDeleted]
+                @"contact"[YDB_DeleteSourceIfDestinationDeleted]
 (phoneNumber3) ----------> (contact)
-                @"number"[YDB_DeleteSourceIfDestinationDeleted]
+                @"contact"[YDB_DeleteSourceIfDestinationDeleted]
 </pre>
 
 <a name="parent_child_relationship_notify"/>
