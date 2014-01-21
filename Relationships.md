@@ -27,7 +27,7 @@ In common graph parlance, each object is called a node, and the line between the
 </pre>
 YapDatabaseRelationship allows you to specify the edges, along with a rule to specify what should happen if one of the 2 nodes gets deleted from the database.
 
-The edges are directional, however the associated rules are bidirectional. Thus you can create the edge in either direction, and setup the node delete rules to match whatever you need.
+The edges are directional, however the associated delete rules are bidirectional. Thus you can create the edge in either direction, and setup the delete rules to match whatever you need.
 
 In terms of edge direction, the edge starts from the "source" node. (nodeA in the example above)
 And the object at the other end of the edge is called the "destination" node. (nodeB in the example above)
