@@ -333,6 +333,108 @@ For example, if you wanted to find all phone numbers for a particular contact:
 
 See YapDatabaseRelationshipTransaction.h for more enumerate methods. There are also similar versions of these methods if you just want to grab the edge count.
 
+## Differences with Core Data
+
+Since many developers are familiar with Core Data, it's instructive to point out some of the differences.
+
+In Core Data, you use the model editor to add a relationship to an entity. In doing so you specify what type of entity the relationship points to (it's class). And you are highly encouraged to create an inverse relationship. Which means editing the destination entity to point back to the source entity.
+
+Some people mistakenly translate this as two edges. One from the source to the destination. And another from the destination back to the source. This is a mistake.
+
+**With YapDatabaseRelationship there's no need to create inverse edges.**
+
+Yes, the edge is "directional". But that doesn't mean anything. You can "traverse" the edge in either direction. So if you have the destination node, you can get the edge, and find the source node.
+
+Edges are directional so code can better index and optimize things. It makes it easier to run queries when edges are directional, and you can specify either the source or destination. And I think you'll find that directional edges fit nicely into your mental model of the data graph.
+
+> But if I don't specify an inverse edge, then how do I specify the inverse delete rule?
+
+**The nodeDeleteRules of an edge are bi-directional.**
+
+So even though an edge is "directional", you can specify what should happen if:
+  - The source node is deleted
+  - The destination node is deleted
+
+To illustrate this concept, let's revisit some code from an example above. We were creating a database of songs, and we stored both Song objects & Album objects. The song object created an edge to the album object. However, the node delete rules specified the following:
+  - If the song is deleted, then delete the album IF there are no other songs pointing to the album
+  - If the album is deleted, then delete the song(s)
+
+The code looked like this:
+
+```objective-c
+- (NSArray *)yapDatabaseRelationshipEdges
+{
+    YapDatabaseRelationshipEdge *albumEdge = // (artist) --> (album)
+      [YapDatabaseRelationshipEdge edgeWithName:@"album"
+                                 destinationKey:albumId
+                                     collection:@"albums"
+                                nodeDeleteRules:YDB_DeleteDestinationIfAllSourcesDeleted | YDB_DeleteSourceIfDestinationDeleted];
+    
+    // YDB_DeleteDestinationIfAllSourcesDeleted:
+    //   automatically delete the album if all associated songs are deleted
+    // YDB_DeleteSourceIfDestinationDeleted
+    //   automatically delete this song if the album is deleted
+    
+    // ...
+
+    return @[ albumEdge, artistEdge ];
+}
+```
+
+Let's continue with this Song & Album example to illustrate another difference. If we were modeling the Album entity in Core Data, we would specify a one-to-many relationship. Thus we might end up with something like this:
+
+```objective-c
+@interface Album : NSManagedObject
+@property (nonatomic, strong, readwrite) NSSet *songs;
+// ...
+```
+
+**In YapDatabaseRelationship, when modeling a to-many relationship, you don't have to store the set of identifiers (if you don't want to).**
+
+For example, if you were modeling the Album object for YapDatabase, you could choose not to store the list of songs. In fact, doing so is likely just useless overhead (both in terms of storage space, and additional work required on your part to always keep both the Song & Album objects in-sync).
+
+Instead you have several other options to get the list of songs for a given album. One option is simply to query the relationship extension, and ask it to enumerate all the edges that are pointing to the Album:
+
+```objective-c
+[databaseTransaction readWithBlock:^(YapDatabaseReadTransaction *transaction){
+    
+    // Get the album
+    Album *album = [transaction objectForKey:albumId inCollection:@"albums"];
+    
+    // Get all the songs
+    NSMutableArray *songs = [NSMutableArray array];
+    [[transaction ext:@"relationship"] enumerateEdgesWithName:@"album"
+                                               destinationKey:albumId
+                                                   collection:@"albums"
+                                                   usingBlock:^(YapDatabaseRelationshipEdge *edge, BOOL *stop){
+        Song *song = [transaction objectForKey:edge.sourceKey inCollection:edge.sourceCollection];
+        [songs addObject:song];
+}];
+}];
+```
+
+This is one option. Probably not even the best one. Most likely you're planing on displaying all the songs in a tableView. Which means the a better solution is to use the YapDatabaseView extension. This could give you a pre-sorted song list for the given album. (And even change notifications so you could animate changes to the list of songs.)
+
+I used Core Data extensively for many years before I created YapDatabase. One of the things I learned is that relationships in Core Data can create a significant amount of overhead. But it's difficult to do without them because simple "objectForKey" lookups aren't so simple in Core Data. A key/value database changes this dramatically. **One of the key concepts to understand when switching to YapDatabase is that relationships can be implicit or explicit.**
+
+By "implicit relationship" I mean that you don't create an edge (with the relationships extension) between two objects. You just have properties that point to each other. Like this:
+
+```objective-c
+@interface Car : NSObject <NSCoding>
+@property (nonatomic, strong, readwrite) NSString *makeId; // E.g. points to Ford
+@end
+```
+
+So a Car object might have an "implicit relationship" to the Ford object. But there may be no reason to create an explicit graph edge from the Car object to the Ford object. An "explicit relationship" would have a corresponding graph edge.
+
+**With YapDatabase, explicit relationships are often unneeded.** Implicit relationships handle the majority of use cases (and without any additional overhead). **The primary reason to create explicit relationships is to make use of the nodeDeleteRules.** If you don't need the nodeDeleteRules, there's usually little reason to create a graph edge. (The query capabilities can usually be handled better by a view or secondary indexing.)
+
+So if you're coming to YapDatabase with a strong background in Core Data, keep in mind that YapDatabase has both implicit and explicit relationships. So for every relationship in your data model, just ask yourself the following question:
+
+**Does this relationship require nodeDeleteRules?**
+
+If the answer is NO (either because they're not needed, or because you already have code to handle it), then an explicit relationship (graph edge) is unnecessary.
+
 ## Graph Processing
 
 In order to optimize database access, the YapDatabaseRelationship extension performs its node deletion processing just before the commit. That is, after all the code in your transaction block has finished. For example:
