@@ -32,7 +32,7 @@ The edges are directional, however the associated delete rules are bidirectional
 In terms of edge direction, the edge starts from the "source" node. (nodeA in the example above)
 And the object at the other end of the edge is called the "destination" node. (nodeB in the example above)
 
-Every edge has a name. Which is simply a string that you define, which can be anything you want (except nil). The name is useful when searching the graph for particular edges. And it also comes into play when you create one-to-many, or many-to-many relationships.
+Every edge has a name. This is simply a string that you define, which can be anything you want (except nil). The name is useful when searching the graph for particular edges. And it also comes into play when you create one-to-many, or many-to-many relationships.
 
 Every edge also has a property called the 'nodeDeleteRules'. This is a bitmask, which you can specify using the following constants:
 
