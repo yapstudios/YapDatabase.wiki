@@ -264,7 +264,7 @@ The YapDatabaseRelationshipNode protocol builds atop this standard pattern. It a
 @end
 ```
 
-The extension handles invoking the yapDatabaseRelationshipEdges method automatically. That is, it will automatically invoke this method when the object is first inserted into the database, and anytime the object is updated in the database. (That is, if you call 'setObject:forKey:inCollection' or 'replaceObject:forKey:inCollection:'.)
+The extension handles invoking the 'yapDatabaseRelationshipEdges' method automatically. That is, if the object conforms to the YapDatabaseRelationshipNode protocol, then the extension will automatically invoke the 'yapDatabaseRelationshipEdges' method when the object is first inserted into the database, and anytime the object is updated in the database. (When you invoke 'setObject:forKey:inCollection' or 'replaceObject:forKey:inCollection:'.)
 
 <a name="pros_cons"/>
 ### Pros & Cons
