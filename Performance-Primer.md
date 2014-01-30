@@ -130,7 +130,7 @@ OK, truth be told they're not really that heavy weight. I'm just trying to scare
 
 Many of the performance optimizations within the YapDatabase architecture are within connections. But you only get these optimizations if your connection sticks around for awhile.
 
-One example of this is the [[cache]]. Each YapDatabaseConnection maintains its own cache. So if you have a connection that sticks around for awhile, it will automatically start populating its cache with the objects you're accessing. This is particularly beneficial for situations like fetching objects for a UITableView. Because it means that scrolling around in a UITableView is going to be hitting the cache almost the entire time. And hitting the cache is fast. Really really fast.
+One example of this is the [cache](https://github.com/yaptv/YapDatabase/wiki/Cache). Each YapDatabaseConnection maintains its own cache. So if you have a connection that sticks around for awhile, it will automatically start populating its cache with the objects you're accessing. This is particularly beneficial for situations like fetching objects for a UITableView. Because it means that scrolling around in a UITableView is going to be hitting the cache almost the entire time. And hitting the cache is fast. Really really fast.
 
 Another example is pre-compiled sqlite statements. In order to execute a statement in SQL, the sqlite engine has to parse the SQL text statement into a byte-code program. This is called compiling the SQL statement. And the resulting "compiled statement" is explicitly tied to a single sqlite connection. So the very first time you call ```setObject:forKey:``` the YapDatabaseConnection has to ask sqlite to compile the routine. The second time you call ```setObject:forKey:``` the connection can recycle the pre-compiled statement. Thus subsequent transactions on the same connection skip this overhead and inherit a little performance boost.
 
@@ -292,5 +292,5 @@ Armed with these concepts you can easily achieve concurrency and performance. An
 
 Once you have these concepts down cold, you'll be ready to move onto the next optimizations:
 
-- Configuring your dedicated main-thread connection to use [[LongLivedReadTransactions]].
-- And reducing UI updates by using [[YapDatabaseModifiedNotification]].
+- Configuring your dedicated main-thread connection to use [LongLivedReadTransactions](https://github.com/yaptv/YapDatabase/wiki/LongLivedReadTransactions).
+- And reducing UI updates by using [YapDatabaseModifiedNotification](https://github.com/yaptv/YapDatabase/wiki/YapDatabaseModifiedNotification).
