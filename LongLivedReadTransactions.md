@@ -120,7 +120,7 @@ In order to execute a read-write transaction, the database connection is forced 
 
 This is almost always a mistake. And one that's pretty easy to make. I speak from experience. But don't worry, we've got you covered...
 
-By default, when compiling in DEBUG mode (#if DEBUG), you'll get an exception.
+By default, when compiling in DEBUG mode ```(#if DEBUG)```, you'll get an exception.
 
 If you implicitly execute a readWrite transaction on a connection that is in a longLivedReadTransaction, then YapDatabase will throw an exception:
 
@@ -215,4 +215,4 @@ The solution is quite simple. Just listen for the proper notification and move y
 
 ***
 
-To learn more about this topic, see the [[YapDatabaseModifiedNotification]] article.
+To learn more about this topic, see the [YapDatabaseModifiedNotification](https://github.com/yaptv/YapDatabase/wiki/YapDatabaseModifiedNotification) article.
