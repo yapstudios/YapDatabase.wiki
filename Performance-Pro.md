@@ -102,7 +102,7 @@ database.defaultMetadataPolicy = YapDatabasePolicyCopy;
 ***
 ### Sharing objects between connections
 
-You may have noticed in the example above that the code is copying objects before modifying them. This is the **recommended practice** from the [[Performance Primer]] article.
+You may have noticed in the example above that the code is copying objects before modifying them. This is the **recommended practice** from the [Performance Primer](https://github.com/yaptv/YapDatabase/wiki/Performance-Primer) article.
 
 That is, other threads/connections have promised to never directly modify an object received from the database. Instead they promise to first make copies, and then modify the copy before writing it back to the database. Thus the updated object, once saved to the database, is thread-safe. 
 
