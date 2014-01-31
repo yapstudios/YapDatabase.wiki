@@ -7,7 +7,8 @@ From an abstract perspective, it's easy to think in terms of transactions. We ex
 {
     __block id onSaleItem = nil;
     [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
-        onSaleItem = [[transaction ext:@"view"] objectAtIndex:indexPath.row inGroup:@"sales"];
+        id viewExtension = [transaction ext:@"view"];
+        onSaleItem = [viewExtension objectAtIndex:indexPath.row inGroup:@"sales"];
     }];
     
     // configure and return cell...
