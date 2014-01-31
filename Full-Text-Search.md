@@ -26,7 +26,7 @@ The first step is deciding what you want to search. That is, deciding what you w
 
 So you can index multiple properties if you want. Or just one. Whatever you require.
 
-```objective-c
+```objc
 // Maybe this...
 NSString *propertiesToIndexForMySearch = @[ @"author", @"tweet" ];
 
@@ -36,9 +36,9 @@ NSString *propertiesToIndexForMySearch = @[ @"author", @"subject", @"content" ];
 
 The next step is to create a block which will extract the properties you want to index from an object in the database. It will look something like this:
 
-```objective-c
+```objc
 YapDatabaseFullTextSearchBlockType blockType = YapDatabaseFullTextSearchBlockTypeWithObject;
-YapDatabaseFullTextSearchWithObjectBlock block = ^(NSMutableDictionary *dict, NSString *collection, NSString *key, id object){
+YapDatabaseFullTextSearchWithObjectBlock block = ^(NSMutableDictionary *dict, NSString *collection, NSString *key, id object) {
 
     if ([object isKindOfClass:[Tweet class]])
     {
@@ -57,18 +57,18 @@ YapDatabaseFullTextSearchWithObjectBlock block = ^(NSMutableDictionary *dict, NS
 
 The first parameter to the block is a mutable dictionary. This is where you'll add the proper fields you want to index. The other parameters correspond to a row in the database. So all you have to do is inspect the row, decide if you want to index anything, and if so then extract the proper information and add it to the dictionary.
 
-Next we create the extension by feeding it all the configuration from above.
+Next we create the extension by feeding it all the configuration from above:
 
-```objective-c
+```objc
 YapDatabaseFullTextSearch *fts =
     [[YapDatabaseFullTextSearch alloc] initWithColumnNames:propertiesToIndexForMySearch
                                                      block:block
-                                                 blockType:blockType];
+                                                 blockType:blockType]
 ```
 
 And lastly we need to plug the extension into the database system.
 
-```objective-c
+```objc
 [database registerExtension:fts withName:@"fts"];
 ```
 
@@ -86,7 +86,7 @@ So basically a few lines of code is all you need to create the indexes for your 
 
 Once you've created your extension, and registered it, you're ready to start searching. Here's the basics:
 
-```objective-c
+```objc
 [connection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
 
     // Find matches for: board meeting
@@ -106,7 +106,7 @@ Rather than try to document all the possibilities here, I'll point you to the ex
 
 Here's a few really simple examples:
 
-```objective-c
+```objc
 [connection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
 
     // tweet.author matches: john
@@ -138,7 +138,7 @@ When searching, you can choose to enumerate matches however you want. You can en
 
 From the [YapDatabaseFullTextSearchTransaction.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/FullTextSearch/Key-Value/YapDatabaseFullTextSearchTransaction.h):
 
-```objective-c
+```objc
 // Regular query matching
 
 - (void)enumerateKeysMatching:(NSString *)query
@@ -156,7 +156,7 @@ From the [YapDatabaseFullTextSearchTransaction.h](https://github.com/yaptv/YapDa
 
 Also, **snippets are supported**! So if you're searching large documents, you can use the snippets feature to get fragments of surrounding text that match the search query. Very helpful to display to the user so they can easily identify the context of each search result, and quickly find exactly what they're looking for.
 
-```objective-c
+```objc
 // Query matching + Snippets
 
 - (void)enumerateKeysMatching:(NSString *)query
