@@ -107,7 +107,9 @@ If you're familiar with SQL, you'll notice that the query looks like a subset of
 
 Here's how it works. The query you supply will be automatically prepended with the proper SELECT clause that matches the enumerate method you call. In the example above we used ```enumerateKeysMatchingQuery:```, so the full query looks something akin to this:
 
-> SELECT key FROM database WHERE salary >= 100000
+```
+SELECT key FROM database WHERE salary >= 100000
+```
 
 And then the enumerate method handles stepping over the results and invoking the given block.
 
