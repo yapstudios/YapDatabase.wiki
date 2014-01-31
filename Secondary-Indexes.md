@@ -6,8 +6,8 @@ A key/value database, in and off itself, is not all that flexible. There are tim
 
 There are multiple extensions that come with YapDatabase. It's important to understand what's available so that you can pick the best extension for the job.
 
-- [[Views]]
-- [[Full Text Search]]
+- [Views](https://github.com/yaptv/YapDatabase/wiki/Views)
+- [Full Text Search](https://github.com/yaptv/YapDatabase/wiki/Full-Text-Search)
 - Secondary Indexes
 
 There is some overlap in functionality between each of these extensions. For example, you could use a secondary index to index strings, and then perform searches on them. This is fine and well if you're searching for exact matches. But if you're doing google style searching for terms and such, then the full text search extension is better suited to your needs.
@@ -26,7 +26,7 @@ Extensions work seamlessly behind the scenes. You don't have to change the way y
 
 The end result is that your extensions can come and go with ease. You can change your extensions around every build-and-go as you're developing. But the objects in your database stay the same. And, just as important, the code you have that inserts, deletes & updates objects in the database can stay the same.
 
-For a deeper understanding of the extensions architecture, see the [[Extensions]] article.
+For a deeper understanding of the extensions architecture, see the [Extensions](https://github.com/yaptv/YapDatabase/wiki/Extensions) article.
 
 ## Creating secondary indexes
 
@@ -82,7 +82,7 @@ And lastly we need to plug the extension into the database system.
 
 Once plugged in, the extension will be available to use, and will automatically update itself. Remember that you can can register extensions, and unregister extensions at any time. So extensions that you use on a regular basis should be registered on every app launch, as part of the database setup code. Otherwise you can bring up extensions on-the-fly as you're running the app.
 
-For more information about registering & unregistering extensions, see the [[Extensions]] article.
+For more information about registering & unregistering extensions, see the [Extensions](https://github.com/yaptv/YapDatabase/wiki/Extensions) article.
 
 ## Using secondary indexes
 
