@@ -20,6 +20,7 @@ NSCoding is an Apple protocol used to serialize/deserialize an object, and its a
 - NSSet
 - NSData
 - UIColor
+- UIImage
 - etc...
 
 So if you want to store objects in the database that already support NSCoding (such as strings, numbers, etc), then you don't have to do a thing. You're good to go.
