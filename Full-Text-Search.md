@@ -98,7 +98,7 @@ Once you've created your extension, and registered it, you're ready to start sea
 }];
 ```
 
-You'll notice you access the extension within a transaction. This is in keeping with the rest of the database architecture. Which also means you get "atomic searches", and other benefits of transactions such as [[LongLivedReadTransactions]] (to simplify database access on the main thread).
+You'll notice you access the extension within a transaction. This is in keeping with the rest of the database architecture. Which also means you get "atomic searches", and other benefits of transactions such as [LongLivedReadTransactions](https://github.com/yaptv/YapDatabase/wiki/LongLivedReadTransactions) (to simplify database access on the main thread).
 
 In terms of search options, the extension supports everything that the SQLite FTS extension supports. Which is a LOT... token queries, token prefixes, phrases, NEAR, AND, OR, NOT ...
 
