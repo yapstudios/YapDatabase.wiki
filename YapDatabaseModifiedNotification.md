@@ -98,7 +98,7 @@ The processing code is the same. Internally it doesn't matter if you pass it an 
 
 ### Extensions Too
 
-YapDatabase comes with several cool extensions. One such extension is [[Views]], which allows you to do some pretty cool stuff. Views are particularly helpful when sorting your data for display in a tableView or collectionView.
+YapDatabase comes with several cool extensions. One such extension is [Views](https://github.com/yaptv/YapDatabase/wiki/Views), which allows you to do some pretty cool stuff. Views are particularly helpful when sorting your data for display in a tableView or collectionView.
 
 And extensions are also integrated into the YapDatabaseModifiedNotification architecture.
 
