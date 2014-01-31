@@ -266,7 +266,7 @@ For example, you might use one view to order books based on a standard sorting s
 
 The next step after creating an instance of a view (as we did above), is to "register" it with the database. Once registered, the extension becomes a part of the database, and it can automatically update itself. Plus we can query it to get information.
 
-There is a full wiki article that discusses [[Extensions]] if you want more information. In this article, we're just going to briefly review the registration process in order to continue our discussion on views.
+There is a full wiki article that discusses [Extensions](https://github.com/yaptv/YapDatabase/wiki/Extensions) if you want more information. In this article, we're just going to briefly review the registration process in order to continue our discussion on views.
 
 The registration process is fairly simple. It uses a simple naming convention:
 
@@ -376,7 +376,7 @@ Here's an overview:
 There are 2 features of YapDatabase that make all this possible (and make it dead simple to keep the user interface in-sync with the data layer).
 
 1. [Long-Lived Read Transactions](LongLivedReadTransactions)
-1. [[YapDatabaseModifiedNotification]]
+1. [YapDatabaseModifiedNotification](YapDatabaseModifiedNotification)
 
 Each of these technologies has its own wiki article. For more information, you are encouraged to read the corresponding articles, linked above. For this article, we're just going to give an overview of the technologies as they apply to views.
 
@@ -582,7 +582,7 @@ Yup, it sure is.
 
 Each time your app launches, it registers the extensions it needs. So if you're using views, then upon each app launch, you're initializing your view instance, and registering it with the database system.
 
-This is explained in much more detail in the [[Extensions]] article. But we'll review it briefly here.
+This is explained in much more detail in the [Extensions](https://github.com/yaptv/YapDatabase/wiki/Extensions) article. But we'll review it briefly here.
 
 The database persists various metadata about the extensions that you register. So the very first time you register a view, the database system knows its a "virgin" view, and the view automatically populates itself. That is, if you already have a database with a bunch of key/values, and you add a new view, then the view will automatically enumerate over the pre-existing rows in the database and populate itself.
 
@@ -609,7 +609,7 @@ The view persists the version number in the database. So if you change it, then 
 <a name="on_the_fly_views"/>
 ## On-the-fly views
 
-This is explained in much more detail in the [[Extensions]] article. But it's worth briefly mentioning here:
+This is explained in much more detail in the [Extensions](https://github.com/yaptv/YapDatabase/wiki/Extensions) article. But it's worth briefly mentioning here:
 
 **You can register & unregister extensions at any time, even while you're actively using the database.**
 
@@ -709,7 +709,7 @@ It's not exactly rocket science. But it gets annoying when you have to copy-and-
 }
 ```
 
-There are a variety of other methods in YapDatabaseViewMappings that can assist you when using dynamic sections. See file[YapDatabaseViewMappings.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Utilities/YapDatabaseViewMappings.h) for more information.
+There are a variety of other methods in YapDatabaseViewMappings that can assist you when using dynamic sections. See file [YapDatabaseViewMappings.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Utilities/YapDatabaseViewMappings.h) for more information.
 
 <a name="fixed_ranges"/>
 #### Fixed Ranges
