@@ -117,7 +117,7 @@ Registering your extension(s) is something you do everytime you initialize the d
 
 If you have made changes to the configuration of the extension, then it may need to update itself. For example, say you have a view, and you've decided to change the sorting criteria. So you make the appropriate changes to the view's sortingBlock, increment the view's version number (to signal a configuration change), and relaunch the app.
 
-(More details on configuring and updating views are available on the [[Views]] page.)
+(More details on configuring and updating views are available on the [Views](https://github.com/yaptv/YapDatabase/wiki/Views) page.)
 
 The view will see that its configuration has been changed, and it will go about updating itself. That is, it will dump its internal tables, and repopulate itself. As such, you may want to use an async registration so the disk IO doesn't slow down your app launch:
 
