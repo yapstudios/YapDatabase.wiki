@@ -98,7 +98,7 @@ YapDatabaseModifiedNotification has all the juicy details on what changed. And t
 {
     // End & Re-Begin the long-lived transaction atomically.
     // Also grab all the notifications for all the commits that I jump.
-    NSArray *notifications = [database beginLongLivedReadTransaction];
+    NSArray *notifications = [databaseConnection beginLongLivedReadTransaction];
 
     // Update views if needed
     if ([databaseConnection hasChangeForKey:productId inCollection:@"products" inNotifications:notifications]) {
