@@ -228,7 +228,7 @@ The YapDatabaseRelationshipNode protocol builds atop this standard pattern. It a
 // ...
 @end
 
-@implementation Player
+@implementation Song
 
 @synthesize albumId;
 @synthesize artistId;
