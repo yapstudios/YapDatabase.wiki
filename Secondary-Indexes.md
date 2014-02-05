@@ -35,7 +35,7 @@ The secondary index extension works by creating one or more indexes within SQLit
 The first step in creating a secondary index is to identify the properties you'd like to index. These translate into column names and column types.
 
 ```objective-c
-YapDatabaseSecondaryIndexSetup *setup = [[YapDatabaseSecondaryIndexSetup alloc] init];
+YapDatabaseSecondaryIndexSetup *setup = [ [YapDatabaseSecondaryIndexSetup alloc] init];
 [setup addColumn:@"department" withType:YapDatabaseSecondaryIndexTypeText];
 [setup addColumn:@"salary" withType:YapDatabaseSecondaryIndexTypeReal];
 ```
