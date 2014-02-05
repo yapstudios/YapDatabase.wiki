@@ -80,7 +80,7 @@ And lastly we need to plug the extension into the database system.
 [database registerExtension:secondaryIndex withName:@"idx"];
 ```
 
-Once plugged in, the extension will be available to use, and will automatically update itself. Remember that you can can register extensions, and unregister extensions at any time. So extensions that you use on a regular basis should be registered on every app launch, as part of the database setup code. Otherwise you can bring up extensions on-the-fly as you're running the app.
+Once plugged in, the extension will be available to use, and will automatically update itself. Remember that you can register extensions, and unregister extensions at any time. So extensions that you use on a regular basis should be registered on every app launch, as part of the database setup code. Otherwise you can bring up extensions on-the-fly as you're running the app.
 
 For more information about registering & unregistering extensions, see the [Extensions](https://github.com/yaptv/YapDatabase/wiki/Extensions) article.
 
