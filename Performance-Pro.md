@@ -14,7 +14,7 @@ Consider the following common scenario:
     
     // Access IMMessage on main thread (via uiConnection)
     [uiConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
-        message = [[transaction ext:@"view"] objectAtIndex:indexPath.row inGroup:conversationId];
+        message = [ [transaction ext:@"view"] objectAtIndex:indexPath.row inGroup:conversationId];
     }];
     
     // configure and return cell...
@@ -92,7 +92,7 @@ The policy settings can be configured for objects and metadata separately. And t
 The easiest way to configure your policy is to set it as the default policy when initializing your database. That way all connections inherit the correct policy automatically when they're created:
 
 ```objective-c
-YapDatabase *database = [[YapDatabase alloc] initWithPath:databasePath];
+YapDatabase *database = [ [YapDatabase alloc] initWithPath:databasePath];
 database.defaultObjectPolicy = YapDatabasePolicyCopy;
 database.defaultMetadataPolicy = YapDatabasePolicyCopy;
 
