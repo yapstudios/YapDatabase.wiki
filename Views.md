@@ -21,6 +21,7 @@ Relax. YapDatabase has you covered.
 -   [Re-Configuring a view](#re_configuring_a_view)
 -   [On-the-fly views](#on_the_fly_views)
 -   [Mappings](#mappings)
+  -   [Understanding Mappings](#understanding_mappings)
   -   [Dynamic Sections](#dynamic_sections)
   -   [Fixed Ranges](#fixed_ranges)
   -   [Flexible Ranges](#flexible_ranges)
@@ -613,18 +614,99 @@ This is explained in much more detail in the [Extensions](https://github.com/yap
 
 **You can register & unregister extensions at any time, even while you're actively using the database.**
 
-This applies to views as well. So perhaps you have a dedicated view that's only accessed by a rarely used viewController... You might consider bringing the view up on-the-fly. And then dropping it when the viewController gets deallocated. Not a problem at all.
+This applies to views as well. (Since a view is an extension.) So perhaps you have rarely used viewController. And this RarelyUsedViewController depends on a specific YapDatabaseView instance. But RarelyUsedViewController is the only thing in your app that uses the specific YapDatabaseView... You might consider bringing the YapDatabaseView up on-the-fly. And then dropping it when the RarelyUsedViewController gets deallocated. Not a problem at all.
 
 <a name="mappings"/>
 ## Mappings
 
-The YapDatabaseViewMappings class assists in "mapping" from a 'group-in-a-view' to 'section-in-a-table'. It provides a bunch of useful features including:
+The YapDatabaseViewMappings class assists in "mapping" from a 'group-in-a-view' to 'section-in-a-table'. You might think of it as the glue between your tableView/collectionView and the YapDatabaseView instance. In truth its a lot more powerful than glue, and provides a bunch of useful features including:
 
 * Dynamic vs Static sections
 * Range Options
 * Cell-Drawing-Dependency support
 * Reversing
 * Mapping & Caching
+
+But we'll get to that in a moment. First let's go over what mappings are, and why they exist.
+
+<a name="understanding_mappings"/>
+#### Understanding Mappings
+
+The collection/key/value component of the database is unordered. You can think of it as similar to an **NSDictionary of NSDictionaries**:
+
+```objective-c
+// If you imagine the database like this NSDictionary of NSDictionaries:
+@{
+    @"movies": @{ @"abc123": <NFMovie:Goldfinger>,
+                  @"def456": <NFMovie:Pretty In Pink>,
+                  @"xyz123": <NFMovie:GoldenEye>, ...
+                },
+    @"actors": @{ @"abc123": <NFActor:Pierce Brosnan>,
+                  @"xyz789": <NFActor:Daniel Craig>,
+                  @"klm456": <NFActor:Sean Connery>, ...
+                },
+}
+
+// Then it matches your mental model of how lookups essentially work:
+NFMovie *goldfinger = [transaction objectForKey:@"abc123" inCollection:@"movies"];
+```
+
+A YapDatabaseView allows you to sort the database (or a subset of it), however you want. You can think of it as similar to an **NSDictionary of Arrays**:
+
+```objective-c
+// If you imagine the view like this NSDictionary of NSArrays:
+@{
+    @"bond movies": @[ @"abc123",    // <NFMovie:Goldfinger> (sorting chronologically)
+                       @"xyz123" ],  // <NFMovie:GoldenEye>
+
+    @"80s movies" : @[ @"def456" ],  // <NFMovie:Pretty In Pink>
+    
+    @"bond actors": @[ @"xyz789",    // <NFActor:Daniel Craig> (sorting alphabetically)
+                       @"abc123",    // <NFActor:Pierce Brosnan>
+                       @"klm456" ]   // <NFActor:Sean Connery>, ...
+}
+
+// This should match your mental model of how lookups in a view work:
+NFMovie *goldfinger = [[transaction ext:@"myView"] objectAtIndex:0 inGroup:@"bond movies"];
+```
+
+There is one very important thing to notice here. A view is similar to a "dictionary of arrays" and NOT an "array of arrays".
+
+_Hey! I need an "array of arrays" for my tableView/collectionView! What's going on?_
+
+This is where mappings come in. They actually make views even more flexible. Let's look at an example:
+
+Say we want to display a tableView in our new JamesBondViewController. Section 0 of our tableView is to be the list of all Bond movies, sorted [chronologically](http://en.wikipedia.org/wiki/List_of_James_Bond_films). And section 1 is to be the list of Bond actors, sorted alphabetically.
+
+You'll notice this doesn't quite match what we have in our existing view. There's also the "80s movies" category that we don't care about in this particular viewController. No problem. Here's how we solve it, using the existing view:
+
+```objective-c
+YapDatabaseViewMappings *mappings =
+  [YapDatabaseViewMappings mappingsWithGroups:@[ @"bond movies", @"bond actors" ]
+                                         view:@"myView"];
+```
+
+Here we've specified that we're only interested in 2 groups. And we've specified the order that we want them in. So "bond movies" comes before "bond actors". (And if the boss decides to reverse this later, then it's a one-line change.)
+
+And thus mappings gives us an explicit "mapping" from unordered groups in a view, to a specific order of sections in our tableView.
+
+For many cases, this basic mapping functionality is all you'll need. But mappings are secretly powerful. For example, a single line of code could allow you to toggle between chronological order (oldest to newest), and reverse chronological order (newest to oldest):
+
+```objective-c
+[mappings setIsReversed:YES forGroup:@"bond movies"]; // Boom
+```
+
+_Wait, wait... What? How the heck does that work?_
+
+The view itself doesn't change at all. (Which means no disk IO.) Only the mappings change. It works seamlessly for you because the mappings layer can sit between your code and the actual view instance. Like so:
+
+```objective-c
+// Our mappings is configured to reverse this section.
+// So we're going to get goldeneye (not goldfinger)
+NFMovie *goldeneye = [[transaction ext:@"myView"] objectAtRow:0 inSection:0 withMappings:mappings];
+```
+
+And the mappings layer can perform a bunch of other tricks. Which are described below.
 
 <a name="dynamic_sections"/>
 #### Dynamic Sections
