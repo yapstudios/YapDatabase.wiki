@@ -709,8 +709,6 @@ NFMovie *goldeneye = [[transaction ext:@"myView"] objectAtRow:0 inSection:0 with
 // [[transaction ext:@"myView"] objectAtIndex:1 inGroup:@"bond movies"];
 ```
 
-The mappings layer automatically transformed your method call (behind the scenes), to 
-
 And the mappings layer can perform a bunch of other tricks. Which are described below.
 
 <a name="dynamic_sections"/>
