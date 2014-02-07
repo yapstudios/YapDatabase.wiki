@@ -704,7 +704,12 @@ The view itself doesn't change at all. (Which means no disk IO.) Only the mappin
 // Our mappings is configured to reverse this section.
 // So we're going to get goldeneye (not goldfinger)
 NFMovie *goldeneye = [[transaction ext:@"myView"] objectAtRow:0 inSection:0 withMappings:mappings];
+
+// Basically, the mappings layer automatically transformed the above method call into:
+// [[transaction ext:@"myView"] objectAtIndex:1 inGroup:@"bond movies"];
 ```
+
+The mappings layer automatically transformed your method call (behind the scenes), to 
 
 And the mappings layer can perform a bunch of other tricks. Which are described below.
 
