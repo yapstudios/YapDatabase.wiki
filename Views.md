@@ -54,7 +54,7 @@ Yup. For example, the sorting block is kinda like writing a compare method. It's
 
 You set it up once and you're done. **Any modifications to the database are automatically handled by the view.** That is, you can modify the database just as you always have, and the view will automatically update itself according to the changes you make (insertions, deletions, updates, etc).
 
-If you're familiar with Core Data, then you can also think of a view like a NSFetchedResultsController. And in fact a view also has a notification mechanism that tells you when something changed, and exactly what indexes were added, deleted, moved, etc. Which makes it a breeze to animate changes to your tableView/collectionView.
+If you're familiar with Core Data, then you can also think of a view like a NSFetchedResultsController. And in fact a view also has a notification mechanism that tells you when something changed, and exactly what indexes were added, deleted, moved, etc. Which makes it a breeze to animate changes to your tableView / collectionView.
 
 <a name="initializing_a_view"/>
 ## Initializing a view
