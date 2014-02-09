@@ -681,7 +681,7 @@ YapDatabaseViewMappings *mappings =
                                          view:@"myView"];
 ```
 
-Here we've specified that we're only interested in 2 groups. And we've specified the order that we want them in. So "bond movies" comes before "bond actors". (And if the boss decides to reverse this later, then it's a one-line change.)
+Here we've specified that we're only interested in 2 groups. And we've specified the order that we want them in. So "bond movies" comes before "bond actors".
 
 And thus mappings gives us an explicit "mapping" from unordered groups in a view, to a specific order of sections in our tableView.
 
