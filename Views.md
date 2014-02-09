@@ -332,7 +332,7 @@ Once registered, **a view can be accessed from within any transaction by simply 
 
 Recall (from the [registering a view](#registering_a_view) section) that when we registered the view, we gave it the name @"order". And thus that is the name we used to access it above.
 
-As you may imagine, there's a large API for working with views. Here's a small sample from [YapDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Key-Value/YapDatabaseViewTransaction.h) :
+As you may imagine, there's a large API for working with views. Here's a small sample from [YapDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Views/YapDatabaseViewTransaction.h) :
 
 ```objective-c
 - (NSUInteger)numberOfGroups;
@@ -357,7 +357,7 @@ As you may imagine, there's a large API for working with views. Here's a small s
 - (id)objectAtIndex:(NSUInteger)index inGroup:(NSString *)group;
 ```
 
-For the full API, please see [YapDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Key-Value/YapDatabaseViewTransaction.h)
+For the full API, please see [YapDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Views/YapDatabaseViewTransaction.h)
 
 <a name="animating_updates_in_tableviews_collectionviews"/>
 ## Animating updates in TableViews & CollectionViews
