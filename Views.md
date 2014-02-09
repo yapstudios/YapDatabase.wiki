@@ -651,14 +651,14 @@ A YapDatabaseView allows you to sort the database (or a subset of it), however y
 ```objective-c
 // If you imagine the view like this NSDictionary of NSArrays:
 @{
-    @"bond movies": @[ @"abc123",    // <NFMovie:Goldfinger> (sorting chronologically)
-                       @"xyz123" ],  // <NFMovie:GoldenEye>
+    @"bond movies": @[ <@"movies", @"abc123">,    // <NFMovie:Goldfinger> (sorting chronologically)
+                       <@"movies", @"xyz123"> ],  // <NFMovie:GoldenEye>
 
-    @"80s movies" : @[ @"def456" ],  // <NFMovie:Pretty In Pink>
+    @"80s movies" : @[ <@"movies", @"def456"> ],  // <NFMovie:Pretty In Pink>
     
-    @"bond actors": @[ @"xyz789",    // <NFActor:Daniel Craig> (sorting alphabetically)
-                       @"abc123",    // <NFActor:Pierce Brosnan>
-                       @"klm456" ]   // <NFActor:Sean Connery>, ...
+    @"bond actors": @[ <@"actors", @"xyz789">,    // <NFActor:Daniel Craig> (sorting alphabetically)
+                       <@"actors", @"abc123">,    // <NFActor:Pierce Brosnan>
+                       <@"actors", @"klm456"> ]   // <NFActor:Sean Connery>, ...
 }
 
 // This should match your mental model of how lookups in a view work:
@@ -667,7 +667,7 @@ NFMovie *goldfinger = [[transaction ext:@"myView"] objectAtIndex:0 inGroup:@"bon
 
 There is one very important thing to notice here. A view is similar to a "dictionary of arrays" and NOT an "array of arrays".
 
-_Hey! I need an "array of arrays" for my tableView/collectionView! What's going on?_
+_But I need an "array of arrays" for my tableView/collectionView! What's going on?_
 
 This is where mappings come in. They actually make views even more flexible. Let's look at an example:
 
