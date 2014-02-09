@@ -460,25 +460,20 @@ If you're familiar with Core Data and NSFetchedResultsController, this is very s
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)sender
 {
-    // We can use the cached information in the mappings object.
     return [mappings numberOfSections];
 }
 
 - (NSInteger)tableView:(UITableView *)sender numberOfRowsInSection:(NSInteger)section
 {
-    // We can use the cached information in the mappings object.
     return [mappings numberOfItemsInSection:section];
 }
 
 - (UITableViewCell *)tableView:(UITableView *)sender cellForRowAtIndexPath:(NSIndexPath *)indexPath
 {
-    // We can use the mappings to easily get the group for the section number.
-    NSString *group = [mappings groupForSection:indexPath.section];
-
     __block Book *book = nil;
     [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
 
-        book = [[transaction extension:@"salesRank"] objectAtIndex:indexPath.row inGroup:group];
+        book = [[transaction extension:@"salesRank"] objectAtIndexPath:indexPath withMappings:mappings];
     }];
 
     return [self cellForBook:book];
