@@ -208,7 +208,7 @@ typedef enum {
 
 Simply pass the type enum that matches the block you're passing.
 
-> Why can't the view simply inspect the block I pass and infer the type?
+> _Why can't the view simply inspect the block I pass and infer the type?_
 >
 > Sadly, there is no public API to extract the number or type of parameters for a given block. This is unfortunate. Especially because the tools exist to do similar tasks for objective-c methods.
 >
