@@ -541,6 +541,6 @@ One other thing to note about delayed graph processing: It allows to you create 
     // requiring the edge node actually exists.
     // So as long as we also add the avatar during this transaction, everything works fine.
     
-    [transaction setObject:avatar forKey:avatar.avatarId inCollection:@"avatars"];
+    [transaction setObject:avatar forKey:avatarId inCollection:@"avatars"];
 }];
 ```
