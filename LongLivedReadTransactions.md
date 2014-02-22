@@ -57,7 +57,7 @@ Now, obviously, you don't want to stay on the same snapshot forever. When the da
 - (void)yapDatabaseModified:(NSNotification *)notification
 {
     // End & Re-Begin the long-lived transaction atomically.
-    // I.e. just to latest commit. 
+    // I.e. jump to latest commit. 
     [databaseConnection beginLongLivedReadTransaction];
     [self updateView];
 }
