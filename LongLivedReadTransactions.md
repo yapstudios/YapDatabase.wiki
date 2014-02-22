@@ -59,7 +59,8 @@ Now, obviously, you don't want to stay on the same snapshot forever. When the da
     // End & Re-Begin the long-lived transaction atomically.
     // I.e. jump to latest commit. 
     [databaseConnection beginLongLivedReadTransaction];
-    [self updateView];
+
+    // Maybe update view. See next few sections for the details.
 }
 ```
 
