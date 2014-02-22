@@ -82,9 +82,11 @@ But no need to freak out! There's a clear way to handle it:
     // End & Re-Begin the long-lived transaction atomically.
     // Also grab all the notifications for all the commits that I jump.
     NSArray *notifications = [databaseConnection beginLongLivedReadTransaction];
-    if ([notifications count] > 0) {
-        [self updateView];
+    if ([notifications count] == 0) {
+        return; // already processed commit
     }
+    
+    // Maybe update view. See next section for the details.
 }
 ```
 
