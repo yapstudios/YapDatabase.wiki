@@ -218,6 +218,15 @@ As your WAL file continues to grow, the performance begins to degrade. If left u
 
 The solution is quite simple. Just listen for the proper notification and move your long-lived transactions forward in time (as demonstrated above). 
 
+### Cleanup
+
+> _There is a public API for endLongLivedReadTransaction. Does this need to be called during dealloc?_
+
+No. There is no special cleanup that is required.
+
+When a databaseConnection gets deallocated, it will automatically end the longLivedReadTransaction (if necessary) as part of its deallocation process.
+
+(However, if you registered for YapDatabaseModifiedNotification's, keep in mind that it is generally recommended that you unregister for any notifications during deallocation: ```[[NSNotification defaultCenter] removeObserver:self];```.)
 
 ***
 
