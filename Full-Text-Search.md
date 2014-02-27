@@ -28,10 +28,10 @@ So you can index multiple properties if you want. Or just one. Whatever you requ
 
 ```objc
 // Maybe this...
-NSString *propertiesToIndexForMySearch = @[ @"author", @"tweet" ];
+NSArray *propertiesToIndexForMySearch = @[ @"author", @"tweet" ];
 
 // Or maybe this...
-NSString *propertiesToIndexForMySearch = @[ @"author", @"subject", @"content" ];
+NSArray *propertiesToIndexForMySearch = @[ @"author", @"subject", @"content" ];
 ```
 
 The next step is to create a block which will extract the properties you want to index from an object in the database. It will look something like this:
