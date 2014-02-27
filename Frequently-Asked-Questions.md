@@ -2,6 +2,7 @@ The standard FAQ page. As you submit 'em, this page keeps getting bigger...
 
 -   [Are there any recommended "best practices"?](#best_practices)
 -   [Can I use KVO on objects?](#kvo)
+-   [Why SQLite?](#why_sqlite)
 
 <p>&nbsp;</p>
 
@@ -145,3 +146,39 @@ From YapDatabaseConnection.h :
                        inCollection:(NSString *)collection
                     inNotifications:(NSArray *)notifications;
 ```
+
+****
+<a name="why_sqlite"/>
+### Why SQLite?
+
+It is a valid question worth pondering. For a key/value store there are many other possible underlying databases. And some of these may even have slightly better performance than sqlite.
+
+Reason 1: Availability
+
+SQLite is on all versions of Mac OS X and iOS (at least for as far back as I can remember). So there are no third party C++ libraries to download and compile. There are no dependency errors, or makefiles to tweak. It's been part of the system for a long long time.
+
+Reason 2: Dependability
+
+SQLite has been around for over a decade. It's used almost everywhere. It's even what Apple uses under the hood of Core Data. You don't get to this level of ubiquity without being dependable.
+
+Reason 3: It's Free
+
+And that's a tough price to beat.
+
+Reason 4: Extensibility
+
+Perhaps we could swap out sqlite for some other key/value database. And perhaps you'd get a [4%](http://www.bothsidesofthetable.com/2010/02/14/73-6-of-all-statistics-are-made-up/) performance improvement. But would you rather have that, or an extension to YapDatabase that provides secondary indexing? Or an extension that provides persistent views? Or an extension that gives you Full Text Search capabilities? Or an extension for R*Trees that provides efficient geospatial queries? Or the ability to write your own extension that has access to the full power of SQLite underneath it?
+
+A minor performance improvement is a theoretical question of little importance most of the time. If you're already using a key/value database then your bottleneck isn't likely something that can be solved with another key/value database that's barely faster. You need something else entirely. You need an efficient way to sort your data for presentation in a table view. Or a secondary index on a particular property to speed up an important query. Or full text search. Etc.
+
+And this is why I think SQLite is a great fit. YapDatabase provides simplicity up front. But there is power and flexibility under the hood if you need it.
+
+For more information on extensions, see the [[Extensions]] wiki article.
+
+Reason 5: Purpose
+
+YapDatabase isn't trying the be the #1 fastest database in the world. There are some bare-bones databases out there that absolutely scream. But they're often limited in some way. Maybe they only support storing strings. Or maybe they don't offer concurrency.
+
+YapDatabase is focused on making apps. Client side apps. For Mac & iOS. Its designed to help you deal with tableViews & collectionViews. It knows the main thread is for UI, and helps you avoid blocking it. It has straight-forward concurrency, and built-in caching. Not to mention the fact that it's written entirely in objective-c, the same language you're using to write your app.
+
+Long story short, sqlite was chosen because its the best tool for the job. And the job is making apps. And everything that goes along with it.
