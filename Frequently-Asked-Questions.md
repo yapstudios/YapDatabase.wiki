@@ -171,7 +171,7 @@ Perhaps we could swap out sqlite for some other key/value database. And perhaps 
 
 A minor performance improvement is a theoretical question of little importance most of the time. If you're already using a key/value database then your bottleneck isn't likely something that can be solved with another key/value database that's barely faster. You need something else entirely. You need an efficient way to sort your data for presentation in a table view. Or a secondary index on a particular property to speed up an important query. Or full text search. Etc.
 
-And this is why I think SQLite is a great fit. YapDatabase provides simplicity up front. But there is power and flexibility under the hood if you need it.
+And this is why I think SQLite is a great fit. YapDatabase provides simplicity up front. But the power of YapDatabase is not in the key/value store, but in the extensions it provides atop this base layer. And these extensions have access to the power and flexibility of sqlite under the hood.
 
 For more information on extensions, see the [[Extensions]] wiki article.
 
