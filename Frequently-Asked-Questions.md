@@ -153,19 +153,19 @@ From YapDatabaseConnection.h :
 
 It is a valid question worth pondering. For a key/value store there are many other possible underlying databases. And some of these may even have slightly better performance than sqlite.
 
-Reason 1: Availability
+**Reason 1: Availability**
 
 SQLite is on all versions of Mac OS X and iOS (at least for as far back as I can remember). So there are no third party C++ libraries to download and compile. There are no dependency errors, or makefiles to tweak. It's been part of the system for a long long time.
 
-Reason 2: Dependability
+**Reason 2: Dependability**
 
 SQLite has been around for over a decade. It's used almost everywhere. It's even what Apple uses under the hood of Core Data. You don't get to this level of ubiquity without being dependable.
 
-Reason 3: It's Free
+**Reason 3: It's Free**
 
 And that's a tough price to beat.
 
-Reason 4: Extensibility
+**Reason 4: Extensibility**
 
 Perhaps we could swap out sqlite for some other key/value database. And perhaps you'd get a [4%](http://www.bothsidesofthetable.com/2010/02/14/73-6-of-all-statistics-are-made-up/) performance improvement. But would you rather have that, or an extension to YapDatabase that provides secondary indexing? Or an extension that provides persistent views? Or an extension that gives you Full Text Search capabilities? Or an extension for R*Trees that provides efficient geospatial queries? Or the ability to write your own extension that has access to the full power of SQLite underneath it?
 
@@ -175,7 +175,7 @@ And this is why I think SQLite is a great fit. YapDatabase provides simplicity u
 
 For more information on extensions, see the [[Extensions]] wiki article.
 
-Reason 5: Purpose
+**Reason 5: Purpose**
 
 YapDatabase isn't trying the be the #1 fastest database in the world. There are some bare-bones databases out there that absolutely scream. But they're often limited in some way. Maybe they only support storing strings. Or maybe they don't offer concurrency.
 
