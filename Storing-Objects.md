@@ -176,6 +176,15 @@ So the serializer block takes as parameters the collection, key and object, and 
 
 Here are some examples of why you might want to do so:
 
-* **ENCRYPTION !!!** Your custom routine enables on-the-fly encryption/decryption. Now your data-on-disk is secure. And you did it with a few lines of code. And you still get the performance of a database (with built-in object caching too). BOOM.
+* **ENCRYPTION !!!** Your custom routine enables on-the-fly encryption/decryption. Now your data-on-disk is secure. And you did it with a few lines of code. And you still get the performance of a database (with built-in object caching too).
 * **Compression** : Storing big long blobs of text? Use zlib compression to deflate/inflate on-the-fly.
 * **Performance** : If your data has a rigid structure (e.g. you're storing TCP packets), then you may be able to whip up a custom serializer/deserializer routine that performs better and/or takes up less space.
+
+Truth be told, YapDatabase doesn't care how you go about serializing/deserializing your objects. Just so long as you get the job done. After all, they're _your_ objects, so you should have complete control over them. In fact, you could even use other open source projects to help you. For example:
+
+* [MantleFramework](https://github.com/MantleFramework/Mantle)
+* [FastCoding](https://github.com/nicklockwood/FastCoding)
+
+As you can see, the flexibility of YapDatabase opens the door to many possibilities. So you can pick what makes the most sense for your app.
+
+Enjoy.
