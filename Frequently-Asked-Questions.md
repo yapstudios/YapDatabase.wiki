@@ -179,6 +179,6 @@ For more information on extensions, see the [[Extensions]] wiki article.
 
 YapDatabase isn't trying the be the #1 fastest database in the world. There are some bare-bones databases out there that absolutely scream. But they're often limited in some way. Maybe they only support storing strings. Or maybe they don't offer concurrency.
 
-YapDatabase is focused on making apps. Client side apps. For Mac & iOS. Its designed to help you deal with tableViews & collectionViews. It knows the main thread is for UI, and helps you avoid blocking it. It has straight-forward concurrency, and built-in caching. Not to mention the fact that it's written entirely in objective-c, the same language you're using to write your app.
+YapDatabase is focused on making apps. Client side apps. For Mac & iOS. It's designed to help you deal with tableViews & collectionViews. It knows the main thread is for UI, and helps you avoid blocking it. It has straight-forward concurrency, and built-in caching. Not to mention the fact that it's written entirely in objective-c, the same language you're using to write your app.
 
 Long story short, sqlite was chosen because it's the best tool for the job. And the job is making apps. And everything that goes along with it.
