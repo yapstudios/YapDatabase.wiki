@@ -87,28 +87,3 @@ The creation of changesets, and changeset processing is the domain of connection
 - (void)processChangeset:(NSDictionary *)changeset
 ```
 
-### Why SQLite?
-
-It is a valid question worth pondering. For a key/value store there are many other possible underlying databases. And some of these may even have slightly better performance than sqlite.
-
-Reason 1: Availability
-
-SQLite is on all versions of Mac OS X and iOS (at least for as far back as I can remember). So there are no third party C++ libraries to download and compile. There are no dependency errors, or makefiles to tweak. It's been part of the system for a long long time.
-
-Reason 2: Dependability
-
-SQLite has been around for over a decade. It's used almost everywhere. It's even what Apple uses under the hood of Core Data. You don't get to this level of ubiquity without being dependable.
-
-Reason 3: It's Free
-
-And that's a tough price to beat.
-
-Reason 4: Extensibility
-
-And now we come to the crux of the argument. Truth be told, we probably could swap out sqlite for some other key/value database. And perhaps you'd get a [4%](http://www.bothsidesofthetable.com/2010/02/14/73-6-of-all-statistics-are-made-up/) performance improvement. But would you rather have that, or an extension to YapDatabase that provides secondary indexing? Or an extension that provides persistent views? Or an extension that integrates SQLite's Full Text Searching module? Or an extension that integrates SQLite's R*Tree module and provides efficient geospatial queries? Or the ability to write your own extension that has access to the full power of SQLite underneath it?
-
-A minor performance improvement is a theoretical question of little importance most of the time. If you're already using a key/value database then your bottleneck isn't likely something that can be solved with another key/value database that's barely faster. You need something else entirely. You need an efficient way to sort your data for presentation in a table view. Or a secondary index on a particular property to speed up an important query. Or full text search. Etc.
-
-And this is why I think SQLite is a great fit. YapDatabase provides simplicity up front. But there is power under the hood if you need it.
-
-For more information on extensions, see the [[Extensions]] wiki article.
