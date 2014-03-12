@@ -190,7 +190,7 @@ Just as tools like GCD make it easier to perform general async operations, YapDa
 
 _What's wrong with this code? It's following the recommended practice stated above (make copies of your objects before you modify them)..._
 
-The code is very nearly perfect. We just forgot to put on our async thinking hat.
+The code is very nearly perfect. We just forgot to put our "async thinking hat" on.
 
 When you fetch an item from the database, you should think of that item as a snapshot in time. The object represents the state of that object at a particular commit. And you should keep in mind that there may be other commits happening in the background that might just store an updated version of that object to the database. For example, imagine the class has another method like this:
 
