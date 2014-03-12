@@ -237,7 +237,8 @@ So what will happen when we do this?:
 - The first async commit will set post.isRead to YES
 - And the second async commit will accidentally undo the first, by using an old version of the post object
 
-Luckily the fix is easy. **Before editing an object in the database, be sure to grab the latest revision of the object within the read-write transaction.**
+Luckily the fix is easy.
+**Before editing an object in the database, be sure to grab the latest revision of the object within the read-write transaction.**
 
 (Recall that there can only be a single read-write transaction at any one time. So if you follow this guideline, you'll always be sure to update the most recent revision of the object.)
 
