@@ -252,10 +252,10 @@ Luckily the fix is easy.
 
             // Update post (be sure to grab latest revision of object)
             Post *post = [transaction objectForKey:originalPost.uuid inCollection:@"posts"];
-            Post *updatedPost = [post copy];
-            updatedPost.imagePath = downloadedImageFilePath;
+            post = [post copy];
+            post.imagePath = downloadedImageFilePath;
             
-            [transaction setObject:updatedPost forKey:updatedPost.uuid inCollection:@"posts"];
+            [transaction setObject:post forKey:post.uuid inCollection:@"posts"];
         }];
     }];
 }
