@@ -173,8 +173,8 @@ Just as tools like GCD make it easier to perform general async operations, YapDa
 ```objective-c
 - (void)downloadImageForPost:(Post *)post
 {
-    [[ImageDownload sharedInstance] asyncDownloadImage:post.imageURL
-                                       completionBlock:^(NSString *dowloadedImageFilePath){
+    [[ImageDownloader sharedInstance] asyncDownloadImage:post.imageURL
+                                         completionBlock:^(NSString *dowloadedImageFilePath){
 
         [bgDatabaseConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
 
