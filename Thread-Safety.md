@@ -171,18 +171,18 @@ Entering a world of asynchronous programming means learning to think in terms of
 Just as tools like GCD make it easier to perform general async operations, YapDatabase makes it easy to access & update your database using async operations. And one of the most common mistakes I see people make is this one:
 
 ```objective-c
-- (void)downloadImageForPost:(Post *)post
+- (void)downloadImageForPost:(Post *)originalPost
 {
-    [[ImageDownloader sharedInstance] asyncDownloadImage:post.imageURL
+    [[ImageDownloader sharedInstance] asyncDownloadImage:originalPost.imageURL
                                          completionBlock:^(NSString *dowloadedImageFilePath){
 
         [bgDatabaseConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
 
             // Update post
-            post = [post copy]; <--- Uh-oh !!!
-            post.imagePath = downloadedImageFilePath;
+            Post *updatedPost = [originalPost copy]; <--- Uh-oh !!!
+            updatedPost.imagePath = downloadedImageFilePath;
             
-            [transaction setObject:post forKey:post.uuid inCollection:@"posts"];
+            [transaction setObject:updatedPost forKey:updatedPost.uuid inCollection:@"posts"];
         }];
     }];
 }
@@ -252,10 +252,10 @@ Luckily the fix is easy.
 
             // Update post (be sure to grab latest revision of object)
             Post *post = [transaction objectForKey:originalPost.uuid inCollection:@"posts"];
-            post = [post copy];
-            post.imagePath = downloadedImageFilePath;
+            Post *updatedPost = [post copy];
+            updatedPost.imagePath = downloadedImageFilePath;
             
-            [transaction setObject:post forKey:post.uuid inCollection:@"posts"];
+            [transaction setObject:updatedPost forKey:updatedPost.uuid inCollection:@"posts"];
         }];
     }];
 }
