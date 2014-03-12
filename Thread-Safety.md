@@ -162,3 +162,100 @@ The **recommended practice** is to make copies of your objects before you modify
 If you follow this simple guideline, you generally won't have to worry about thread-safety. Even when your objects are mutable.
 
 If fact, if you follow this simple guideline, YapDatabase has additional performance optimizations you can enable to speed up your database.  See the [Performance Pro](https://github.com/yaptv/YapDatabase/wiki/Performance-Pro) article for additional details.
+
+***
+### Thinking, asynchronous & synchronous
+
+Entering a world of asynchronous programming means learning to think in terms of concurrent asynchronous operations. It's not easy at first. I cannot tell you how many times I shot myself in the foot. And just when I thought I had it all figured out, Apple went and created Grand Central Dispatch. All of a sudden I had dispatch_async() at my disposal, which meant I was doing all kinds of new async stuff. And shooting my foot in new and clever ways.
+
+Just as tools like GCD make it easier to perform general async operations, YapDatabase makes it easy to access & update your database using async operations. And one of the most common mistakes I see people make is this one:
+
+```objective-c
+- (void)downloadImageForPost:(Post *)post
+{
+    [[ImageDownload sharedInstance] asyncDownloadImage:post.imageURL
+                                       completionBlock:^(NSString *dowloadedImageFilePath){
+
+        [bgDatabaseConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
+
+            // Update post
+            post = [post copy]; <--- Uh-oh !!!
+            post.imagePath = downloadedImageFilePath;
+            
+            [transaction setObject:post forKey:post.uuid inCollection:@"posts"];
+        }];
+    }];
+}
+```
+
+_What's wrong with this code? It's following the recommended practice stated above (make copies of your objects before you modify them)..._
+
+The code is very nearly perfect. We just forgot to put on our async thinking hat.
+
+When you fetch an item from the database, you should think of that item as a snapshot in time. The object represents the state of that object at a particular commit. And you should keep in mind that there may be other commits happening in the background that might just store an updated version of that object to the database. For example, imagine the class has another method like this:
+
+```objective-c
+- (void)markPostAsRead:(NSString *)postId
+{
+    [bdDatabaseConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
+
+        Post *post = [transaction objectForKey:postId inCollection:@"posts"];
+        post = [post copy];
+        post.isRead = YES;
+
+        [transaction setObject:post forKey:postId inCollection:@"posts"];
+    }];
+}
+```
+
+So what will happen when we do this?:
+
+```objective-c
+- (UITableViewCell *)tableView:(UITableView *)sender cellForRowAtIndexPath:(NSIndexPath *)indexPath
+{
+    __block Post *post = nil;
+    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {    
+        post = [[transaction ext:@"order"] objectAtIndex:indexPath.row inGroup:@"postsFromFriends"];
+    }];
+
+    // create and configure cell using post...
+
+    // since we're display the post, we can mark it as read now
+    if (!post.isRead) {
+        [self markPostAsRead:post.uuid];
+    }
+
+    // download the image if needed
+    if (post.imageURL && !post.imagePath) {
+        [self downloadImageForPost:post];
+    }
+
+    return cell;
+}
+```
+
+- The first async commit will set post.isRead to YES
+- And the second async commit will accidentally undo the first, by using an old version of the post object
+
+Luckily the fix is easy. **Before editing an object in the database, be sure to grab the latest revision of the object within the read-write transaction.**
+
+(Recall that there can only be a single read-write transaction at any one time. So if you follow this guideline, you'll always be sure to update the most recent revision of the object.)
+
+```objective-c
+- (void)downloadImageForPost:(Post *)originalPost
+{
+    [[ImageDownloader sharedInstance] asyncDownloadImage:originalPost.imageURL
+                                         completionBlock:^(NSString *dowloadedImageFilePath){
+
+        [bgDatabaseConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
+
+            // Update post (be sure to grab latest revision of object)
+            Post *post = [transaction objectForKey:originalPost.uuid inCollection:@"posts"];
+            post = [post copy];
+            post.imagePath = downloadedImageFilePath;
+            
+            [transaction setObject:post forKey:post.uuid inCollection:@"posts"];
+        }];
+    }];
+}
+```
