@@ -1,6 +1,149 @@
 Ready to take your game to the next level? Read on.
 
 ***
+### Sharing the UI databaseConnection
+
+In the [Performance Primer](https://github.com/yaptv/YapDatabase/wiki/Performance-Primer#connections--cost) article we learned:
+
+- Database connections aren't free.
+- You should consider connections to be relatively heavy weight objects.
+- You get a lot of bang for your buck if you recycle your connections.
+
+However the articles continually demonstrate one database connection per viewController... This may be fine if there are only a small number of viewControllers in the app. But what about larger apps? What about when the number of viewControllers gets bigger?
+
+The articles are this way for the sake of simplicity. (learning is a process, take one step at a time) But now that you've made it to the Performance Pro article, you're ready to contemplate an alternative technique.
+
+There are a couple downfalls to the one-databaseConnection-per-viewController technique. Recall that every databaseConnection maintains its own cache. The cache is a wonderful performance boost. Not only does it cut down on disk IO, it also allows you to skip the overhead of deserializing your objects. Now imagine that you bring up a tableViewController which is backed by data from the database. The tableViewController uses its own separate databaseConnection. The first time you bring it up you'll fetch a bunch of rows from the database, and the databaseConnection will handily cache them for you. Then you hit the back button in the navigation bar, and the tableViewController and databaseConnection are deallocated. Then you bring up the same tableViewController again... (this is a common pattern in many apps) The tableViewController will create a new databaseConnection, and will have to fetch all those items from disk, and deserialize them again. The database may be so fast that you don't even notice. But it would certainly be a lot more efficient if the same databaseConnection was still around, and we could take advantage of the existing cache.
+
+In addition to this, the "flow" from viewController to viewController within an app is usually related. For example, the user is scrolling around in a tableView, and taps a cell. Whatever that cell was displaying is likely related to the viewController that is about to be displayed. And thus there is a high likelihood that something the new viewController needs is already in the cache.
+
+Thus you can get a nice little performance boost by sharing the same databaseConnection between your viewControllers. In fact, this is recommended if your app has a significant number of concurrently running viewControllers.
+
+It's fairly easy to switch to a shared uiDatabaseConnection setup. The only hurdle is listening for YapDatabaseModifiedNotifications. Who is in charge of this, and how is this managed between all the viewControllers?
+
+The following sample code demonstrates how to achieve this:
+
+```objective-c
+extern NSString *const UIDatabaseConnectionWillUpdateNotification;
+extern NSString *const UIDatabaseConnectionDidUpdateNotification;
+
+@interface AppDelegateOrDatabaseManagerOrWhatever : NSObject
+
+// The database
+@property (nonatomic, strong, readonly) YapDatabase *database;
+
+// The UI connection is for read-only transactions, and is reserved for use EXCLUSIVELY on the MAIN THREAD.
+@property (nonatomic, strong, readonly) YapDatabaseConnection *uiDatabaseConnection;
+
+// Handy for those one-off read-write transactions
+@property (nonatomic, strong, readonly) YapDatabaseConnection *rwDatabaseConnection;
+
+@end
+```
+
+```objective-c
+NSString *const UIDatabaseConnectionWillUpdateNotification = @"UIDatabaseConnectionWillUpdateNotification";
+NSString *const UIDatabaseConnectionDidUpdateNotification = @"UIDatabaseConnectionDidUpdateNotification";
+
+@implementation AppDelegateOrDatabaseManagerOrWhatever
+
+@synthesize database = database;
+@synthesize uiDatabaseConnection = uiDatabaseConnection;
+@synthesize rwDatabaseConnection = rwDatabaseConnection;
+
+- (YapDatabaseConnection *)uiDatabaseConnection
+{
+    NSAssert([NSThread isMainThread], @"Can't use the uiDatabaseConnection outside the main thread");
+
+    return uiDatabaseConnection;
+}
+
+- (void)setupDatabase
+{
+    // Create and configure the database
+
+    database = [[YapDatabase alloc] init...
+
+    // Create connections
+
+    uiDatabaseConnection = [database newConnection];
+    uiDatabaseConnection.objectCacheLimit = 500;
+    uiDatabaseConnection.metadataCacheLimit = 500;
+    uiDatabaseConnection.name = @"uiDatabaseConnection";
+	
+    rwDatabaseConnection = [database newConnection];
+    rwDatabaseConnection.objectCacheLimit = 200;
+    rwDatabaseConnection.metadataCacheLimit = 200;
+    rwDatabaseConnection.name = @"rwDatabaseConnection";
+
+    // Setup extensions...
+
+    // Start the longLivedReadTransaction on the UI connection.
+
+    [uiDatabaseConnection enableExceptionsForImplicitlyEndingLongLivedReadTransaction];
+    [uiDatabaseConnection beginLongLivedReadTransaction];
+
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(yapDatabaseModified:)
+                                                 name:YapDatabaseModifiedNotification
+                                               object:database];
+}
+
+- (void)yapDatabaseModified:(NSNotification *)ignored
+{
+    // Notify observers we're about to update the database connection
+
+    [[NSNotificationCenter defaultCenter] postNotificationName:UIDatabaseConnectionWillUpdateNotification object:self];
+
+    // Move uiDatabaseConnection to the latest commit.
+    // Do so atomically, and fetch all the notifications for each commit we jump.
+
+    NSArray *notifications = [uiDatabaseConnection beginLongLivedReadTransaction];
+
+    // Notify observers that the uiDatabaseConnection was updated
+
+    NSDictionary *userInfo = @{ @"notifications": notifications };
+    [[NSNotificationCenter defaultCenter] postNotificationName:UIDatabaseConnectionDidUpdateNotification
+                                                        object:self
+                                                      userInfo:userInfo];
+}
+
+@end
+```
+
+So the idea here is that each viewController will simply use this uiDatabaseConnection rather than create its own. And instead of listening for YapDatabaseModifiedNotification's, the viewController will instead listen for UIDatabaseConnectionDidUpdateNotification's. (It can also listen for UIDatabaseConnectionWillUpdateNotification's if it needs to do anything special *before* the uiDatabaseConnection jumps commits. For example, if it wants to fetch a list of all database items that were being displayed in the tableView before the update occurred.)
+
+Example code for a viewController:
+
+```objective-c
+@implementation MyViewController
+{
+    YapDatabaseConnection *uiDatabaseConnection;
+}
+
+- (void)viewDidLoad
+{
+    uiDatabaseConnection = MyAppDelegate.uiDatabaseConnection;
+    
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(databaseConnectionDidUpdate:)
+                                                 name:UIDatabaseConnectionDidUpdateNotification
+                                               object:nil];
+
+    // ...
+}
+
+- (void)databaseConnectionDidUpdate:(NSNotification *)notification
+{
+    NSArray *notifications = [notification.userInfo objectForKey:@"notifications"];
+    
+    // update UI (if needed) ...
+}
+
+@end
+```
+
+***
 ### Optimizing batch inserts
 
 Say you have 10,000 items you want to insert into the database. Further, you have a YapDatabaseView that is going to be sorting these items. Understanding how the View interacts with the Cache can have a significant impact upon the total insertion time.
