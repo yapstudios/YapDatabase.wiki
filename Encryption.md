@@ -11,7 +11,7 @@ YapDatabase supports two different forms of encryption:
 
 If you aren't using the SQLCipher subspec, your project won't compile the encryption configuration options to prevent the case of accidentally trying to use encryption when support is not available.
 
-You set the database passphrase by modifying the `passphraseBlock` of `YapDatabaseOptions`.
+Once the project is configured to use SQLCipher, you then need to tell YapDatabase the passphrase. You do this by setting the `passphraseBlock` of [YapDatabaseOptions](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/YapDatabaseOptions.h).
 
 ```obj-c
 YapDatabaseOptions *options = [[YapDatabaseOptions alloc] init];
