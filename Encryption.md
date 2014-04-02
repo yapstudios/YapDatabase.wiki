@@ -2,7 +2,7 @@ YapDatabase supports two different forms of encryption: whole-database encryptio
 
 ## SQLCipher
 
-[SQLCipher](http://sqlcipher.net) is a drop-in replacement for sqlite that transparently encrypts the entire database, and is available under a [BSD-style license](http://sqlcipher.net/license). SQLCipher support has been added as a Cocoapod subspec. Simply change your Podfile:
+[SQLCipher](http://sqlcipher.net) is a SQLite extension that transparently encrypts the entire database, and is available under a [BSD-style license](http://sqlcipher.net/license). SQLCipher support has been added as a Cocoapod subspec. Simply change your Podfile:
 
     pod 'YapDatabase/SQLCipher'
 
