@@ -98,6 +98,10 @@
     <td>A deep dive into the underlying architecture of YapDatabase.</td>
   </tr>
   <tr>
+    <td>[[Encryption]]</td>
+    <td>Easy whole-database encryption with SQLCipher and more.</td>
+  </tr>
+  <tr>
     <td>Custom Extensions</td>
     <td>Writing your own custom extensions (coming soon)</td>
   </tr>
