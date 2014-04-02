@@ -31,7 +31,7 @@ self.database = [[YapDatabase alloc] initWithPath:databasePath
                                           options:options];
 ```
 
-`passphraseBlock` is intended to help prevent storing the credentials in memory any longer than necessary. This block will be executed on database setup, and when new connections are made to the database.
+The `passphraseBlock` helps prevent storing the credentials in memory any longer than necessary. This block will be executed on database setup, and when new connections are made to the database.
 
 ## Serializer / Deserializer
 
