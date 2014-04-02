@@ -67,17 +67,21 @@ All these caveats is why we stress that the technique is only applicable to spec
 ```objective-c
 YapDatabaseSerializer serializer = ^(NSString *collection, NSString *key, id object){
 
+    // However you normally do serialization (this example uses NSCoding)
     NSData *clearData = [NSKeyedArchiver archivedDataWithRootObject:object];
-    NSData *encryptedData = /* add encryption here */
 
+    // And then encrypt
+    NSData *encryptedData = /* add encryption here */
     return encryptedData;
 };
 	
 YapDatabaseDeserializer deserializer = ^(NSString *collection, NSString *key, NSData *encryptedData){
-		
-    NSData *clearData = /* add decryption here */
-    id object = [NSKeyedUnarchiver unarchiveObjectWithData:clearData];
 
+    // Decrypt
+    NSData *clearData = /* add decryption here */
+    
+    // And then however you normally do deserialization (this examples uses NSCoding)
+    id object = [NSKeyedUnarchiver unarchiveObjectWithData:clearData];
     return object;
 };
 ```
