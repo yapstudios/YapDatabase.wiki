@@ -1,8 +1,11 @@
-YapDatabase supports two different forms of encryption: whole-database encryption utilizing SQLCipher, and within the serializer/deserializer mechanism.
+YapDatabase supports two different forms of encryption:
+
+- whole-database encryption utilizing SQLCipher
+- object encryption via the serializer & deserializer
 
 ## SQLCipher
 
-[SQLCipher](http://sqlcipher.net) is a SQLite extension that transparently encrypts the entire database, and is available under a [BSD-style license](http://sqlcipher.net/license). SQLCipher support has been added as a Cocoapod subspec. Simply change your Podfile:
+[SQLCipher](http://sqlcipher.net) is a SQLite extension that [transparently](http://sqlcipher.net/design) encrypts the entire database, and is available under a [BSD-style license](http://sqlcipher.net/license). SQLCipher support has been added as a Cocoapod subspec. Simply change your Podfile:
 
     pod 'YapDatabase/SQLCipher'
 
