@@ -177,7 +177,7 @@ sortingBlock = ^(NSString *group, NSString *collection1, NSString *key1, id obj1
 };
 ```
 
-And voilà! The view can now make various optimizations since it knows that metadata doesn't affect the sort order. In fact, you could make the exact same change to the grouping block. And this brings us to the different types of blocks that you can use. They are defined in [YapDatabaseView.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Views/YapDatabaseView.h) as follows:
+And voilà! The view can now make various optimizations since it knows that metadata doesn't affect the sort order. In fact, you could make the exact same change to the grouping block. And this brings us to the different types of blocks that you can use. They are defined in [YapDatabaseViewTypes.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Views/YapDatabaseViewTypes.h) as follows:
 
 ```objective-c
 typedef NSString* (^YapDatabaseViewGroupingWithKeyBlock)(NSString *collection, NSString *key);
@@ -195,7 +195,7 @@ typedef NSComparisonResult (^YapDatabaseViewSortingWithRowBlock) \
                  (NSString *group, NSString *collection1, NSString *key1, id object1, id metadata1, NSString *collection2, NSString *key2, id object2, id metadata2);
 ```
 
-As you can see there are a number of options. The type parameters are also defined in [YapDatabaseView.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Views/YapDatabaseView.h):
+As you can see there are a number of options. The type parameters are also defined in [YapDatabaseViewTypes.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Views/YapDatabaseViewTypes.h):
 
 ```objective-c
 typedef enum {
