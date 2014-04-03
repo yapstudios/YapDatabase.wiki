@@ -288,7 +288,7 @@ All extensions, including views, share 3 core attributes:
 
 - Automatic
 - Transactional
-- Persistent
+- Persistent (optional)
 
 First, **a view updates itself automatically**. Let's look at a concrete example:
 
@@ -316,7 +316,9 @@ Extensions work seamlessly behind the scenes. Once an instance of an extension i
 
 This also means that **all transaction rules that apply to the database also apply to a view**. As you already know, a read-only transaction gives you a snapshot-in-time of the database. From within the transaction, the database is immutable, and won't change even if another connection is making changes. The same rules apply to a view. Similarly, you know that a read-write transaction is atomic. Again, this applies to views as well. Changes that you make affect the database and views in one atomic operation.
 
-Finally, **views are persistent**. They store the groups and the sorted array(s) of rowids to an internal sqlite table. So when you re-launch the app, the view is immediately ready to go as the rows are already grouped and sorted.
+Finally, **views can be persistent**. They store the groups and the sorted array(s) of rowids to an internal sqlite table. So when you re-launch the app, the view is immediately ready to go as the rows are already grouped and sorted.
+
+_Note: A view can also be configured to be non-persistent, meaning it will only store its information in memory. You can configure this via the `isPersistent` property of [YapDatabaseViewOptions](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Views/YapDatabaseViewOptions.h). A non-persistent view is handy for situations where your view is temporary, and it doesn't makes sense to write it to the disk._
 
 <a name="accessing_a_view"/>
 ## Accessing a view
