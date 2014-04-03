@@ -20,7 +20,7 @@ Relax. YapDatabase has you covered.
   -   [Full animation example](#full_animation_example)
 -   [Re-Configuring a view](#re_configuring_a_view)
 -   [On-the-fly views](#on_the_fly_views)
--   [A deeper understanding](#a_deeper_understanding)
+-   [A Deeper Understanding](#a_deeper_understanding)
 -   [Mappings](#mappings)
   -   [Understanding Mappings](#understanding_mappings)
   -   [Dynamic Sections](#dynamic_sections)
