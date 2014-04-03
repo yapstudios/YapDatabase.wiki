@@ -1224,13 +1224,16 @@ Here's all you need to do:
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath
 {
     // We're looking at the end of the view, and in reverse...
-    // So what is the actual view index? Mappings can tell us.
-    NSUInteger index = [mappings indexForRow:indexPath.row inSection:indexPath.section];
+    // So what is the actual view index?
+    // This is getting confusing. Good thing mappings can translate all this stuff for us.
+    NSUInteger ydbViewIndex = [mappings indexForRow:indexPath.row inSection:indexPath.section];
 
     __block id object = nil;
     [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
         
-        object = [[transaction ext:@"salesRank"] objectAtIndex:index inGroup:@"books"];
+        // In fact, there is a category with useful methods for us: YapDatabaseViewTransaction (Mappings)
+        // So we often don't have to even think about these things...
+        object = [[transaction ext:@"salesRank"] objectAtIndexPath:indexPath withMappings:mappings];
     }];
 
     // configure and return cell...
