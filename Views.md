@@ -20,6 +20,7 @@ Relax. YapDatabase has you covered.
   -   [Full animation example](#full_animation_example)
 -   [Re-Configuring a view](#re_configuring_a_view)
 -   [On-the-fly views](#on_the_fly_views)
+-   [A deeper understanding](#a_deeper_understanding)
 -   [Mappings](#mappings)
   -   [Understanding Mappings](#understanding_mappings)
   -   [Dynamic Sections](#dynamic_sections)
@@ -654,7 +655,7 @@ Now the database has 3 Post objects, and an item for user preferences. So let's 
                                  @"bbt": <post1>,
                                  @"pxy": <post3>
                                },
-                    @"prefs": @{ @"bgColor": blue
+                    @"prefs": @{ @"bgColor": <blue>
                                }
                   },
     @"yap" : @{ }
@@ -723,7 +724,7 @@ So after the view is registered, the database will look something like this:
                                  @"bbt": <post1>,
                                  @"pxy": <post3>
                                },
-                    @"prefs": @{ @"bgColor": blue
+                    @"prefs": @{ @"bgColor": <blue>
                                }
                   },
     @"yap" : @{ @"view_all": @{ @"versionTag": @"theDuckSaysQuack"
@@ -768,7 +769,7 @@ So once the readWrite transaction is committed, the database will look something
                                  @"pxy": <post3>,
                                  @"avz": <post4>
                                },
-                    @"prefs": @{ @"bgColor": blue
+                    @"prefs": @{ @"bgColor": <blue>
                                }
                   },
     @"yap" : @{ @"view_all": @{ @"versionTag": @"theDuckSaysQuack"
