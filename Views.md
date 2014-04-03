@@ -625,6 +625,168 @@ This is explained in much more detail in the [Extensions](https://github.com/yap
 
 This applies to views as well. (Since a view is an extension.) So perhaps you have rarely used viewController. And this RarelyUsedViewController depends on a specific YapDatabaseView instance. But RarelyUsedViewController is the only thing in your app that uses the specific YapDatabaseView... You might consider bringing the YapDatabaseView up on-the-fly. And then dropping it when the RarelyUsedViewController gets deallocated. Not a problem at all.
 
+<a name="a_deeper_understanding"/>
+## A Deeper Understanding
+
+In order to get a deeper understanding of how YapDatabaseView works, and how it integrates with YapDatabase's core architecture, I'm going to walk through a few operations, and reveal what the sqlite table actually looks like at each step.
+
+Let's start with an empty database, and then add a few objects to it:
+
+```objective-c
+[databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
+
+    [transaction setObject:post1 forKey:@"bbt" inCollection:@"posts"];
+    [transaction setObject:post2 forKey:@"xqy" inCollection:@"posts"];
+    [transaction setObject:post3 forKey:@"pxy" inCollection:@"posts"];
+
+    [transaction setObject:blue forKey:@"bgColor" inCollection:@"prefs"];
+}];
+```
+
+Now the database has 3 Post objects, and an item for user preferences. So let's see what it looks like.
+
+(I'm going to attempt to show the SQL table(s), but I'm going to use NSDictionary style markup to show them.)
+
+```objective-c
+// The sqlite database (in NSDictionary style markup):
+@{
+    @"database": @{ @"posts": @{ @"xqy": <post2>,
+                                 @"bbt": <post1>,
+                                 @"pxy": <post3>
+                               },
+                    @"prefs": @{ @"bgColor": blue
+                               }
+                  },
+    @"yap" : @{ }
+}
+```
+
+So the sqlite database has 2 tables. One table is named "database", which stores all the objects. And another which is named "yap", which is private, and will be discussed shortly.
+
+_By the way, you're encouraged to inspect the sqlite database file that YapDatabase creates. It's a great learning tool. You can use any sqlite file inspector to do so. There are several out there. I like [this one](http://menial.co.uk/base/)._
+
+And so, after the read-write transaction above, you can fetch a post like this:
+
+```objective-c
+[databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
+    Post *post = [transaction objectForKey:@"xqy" inCollection:@"posts"];
+}];
+```
+
+Next we'll create a YapDatabaseView instance with code that looks something like this:
+
+```objective-c
+YapDatabaseViewBlockType groupingBlockType;
+YapDatabaseViewGroupingWithObjectBlock groupingBlock;
+
+YapDatabaseViewBlockType sortingBlockType;
+YapDatabaseViewSortingWithObjectBlock sortingBlock;
+
+groupingBlockType = YapDatabaseViewBlockTypeWithObject;
+groupingBlock = ^NSString *(NSString *collection, NSString *key, id object){
+
+    if ([object isKindOfClass:[Post class]])
+        return @"posts_all";
+
+    return nil; // exclude from view
+};
+
+sortingBlockType = YapDatabaseViewBlockTypeWithObject;
+sortingBlock = ^(NSString *group, NSString *collection1, NSString *key1, id obj1,
+                                  NSString *collection2, NSString *key2, id obj2){
+
+    return [(Post *)obj1 comparePostsByTimestamp:(Post *)obj2];
+};
+
+YapDatabaseView *databaseView =
+    [[YapDatabaseView alloc] initWithGroupingBlock:groupingBlock
+                                 groupingBlockType:groupingBlockType
+                                      sortingBlock:sortingBlock
+                                  sortingBlockType:sortingBlockType
+                                        versionTag:@"theDuckSaysQuack"];
+```
+
+And then we register it, like so:
+
+```objective-c
+[database registerExtension:databaseView withName:@"all"];
+```
+
+Invoking the synchronous `registerExtension:withName` method (as we did above) is the equivalent of executing a readWriteTransaction. (There are also async versions of the method.)
+
+So after the view is registered, the database will look something like this:
+
+```objective-c
+// The sqlite database (in NSDictionary style markup):
+@{
+    @"database": @{ @"posts": @{ @"xqy": <post2>,
+                                 @"bbt": <post1>,
+                                 @"pxy": <post3>
+                               },
+                    @"prefs": @{ @"bgColor": blue
+                               }
+                  },
+    @"yap" : @{ @"view_all": @{ @"versionTag": @"theDuckSaysQuack"
+                              }
+              },
+    @"view_all" : @{ @"posts_all" : @[ ("posts","bbt"),
+                                       ("posts","xqy"),
+                                       ("posts","pxy")
+                                     ]
+                   }
+}
+```
+
+So basically, the YapDatabaseView created another table within the sqlite database. The table name is "view_all", which is a combination of the extension type (YapDatabaseView), and the name the extension was registered with ("all").
+
+When the registerExtension method ran, it enumerated all the posts, and invoked the groupingBlock & sortingBlock in order to calculated the ordered array. Then it stored the array to the database, within its designated sqlite table (view_all).
+
+(Keep in the back of your mind that I'm glossing over a lot of details here. The on-disk structure of a view is a lot more advanced. It doesn't actually store one big array. It actually splits the array into pages, and stores each individual page. And it actually stores pages of rowids (int64_t), as opposed to collection/key tuples. But we can ignore these details temporarily in order to focus on some primary concepts.)
+
+Now we quit the app and relaunch. And upon relaunching the app, we run the code that initializes our YapDatabase instance, and we also re-run the same code above in order to create and register our YapDatabaseView instance. So does the YapDatabaseView instance have to do anything?
+
+The answer is NO. When we re-register the YapDatabaseView instance, we tell it that the versionTag is "theDuckSaysQuack". (The versionTag is used to signal whether or not the groupingBlock and/or sortingBlock has changed since the last run.) And so the view can look in the database and compare the new versionTag with the previous versionTag. And it will see that they are the same, and so the view has to do nothing. It realizes that it's already ready to go.
+
+Next we execute a readWriteTransaction and add a new post:
+
+```objective-c
+[databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
+
+    [transaction setObject:post4 forKey:@"avz" inCollection:@"posts"];
+}];
+```
+
+Remember that a readWrite transaction is atomic. So if you were to add 5 posts in a single transaction, all 5 would be added in one atomic operation. The YapDatabaseView is also a part of the transaction. And when you add a new post, the YapDatabaseView gets to participate in the atomic transaction. And it will automatically update its own tables to match the changes you're making.
+
+So once the readWrite transaction is committed, the database will look something like this:
+
+```objective-c
+// The sqlite database (in NSDictionary style markup):
+@{
+    @"database": @{ @"posts": @{ @"xqy": <post2>,
+                                 @"bbt": <post1>,
+                                 @"pxy": <post3>,
+                                 @"avz": <post4>
+                               },
+                    @"prefs": @{ @"bgColor": blue
+                               }
+                  },
+    @"yap" : @{ @"view_all": @{ @"versionTag": @"theDuckSaysQuack"
+                              }
+              },
+    @"view_all" : @{ @"posts_all" : @[ ("posts","bbt"),
+                                       ("posts","xqy"),
+                                       ("posts","pxy"),
+                                       ("posts","avz")
+                                     ]
+                   }
+}
+```
+
+Notice that post4 was added to the "database" table, and the "view_all" table was automatically updated as well.
+
+
+
 <a name="mappings"/>
 ## Mappings
 
