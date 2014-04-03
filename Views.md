@@ -952,14 +952,16 @@ It's not exactly rocket science. But it gets annoying when you have to copy-and-
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath
 {
-    // What group does the section belong to?
-    // Mappings can tell us using its cached information.
+    // The section is which group?
+    // Mappings can tell us...
     NSString *group = [mappings groupForSection:indexPath.section];
 
     __block id object = nil;
     [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
         
-        object = [[transaction ext:@"view"] objectAtIndex:indexPath.row inGroup:group];
+        // In fact, there is a category with useful methods for us: YapDatabaseViewTransaction (Mappings)
+        // So we often don't have to even think about these things...
+        object = [[transaction ext:@"view"] objectAtIndexPath:indexPath withMappings:mappings];
     }];
 
     // configure and return cell...
