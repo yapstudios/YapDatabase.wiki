@@ -588,21 +588,33 @@ When you run the app a second time, the database system knows the view is being 
 
 But this begs the question: If I change the groupingBlock and/or sortingBlock, how do I tell the view that I've changed the blocks so it will automatically re-populate itself?
 
-**If you make changes to the groupingBlock and/or sortingBlock, then just increment the version number, and the view will automatically re-populate itself.**
+**If you make changes to the groupingBlock and/or sortingBlock, then just change the versionTag, and the view will automatically re-populate itself.**
 
 ```objective-c
-int databaseViewVersion = 2; // Increment me when you change the groupingBlock and/or sortingBlock
+NSString *versionTag = @"2"; // Increment me when you change the groupingBlock and/or sortingBlock
 YapDatabaseView *databaseView =
     [[YapDatabaseView alloc] initWithGroupingBlock:groupingBlock_UPDATED
                                  groupingBlockType:groupingBlockType
                                       sortingBlock:sortingBlock_UPDATED
                                   sortingBlockType:sortingBlockType
-                                           version:databaseViewVersion]; // <-- versioning your view
+                                        versionTag:versionTag]; // <-- versioning your view
 ```
 
-The view persists the version number in the database. So if you change it, then the view will notice the change during the registration process. And then it will automatically flush its tables, and repopulate itself.
+The view persists the versionTag in the database. So if you change it, then the view will notice the change during the registration process. And then it will automatically flush its tables, and repopulate itself.
 
-(As you might imagine, if you've never explicitly set the version number, then it's persisted as zero.)
+(If you've never explicitly set the versionTag, then it's persisted as an empty string - @"")
+
+Note also that because the versionTag is a string, you can do clever things with it. For example, your sortingBlock might be locale specific. (E.g. [NSString localizedCompare]) But what if the user changes their language, and relaunches our app?
+
+```objective-c
+int groupingBlockVersion = 1;
+int sortingBlockVersion = 1;
+NSString *locale = [[NSLocale currentLocale] localeIdentifier];
+
+NSString *versionTag = [NSString stringWithFormat:@"%d-%d-%@", groupingBlockVersion, sortingBlockVersion, locale];
+```
+
+And so if you relaunch the app, and it finds itself in a different locale, the view will automatically regroup / resort itself.
 
 <a name="on_the_fly_views"/>
 ## On-the-fly views
