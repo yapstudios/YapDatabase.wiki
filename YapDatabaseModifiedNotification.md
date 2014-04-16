@@ -302,7 +302,37 @@ Whatever the case may be, you can do so by injecting whatever custom information
 
     NSDictionary *transactionExtendedInfo = @{
         USER_MANUALLY_CLEARED_COLLECTION_ID: collectionId };
-    [transaction setCustomObjectForYapDatabaseModifiedNotification:transactionExtendedInfo];
+    transaction.yapDatabaseModifiedNotificationCustomObject = transactionExtendedInfo;
 }];
 ```
 
+Once you receive the commit notification(s), you can then inspect them for your custom extended info.
+
+```objective-c
+- (void)yapDatabaseModified:(NSNotification *)notification
+{
+    // Jump to the most recent commit.
+    // End & Re-Begin the long-lived transaction atomically.
+    // Also grab all the notifications for all the commits that I jump.
+    NSArray *notifications = [databaseConnection beginLongLivedReadTransaction];
+    
+    // Look for my extended info
+    BOOL userManuallyClearedThisCollection = NO;
+    for (NSNotification *notification in notifications)
+    {
+        NSDictionary *transactionExtendedInfo = [notification.userInfo objectForKey:YapDatabaseCustomKey];
+        if (transactionExtendedInfo)
+        {
+            NSString *aCollectionId = transactionExtendedInfo[USER_MANUALLY_CLEARED_COLLECTION_ID];
+            if ([aCollectionId isEqualToString:self.collectionId])
+            {
+                userManuallyClearedThisCollection = YES;
+            }
+        }
+    }
+    
+    // ... standard boilerplate code to update tableView goes here ...
+}
+```
+
+You can use this technique to include any additional information about the commit that may be useful. There are many possibilities.
