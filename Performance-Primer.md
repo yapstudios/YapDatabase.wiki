@@ -83,7 +83,7 @@ To achieve concurrency we use multiple connections. Here's the **good code**:
 ***
 ### Connections & Cost
 
-You can achieve concurrency by using multiple connections. And it's just so darn easy to create a connection that it becomes easy to forgot that **connections aren't free**.
+You can achieve concurrency by using multiple connections. And it's just so darn easy to create a connection that it becomes easy to forget that **connections aren't free**.
 
 Here's some more **bad code**:
 ```objective-c
