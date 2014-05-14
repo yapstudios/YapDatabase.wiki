@@ -135,7 +135,7 @@ Now let's say that property1 gets deleted (maybe because it was sold, and thus n
 <a name="edge_creation"/>
 ## Edge creation
 
-There are two ways in which you create an edge:
+There are two ways in which you can create an edge:
 
 1. Manually add the edge by invoking a method of YapDatabaseRelationship
 2. Implement the YapDatabaseRelationshipNode protocol for some of your objects
@@ -151,12 +151,20 @@ There are methods to add & remove edges in YapDatabaseRelationshipTransaction:
 @interface YapDatabaseRelationshipTransaction (ReadWrite)
 
 - (void)addEdge:(YapDatabaseRelationshipEdge *)edge;
-- (void)removeEdge:(YapDatabaseRelationshipEdge *)edge;
+
+- (void)removeEdge:(YapDatabaseRelationshipEdge *)edge withProcessing:(YDB_NotifyReason)reason;
+- (void)removeEdgeWithName:(NSString *)edgeName
+                 sourceKey:(NSString *)sourceKey
+                collection:(NSString *)sourceCollection
+            destinationKey:(NSString *)destinationKey
+                collection:(NSString *)destinationCollection
+            withProcessing:(YDB_NotifyReason)reason;
+
 
 // ...
 ```
 
-Both methods take a YapDatabaseRelationshipEdge object, which has a rather straight-forward interface:
+And the YapDatabaseRelationshipEdge class has a rather straight-forward interface:
 
 ```objective-c
 @interface YapDatabaseRelationshipEdge : NSObject <NSCoding, NSCopying>
@@ -197,7 +205,7 @@ For manual edge creation, you generally just add the edge at the same time you a
 <a name="yapdatabaserelationshipnode_protocol"/>
 ### YapDatabaseRelationshipNode protocol
 
-Many key/value stores don't have any notion of relationships. Everything in the database has an explicit identifier (collection/key tuple), so if you want to specify a relationship between two objects, it's a rather straight-forward exercise to add it to your data model. For example, consider this relationship:
+Many key/value stores don't have any notion of relationships. Everything in the database has an explicit identifier (collection/key tuple), so if you want to specify a relationship between two objects, it's a rather straight-forward exercise to add it to your data model. For example, consider this "relationship":
 
 ```objective-c
 @interface Song : NSObject <NSCoding>
@@ -264,7 +272,9 @@ The YapDatabaseRelationshipNode protocol builds atop this standard pattern. It a
 @end
 ```
 
-The extension handles invoking the 'yapDatabaseRelationshipEdges' method automatically. That is, if the object conforms to the YapDatabaseRelationshipNode protocol, then the extension will automatically invoke the 'yapDatabaseRelationshipEdges' method when the object is first inserted into the database, and anytime the object is updated in the database. (When you invoke 'setObject:forKey:inCollection' or 'replaceObject:forKey:inCollection:'.)
+The extension handles invoking the 'yapDatabaseRelationshipEdges' method automatically. That is, if the object implements this method, then the extension will automatically invoke it when the object is first inserted into the database, and anytime the object is updated in the database. (When you invoke 'setObject:forKey:inCollection' or 'replaceObject:forKey:inCollection:'.)
+
+(It is also recommended that you explicitly mark the object class as conforming to the YapDatabaseRelationshipNode protocol.)
 
 <a name="pros_cons"/>
 ### Pros & Cons
@@ -288,7 +298,7 @@ Manual edge management is simple & straight-forward. And it tends to work best w
 
 The situation is this: Every player has exactly 1 avatar. The key for the avatar is the same as the key for the player. (But the avatars are stored in a different collection.) A player might not have an avatar. In fact this is common for new players, who haven't set their avatar yet. This situation is automatically handled in code. If a database fetch for the avatar returns nil, then a standard placeholder avatar is used. And if an avatar is updated, this simply replaces the previously stored avatar.
 
-So the Player object does not store an avatarId (not needed), and doesn't have any idea if an avatar exists (also not needed). Thus it may not be fitting to use the YapDatabaseRelationshipNode protocol within the Player object to create the edge. As for the avatar, this is actually just a UIImage. (Yes, you can directly store a UIImage in the database. UIImage conforms to the NSCoding protocol.) So we can't implement the YapDatabaseRelationshipNode protocol within the avatars unless we do something goofy and undesirable like extend UIImage. (If that's even possible.)
+So the Player object does not store an avatarId (not needed), and doesn't have any idea if an avatar exists (also not needed). Thus it may not be fitting to use the YapDatabaseRelationshipNode protocol within the Player object to create the edge. As for the avatar, this is actually just a UIImage. (Yes, you can directly store a UIImage in the database. UIImage conforms to the NSCoding protocol.) So we can't implement the YapDatabaseRelationshipNode protocol within the avatar class unless we do something goofy and undesirable like extend UIImage (if that's even possible), or create some kind of wrapper class.
 
 So this use case lends itself naturally to manual edge management. If/when we add the avatar for the user, we can simply add the edge at this point.
 
@@ -304,7 +314,7 @@ There are some other cool things that the YapDatabaseRelationshipNode protocol c
 
 Perhaps you already have code that manually does the equivalent of an edge with nodeDeleteRules. That is, you have some logic where if something gets deleted, you check the database somehow, and calculate if something else should get deleted. Following from the example above, if a song gets deleted then you check the database to see if that was the last song in the album. And if so then you delete the album too. 
 
-Now you decide to switch to using the relationship extension. You'd like it to automatically handle these delete tasks for you. That way you can just delete the song, and the extension will automatically handle deleting the album (and artist) if needed. This will greatly simplify your own code. And you can delete a bunch of code too. But how to make the transition? The database already has a bunch of songs in it... Which means edges need to be created for all these existing songs...
+Now you decide to switch to using the relationship extension. You'd like it to automatically handle these delete tasks for you. That way you can just delete the song, and the extension will automatically handle deleting the album (and artist) if needed. This will simplify your own code, and reduce your code size too. But how to make the transition? The database already has a bunch of songs in it... Which means edges need to be created for all these existing songs...
 
 The YapDatabaseRelationshipNode protocol (and YapDatabaseRelationship extension) can greatly simplify this task. When you first create and register the YapDatabaseRelationship extension, it will automatically populate its list of edges by invoking the 'yapDatabaseRelationshipEdges' methods on objects already in the database. That is, it will automatically enumerate your Song objects, and populate its list of edges. So you get this transition "for free". If you were using manual edge management, you'd have to write this populate code yourself.
 
@@ -316,7 +326,17 @@ If using manual edge management, you will need to remove the old edge (song->old
 
 > What happens when I manually remove the edge?
 
-Manually removing an edge is treated similarly to the situation in which the source node was deleted. In this case, the nodeDeleteRules will run as if the source node was deleted, and delete the oldArtist if there are no other edges pointing to it.
+You have control over how the relationship extension should handle a manually removed edge. That is, you can tell the relationship edge to act as if the source or destination node was deleted. This is done via the parameter passed to the removeEdge method(s):
+
+- YDB_EdgeDeleted            : Do nothing. Simply remove the edge from the database.
+- YDB_SourceNodeDeleted      : Act as if the source node was deleted.
+- YDB_DestinationNodeDeleted : Act as if the destination node was deleted.
+
+This allows you to tell the relationship extension whether or not to process the nodeDeleteRules of the edge. And, if so, in what manner.
+
+In other words, you can remove an edge, and tell the relationship extension to pretend the source node was deleted (for example), even if you didn't actually delete the source node. This allows you to execute the nodeDeleteRules that exist on an edge, without actually deleting the node.
+
+In this case, we'd want to use the YDB_SourceNodeDeleted option. That way the nodeDeleteRules will run as if the source node (song) was deleted, and delete the oldArtist if there are no other edges pointing to it.
 
 If using the YapDatabaseRelationshipNode protocol, you needn't do much. In fact, all you need to do is change the song.artistId property. Everything else is handled for you.
 
@@ -335,7 +355,7 @@ If using the YapDatabaseRelationshipNode protocol, you needn't do much. In fact,
 }];
 ```
 
-And again, deleting the old edge (song->oldArtist) will automatically run the nodeDeleteRules as if the source was deleted. Meaning it will "do the right thing" and delete the oldArtist if there were no other songs pointing to it.
+And when deleting the old edge (song->oldArtist), it will automatically run the nodeDeleteRules as if the source was deleted. Meaning it will "do the right thing" and delete the oldArtist if there were no other songs pointing to it.
 
 <a name="querying_for_edges"/>
 ## Querying for edges
