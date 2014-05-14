@@ -489,7 +489,7 @@ So if you're coming to YapDatabase with a strong background in Core Data, keep i
 
 **Does this relationship require nodeDeleteRules?**
 
-If the answer is NO (either because they're not needed, or because you already have code to handle it), then an explicit relationship (graph edge) is unnecessary.
+If the answer is NO (either because they're not needed, or because you already have code to handle it), then an explicit relationship (graph edge) is likely unnecessary.
 
 <a name="graph_processing"/>
 ## Graph Processing
