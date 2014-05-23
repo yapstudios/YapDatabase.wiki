@@ -114,7 +114,7 @@ This is in contrast to Core Data, which is going to incur a performance hit when
 ***
 ### The Details
 
-The init methods allow you to customize exactly how you want to setup serialization & deserialization. From [YapDatabase.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Key-Value/YapDatabase.h):
+The init methods allow you to customize exactly how you want to setup serialization & deserialization. From [YapDatabase.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/YapDatabase.h):
 
 ```objective-c
 - (id)initWithPath:(NSString *)path;
@@ -131,7 +131,7 @@ The init methods allow you to customize exactly how you want to setup serializat
 
 As you can see, the serialization & deserialization process is customizable. In fact, you can have different setups for objects vs metadata.
 
-You already know the default serializer/deserializer uses NSCoding. There are other options available **out of the box**. From [YapDatabase.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Key-Value/YapDatabase.h):
+You already know the default serializer/deserializer uses NSCoding. There are other options available **out of the box**. From [YapDatabase.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/YapDatabase.h):
 
 ```objective-c
 /**
