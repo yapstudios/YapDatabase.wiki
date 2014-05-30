@@ -149,13 +149,7 @@ And again, it doesn't matter if you need to jump 1 commit, or 10 commits. No swe
 
 - (NSInteger)tableView:(UITableView *)sender numberOfRowsInSection:(NSInteger)section
 {
-    __block NSUInteger count = 0;
-    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
-
-        count = [[transaction extension:@"sales"] numberOfKeysInGroup:@"bestSellers"];
-    }];
-
-    return (NSInteger)count;
+    return [mappings numberOfItemsInSection:section];
 }
 
 - (UITableViewCell *)tableView:(UITableView *)sender cellForRowAtIndexPath:(NSIndexPath *)indexPath
@@ -163,7 +157,7 @@ And again, it doesn't matter if you need to jump 1 commit, or 10 commits. No swe
     __block SaleItem *item = nil;
     [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
 
-        item = [[transaction extension:@"sales"] objectAtIndex:indexPath.row inGroup:@"bestSellers"];
+        item = [[transaction extension:@"sales"] objectAtIndexPath:indexPath withMappings:mappings];
     }];
 
     return [self cellForItem:item];
