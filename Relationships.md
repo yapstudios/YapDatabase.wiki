@@ -179,7 +179,7 @@ Let's look at a few examples:
 <a name="parent_file_relationship"/>
 ### Example 1: Parent -> file (one-to-one)
 
-In this situation, the "parent" object "owns" the file, and the file should be delete from the file system if the parent is removed from the database. For example, the parent object is a "Player", and the file is an image associated with the player.
+In this situation, the "parent" object "owns" the file, and the file should be deleted from the file system if the parent is removed from the database. For example, the parent object is a "Player", and the file is an image associated with the player.
 
 So you could create the edge like this:
 <pre>
