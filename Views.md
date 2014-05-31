@@ -210,10 +210,10 @@ typedef enum {
 Simply pass the type enum that matches the block you're passing.
 
 > _Why can't the view simply inspect the block I pass and infer the type?_
->
-> Sadly, there is no public API to extract the number or type of parameters for a given block. This is unfortunate. Especially because the tools exist to do similar tasks for objective-c methods.
->
-> However, even if this were fixed, there would still be complications between YapDatabaseViewBlockTypeWithObject vs YapDatabaseViewBlockTypeWithMetadata, as these two blocks have the same number and type of parameters.
+
+Sadly, there is no public API to extract the number or type of parameters for a given block. This is unfortunate. Especially because the tools exist to do similar tasks for objective-c methods.
+
+However, even if this were fixed, there would still be complications between YapDatabaseViewBlockTypeWithObject vs YapDatabaseViewBlockTypeWithMetadata, as these two blocks have the same number and type of parameters.
 
 <a name="full_init_example"/>
 ## Full init example
