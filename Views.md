@@ -624,7 +624,7 @@ This is explained in much more detail in the [Extensions](https://github.com/yap
 
 **You can register & unregister extensions at any time, even while you're actively using the database.**
 
-This applies to views as well. (Since a view is an extension.) So perhaps you have rarely used viewController. And this RarelyUsedViewController depends on a specific YapDatabaseView instance. But RarelyUsedViewController is the only thing in your app that uses the specific YapDatabaseView... You might consider bringing the YapDatabaseView up on-the-fly. And then dropping it when the RarelyUsedViewController gets deallocated. Not a problem at all.
+This applies to views as well. (Since a view is an extension.) So perhaps you have a rarely used viewController. And this RarelyUsedViewController depends on a specific YapDatabaseView instance. But RarelyUsedViewController is the only thing in your app that uses the specific YapDatabaseView... You might consider bringing the YapDatabaseView up on-the-fly. And then dropping it when the RarelyUsedViewController gets deallocated. Not a problem at all.
 
 <a name="a_deeper_understanding"/>
 ## A Deeper Understanding
