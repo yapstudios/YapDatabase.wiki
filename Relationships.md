@@ -132,6 +132,79 @@ These situations are easily handled with YapDatabaseRelationship, using a simple
 </pre>
 Now let's say that property1 gets deleted (maybe because it was sold, and thus no longer on the market). The extension will look at the edges in the database, and see if there are any others with the same name and destination node. In this case, it will find the edges from property2 & property3. And so the neighborhoodInfo will remain in the database, and only the first edge is deleted. But when property2 & property3 are eventually deleted (and if no other edges were added with the same name, pointing at the same neighborhoodInfo), then the neighborhoodInfo gets automatically deleted.
 
+<a name="relationships_with_files"/>
+## Relationships with files
+
+Not all your data will be stored in the database. You'll likely choose to store some of your data directly on the file system. And there are very good reasons to do so.
+
+The most common example is images. Apple has some highly optimized routines for reading images directly from the file system. And they even implement some memory management optimizations in UIImage:
+
+> In low-memory situations, image data may be purged from a UIImage object to free up memory on the system. This purging behavior affects only the image data stored internally by the UIImage object and not the object itself. When you attempt to draw an image whose data has been purged, the image object automatically reloads the data from its original file.
+
+The key thing to understand here is that these optimizations only apply to images being read from the file system. If your image data is coming from the database, then the raw image bytes are implicitly backed by NSData (in-memory), and thus cannot be automatically purged by Apple in low memory situations.
+
+But wait, there's more...
+
+Storing large files into the database isn't recommended. The recommendations for Core Data generally state:
+
+> If fileSize > 1mb, then store the file on disk and reference the filePath from your database object
+
+And these recommendations basically come directly from sqlite. Because the sqlite database stores its data in pages. Which means storing a really big file into the database will require breaking it up into a bunch of pages, and then writing these pages to the disk. The pages might end up a bit scattered... And, long story short, it's pretty much guaranteed you're going to get better performance from directly using the file system. Both in terms of writing the image, and reading it back.
+
+Fortunately this kind of stuff is really easy to accomplish with YapDatabase. You need only use a filePath property in your objects:
+
+```objective-c
+@interface Player : NSObject <NSCopying>
+// ...
+@property (nonatomic, strong) NSString *avatarFilePath;
+// ...
+@end
+```
+
+So in this example we're representing all the information about a Player in our database object. But the player's avatar may be a rather big image. So we store that directly on the file system, and reference the path within the player object.
+
+There are other performance benefits to this design you should notice. If the Player object directly stores the large image itself, then every-time we load a player object, we're also forcing the database to read the entire avatar image from disk. Not only that, but we're also storing this large avatar in memory. Even if we didn't want/need the avatar. So our design above is a lot faster in a number of ways.
+
+And the YapDatabaseRelationship extension can assist you with this architecture too. Because the relationship extension can be used to automatically delete the file for you when needed!
+
+_How exactly?_
+
+You can create an edge from an object (in the database) to a specific file on the filesystem. And then you can configure nodeDeleteRules that specify that the file should be deleted when the object(s) is/are deleted.
+
+Let's look at a few examples:
+
+<a name="parent_file_relationship"/>
+### Example 1: Parent -> file (one-to-one)
+
+In this situation, the "parent" object "owns" the file, and the file should be delete from the file system if the parent is removed from the database. For example, the parent object is a "Player", and the file is an image associated with the player.
+
+So you could create the edge like this:
+<pre>
+(player) ----------> (avatarFilePath)
+          @"avatar",[YDB_DeleteDestinationIfSourceDeleted]
+</pre>
+This is conceptually similar to a relationship between two objects in the database. Except the relationship extension has some extra code that handles files too, and it simply performs a file deletion (rather than an object deletion) at the appropriate time.
+
+So if the player object (source) is deleted, then the avatar file (destination) will be automatically deleted.
+
+<a name="reference_counting_a_file"/>
+### Example 2: Reference counting a file
+
+As you'd expect, this works exactly the same as a reference counting relationship between 2 objects in the database. (Like example 4 above.) But in this situation, one of the nodes is a file.
+
+<pre>
+(city) --------------> (stateFlagFilePath)
+         @"stateFlag"[YDB_DeleteDestinationIfAllSourcesDeleted]
+(city) --------------> (stateFlagFilePath)
+         @"stateFlag"[YDB_DeleteDestinationIfAllSourcesDeleted]
+(city) --------------> (stateFlagFilePath)
+         @"stateFlag"[YDB_DeleteDestinationIfAllSourcesDeleted]
+</pre>
+This allows you to share a file between a bunch of different objects in the database. And if all the objects that reference the file get deleted, then the database automatically deletes the file for you.
+
+
+Please Note: The relationship extension does NOT monitor the file system. So you CANNOT, for example, use a nodeDeleteRule that specifies that if the file gets deleted, then the corresponding database object gets deleted. This won't work. If you need such functionality, then you'll need to write it yourself. Most likely, you're the one deleting the file(s) anyways. And if not... this kind of functionality isn't really feasible anyway, because the file deletion is occurring outside the scope of a transaction, and thus there would be edge cases regardless.
+
 <a name="edge_creation"/>
 ## Edge creation
 
