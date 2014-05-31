@@ -6,6 +6,8 @@ YapDatabase ships with several useful extensions, and you can write your own as 
 * **[[Secondary Indexes]]**
 * **[[Full Text Search]]**
 * **[[Relationships]]**
+* **Filtered Views**
+* **Search Results Views**
 * **R-Tree's**
 
 ### Overview
