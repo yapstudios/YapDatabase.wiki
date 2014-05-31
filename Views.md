@@ -740,7 +740,7 @@ So after the view is registered, the database will look something like this:
 
 So basically, the YapDatabaseView created another table within the sqlite database. The table name is "view_all", which is a combination of the extension type (YapDatabaseView), and the name the extension was registered with ("all").
 
-When the registerExtension method ran, it enumerated all the posts, and invoked the groupingBlock & sortingBlock in order to calculated the ordered array. Then it stored the array to the database, within its designated sqlite table (view_all).
+When the registerExtension method ran, it enumerated all the posts, and invoked the groupingBlock & sortingBlock in order to calculate the ordered array. Then it stored the array to the database, within its designated sqlite table (view_all).
 
 (Keep in the back of your mind that I'm glossing over a lot of details here. The on-disk structure of a view is a lot more advanced. It doesn't actually store one big array. It actually splits the array into pages, and stores each individual page. And it actually stores pages of rowids (int64_t), as opposed to collection/key tuples. But we can ignore these details temporarily in order to focus on some primary concepts.)
 
