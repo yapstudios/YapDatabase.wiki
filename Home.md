@@ -84,6 +84,10 @@
     <td>[[Relationships]]</td>
     <td>Create relationships between objects, and configure automatic deletion rules.</td>
   </tr>
+  <tr>
+    <td>[[FilteredViews]]</td>
+    <td>Quickly filter an existing view, and create view chains.</td>
+  </tr>
 </table>
 
 ## Advanced
