@@ -1,4 +1,4 @@
-__There's an extension for that.__
+_There's an extension for that._
 
 There are multiple extensions that allow you to quickly filter an existing [YapDatabaseView](https://github.com/yaptv/YapDatabase/wiki/Views).
 
