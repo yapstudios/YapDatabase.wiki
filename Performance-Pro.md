@@ -13,7 +13,7 @@ In the [Performance Primer](https://github.com/yaptv/YapDatabase/wiki/Performanc
 - You should consider connections to be relatively heavy weight objects.
 - You get a lot of bang for your buck if you recycle your connections.
 
-However the articles continually demonstrate one database connection per viewController... This may be fine if there are only a small number of viewControllers in the app. But what about larger apps? What about when the number of viewControllers gets bigger?
+However, all the wiki articles continually demonstrate one database connection per viewController... This may be fine if there are only a small number of viewControllers in the app. But what about larger apps? What about when the number of viewControllers gets bigger?
 
 The articles are this way for the sake of simplicity. (learning is a process, take one step at a time) But now that you've made it to the Performance Pro article, you're ready to contemplate an alternative technique.
 
