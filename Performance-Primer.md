@@ -1,6 +1,11 @@
 It's easy to achieve great performance with YapDatabase. You just need to understand the basics behind connections and transactions.
 
+-   [Connections & Concurrency](#connections_and_concurrency)
+-   [Connections & Cost](#connections_and_cost)
+-   [Read-Only vs Read-Write Transactions](#readonly_vs_readwrite_transactions)
+
 ***
+<a name="connections_and_concurrency"/>
 ### Connections & Concurrency
 
 With YapDatabase you can create multiple connections. Each connection is thread-safe. But...
@@ -81,6 +86,7 @@ To achieve concurrency we use multiple connections. Here's the **good code**:
 ```
 
 ***
+<a name="connections_and_cost"/>
 ### Connections & Cost
 
 You can achieve concurrency by using multiple connections. And it's just so darn easy to create a connection that it becomes easy to forget that **connections aren't free**.
@@ -193,6 +199,7 @@ Here's the **good code**:
 ```
 
 ***
+<a name="readonly_vs_readwrite_transactions"/>
 ### Read-Only vs Read-Write Transactions
 
 **A read-only transaction is fundamentally different from a read-write transaction.**
