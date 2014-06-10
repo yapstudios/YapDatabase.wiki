@@ -23,7 +23,45 @@ In addition to this, the "flow" from viewController to viewController within an 
 
 Thus you can get a nice little performance boost by sharing the same databaseConnection between your viewControllers. In fact, this is recommended if your app has a significant number of concurrently running viewControllers.
 
-It's fairly easy to switch to a shared uiDatabaseConnection setup. The only hurdle is listening for YapDatabaseModifiedNotifications. Who is in charge of this, and how is this managed between all the viewControllers?
+It's fairly easy to switch to a shared uiDatabaseConnection setup. The only hurdle is listening for YapDatabaseModifiedNotifications.
+
+_What's the issue exactly?_
+
+Recall from [LongLivedReadTransactions](https://github.com/yaptv/YapDatabase/wiki/LongLivedReadTransactions) that YapDatabase uses the notion of "snapshots" to move from one commit to the next. That is, when you first launch your app, the database is at snapshot 0. And then every-time you issue a read-write transaction (that actually makes changes), the snapshot is incremented. Inspecting the snapshot is actually a handy tool, both for debugging & general understanding. For example:
+
+```objective-c
+- (void)yapDatabaseModified:(NSNotification *)notification
+{
+    NSLog(@"uiConnection.snapshot (old): %llu", self.uiConnection.snapshot);
+    NSArray *notifications = [self.uiConnection beginLongLivedReadTransaction];
+    NSLog(@"uiConnection.snapshot (new): %llu", self.uiConnection.snapshot);
+
+    // ...
+}
+```
+
+When this code runs you'll see output kinda like this:
+
+    ViewControllerA - uiConnection.snapshot (old): 5
+    ViewControllerA - uiConnection.snapshot (new): 6
+
+Most of the time you'll jump 1 commit/snapshot. But you may also jump zero. Or multiple. Which is why the beginLongLivedReadTransaction method returns an array. The array contains each change-set for each commit that you jumped.
+
+So if you moved from snapshot 5 to 6, then the array will have 1 item. And if you moved from snapshot 5 to 8, then the array will have 3 items.
+
+But what if you're sharing the same uiDatabaseConnection between two viewControllers? Just take a look at the output, and you'll quickly see the problem:
+
+    ViewControllerA - yapDatabaseModified method invoked due to notification
+    ViewControllerA - uiConnection.snapshot (old): 5
+    ViewControllerA - uiConnection.snapshot (new): 6
+    ViewControllerB - yapDatabaseModified method invoked due to notification
+    ViewControllerB - uiConnection.snapshot (old): 6
+    ViewControllerB - uiConnection.snapshot (new): 6
+
+In other words, the first viewController that processes the yapDatabaseModified notification is going to move the connection to the latest snapshot. And it will get the proper array of notifications. But then all the other viewControllers will be left out in the cold. They won't get the proper array of notifications. And you'll quickly run into problems.
+
+So the question is:
+Who is in charge of updating the shared uiDatabaseConnection, and how is this managed between all the viewControllers?
 
 The following sample code demonstrates how to achieve this:
 
