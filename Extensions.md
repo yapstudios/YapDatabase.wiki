@@ -8,6 +8,7 @@ YapDatabase ships with several useful extensions, and you can write your own as 
 * **[[Relationships]]**
 * **[Filtered Views](https://github.com/yaptv/YapDatabase/wiki/FilteredViews)**
 * **Search Results Views**
+* **Sets**
 * **R-Tree's**
 
 ### Overview
