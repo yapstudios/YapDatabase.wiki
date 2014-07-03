@@ -446,7 +446,7 @@ If you're familiar with Core Data and NSFetchedResultsController, this is very s
     // Now initialize the mappings object.
     // It will fetch and cache the counts per group/section.
     
-    [databaseConnection readWithBlock:(YapDatabaseReadTransaction *transaction){
+    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
         // One-time initialization
         [mappings updateWithTransaction:transaction];
     }];
