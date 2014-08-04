@@ -67,6 +67,8 @@ The first parameter to the block is a mutable dictionary. Just add the proper fi
 
 The other parameters to the block correspond to the row in the database. In this example we just needed the object. But it's also possible to index information in the metadata as well.
 
+_Please note: you should index all `Employee` objects ie. condition like `if ([object isKindOfClass:[Employee class]] && [object isHappy])` will not work as expected._
+
 Next we create the secondary index instance by feeding it all the configuration from above.
 
 ```objective-c
@@ -165,4 +167,3 @@ The examples so far have demonstrated enumerating over just the matching keys. B
     }];
 }];
 ```
-
