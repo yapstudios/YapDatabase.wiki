@@ -72,11 +72,11 @@ A key/value database by itself may be nice, but it might not provide all the fun
 
 The key/value architecture of YapDatabase is just the foundation for an advanced plugin system. These plugins are called "extensions". And they integrate rather seamlessly.
 
-As an example, do you need to display your data in a tableView? Perhaps a subset of it, sorted a certain way, and maybe grouped a certain way too. No problem. A 'view' is an extension designed to do just that. And it gives you NSFetchedResultsController style updates, so animating changes in your tableView/collectionView is a breeze.
+As an example, do you need to display your data in a tableView? Perhaps a subset of it, sorted a certain way, and maybe grouped a certain way too. No problem. A [YapDatabaseView](https://github.com/yaptv/YapDatabase/wiki/Views) is an extension designed to do just that. And it gives you NSFetchedResultsController style updates, so animating changes in your tableView/collectionView is a breeze.
 
-Or maybe you need to run queries against the database to find items. No problem. The 'secondary index' extension can help you setup indexes on the properties you want, and can even handle SQL style queries.
+Or maybe you need to run queries against the database to find items. No problem. The [secondary index](https://github.com/yaptv/YapDatabase/wiki/Secondary-Indexes) extension can help you setup indexes on the properties you want, and can even handle SQL style queries.
 
-Full text search? Gotcha covered. There's an extension built atop the FTS module written by Google.
+Full text search? Gotcha covered. There's an [extension](https://github.com/yaptv/YapDatabase/wiki/Full-Text-Search) built atop the FTS module written by Google.
 
 Every app is different. In fact apps themselves change from version to version, along with the requirements they place on their database. And herein lies the beauty of extensions. They can be swapped in and out whenever you need. Perhaps you didn't need secondary indexes in version 1, but then version 2 comes along. No problem. The database system can set it up for you with just a few lines of code. In fact, extensions can be swapped in and out while the app is running, and while you're using the database. And you get all of this without worrying about making any changes to your objects, or how you store them.
 
