@@ -900,9 +900,13 @@ We can also create mappings using a dynamic list of groups. For example, say we'
 ```objective-c
 YapDatabaseViewMappings *mappings =
   [[YapDatabaseViewMappings alloc] initWithGroupFilterBlock:^(NSString *group, YapDatabaseReadTransaction *transaction){
+
       return YES; // include all departments
+
   } sortBlock:^(NSString *group1, NSString *group2, YapDatabaseReadTransaction *transaction){
+
       return [group1 compare:group2]; // sorted by department name
+
   } view:@"myView"];
 ```
 
