@@ -998,9 +998,60 @@ Now let's look at what we need to do when we get a YapDatabaseModifiedNotificati
 
 It's **important** to understand the following:
 
-Mappings are implicitly tied to a databaseConnection's longLivedReadTransaction. That is, when you invoke [databaseConnection beginLongLivedReadTransaction] you are freezing the connection on a particular commit (a snapshot of the database at that point in time). Mappings MUST always be on the same snapshot as its corresponding databaseConnection.
+Mappings are implicitly tied to a databaseConnection's longLivedReadTransaction. That is, when you invoke [databaseConnection beginLongLivedReadTransaction] you are freezing the connection on a particular commit (a snapshot of the database at that point in time). Mappings MUST always be on the same snapshot as its corresponding databaseConnection. Which means EVERYTIME you move databaseConnection to a newer commit, you MUST also update the mappings.
 
+If you fail to do this, you'll eventually get an exception that looks like this:
 
+> **YapDatabaseViewConnection: Throwing exception: ViewConnection[0x10d56cc80, RegisteredName=order] was asked for changes, but given mismatched mappings & notifications.**
+
+Here's an example of some bad code that would cause this exception:
+
+```objective-c
+- (void)yapDatabaseModified:(NSNotification *)notification
+{
+    // Move my databaseConnection to the most recent commit.
+    NSArray *notifications = [databaseConnection beginLongLivedReadTransaction];
+
+    // Check to see if I need to do anything
+    if ( ! [[databaseConnection ext:@"MyView"] hasChangesForNotifications:notifications])
+    {
+        // Oh snap !
+        // I moved my databaseConnection to a new commit / snapshot,
+        // but I failed to move my mappings. That's BAD.
+        
+        return; // Danger ! There's a crash in my immediate future !
+    }
+
+    // Normal code here...
+}
+```
+
+_But if the view didn't change, then why do I need to update the mappings?_
+
+Because the method getSectionChanges:rowChanges:forNotifications:withMappings: can only guarantee it gives you the right change-set if it's in-sync with the connection. Otherwise all bets are off, the app crashes in [tableView endUpdates], and all hell breaks loose.
+
+But fear not. There's a shortcut to quickly update mappings if you don't need the UI animation info. Here's how easy it is:
+
+```objective-c
+- (void)yapDatabaseModified:(NSNotification *)notification
+{
+    // Move my databaseConnection to the most recent commit.
+    NSArray *notifications = [databaseConnection beginLongLivedReadTransaction];
+
+    // Check to see if I need to do anything
+    if ( ! [[databaseConnection ext:@"MyView"] hasChangesForNotifications:notifications])
+    {
+        // Sweet.
+        // Just update my mappings so it's on the same snapshot as my connection, and I'm done.
+        [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
+            [mappings updateWithTransaction:transaction];
+        }];
+        return; // Good to go :)
+    }
+
+    // Normal code here...
+}
+```
 
 <a name="dynamic_sections"/>
 #### Dynamic Sections
