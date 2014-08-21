@@ -883,6 +883,120 @@ NFMovie *goldeneye = [[transaction ext:@"myView"] objectAtRow:0 inSection:0 with
 
 And the mappings layer can perform a bunch of other tricks. Which are described below.
 
+<a name="managing_mappings"/>
+#### Managing Mappings
+
+You can create a YapDatabaseViewMappings instance using either a static list of groups, or a dynamic list.
+
+In the example above, we used a static list of groups because we knew exactly what we wanted ahead of time:
+```objective-c
+YapDatabaseViewMappings *mappings =
+  [YapDatabaseViewMappings mappingsWithGroups:@[ @"bond movies", @"bond actors" ]
+                                         view:@"myView"];
+```
+
+We can also create mappings using a dynamic list of groups. For example, say we're looking to create a tableView that displays all product inventory, grouped by department. We already have a YapDatabaseView that creates groups for InventoryItem.department, and sorts the items by InventoryItem.displayName. But the problem here is that we don't know what all the departments are ahead of time. So we use a dynamic list:
+```objective-c
+YapDatabaseViewMappings *mappings =
+  [[YapDatabaseViewMappings alloc] initWithGroupFilterBlock:^(NSString *group, YapDatabaseReadTransaction *transaction){
+      return YES; // include all departments
+  } sortBlock:^(NSString *group1, NSString *group2, YapDatabaseReadTransaction *transaction){
+      return [group1 compare:group2]; // sorted by department name
+  } view:@"myView"];
+```
+
+After you've created the mappings, you need to initialize them once. This should look something like this:
+
+```objective-c
+- (void)viewDidLoad
+{
+    // ...
+
+    // Freeze our databaseConnection on the current commit.
+    // This gives us a snapshot-in-time of the database,
+    // and thus a stable data source for our UI thread.
+    [databaseConnection beginLongLivedReadTransaction];
+    
+    // Initialize our mappings.
+    // Note that we do this after we've started our database longLived transaction.
+    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
+    
+        // Calling this for the first time will initialize the mappings,
+        // and will allow mappings to cache certain information
+        // such as the counts for each section.
+        [mappings updateWithTransaction:transaction];
+    }];
+
+    // And register for notifications when the database changes.
+    // Our method will be invoked on the main-thread,
+    // and will allow us to move our stable data-source from our existing state to an updated state.
+
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(yapDatabaseModified:)
+                                                 name:YapDatabaseModifiedNotification
+                                               object:databaseConnection.database];
+
+    // ...
+}
+```
+
+Now let's look at what we need to do when we get a YapDatabaseModifiedNotification:
+
+```objective-c
+- (void)yapDatabaseModified:(NSNotification *)notification
+{
+    // Jump to the most recent commit.
+    // End & Re-Begin the long-lived transaction atomically.
+    // Also grab all the notifications for all the commits that I jump.
+    // If the UI is a bit backed up, I may jump multiple commits.
+
+    NSArray *notifications = [databaseConnection beginLongLivedReadTransaction];
+
+    // If the view isn't visible, we might decide to skip the UI animation stuff.
+    if ([self viewIsNotVisible])
+    {
+        // Since we moved our databaseConnection to a new commit,
+        // we need to update the mappings too.
+        [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
+            [mappings updateWithTransaction:transaction];
+        }];
+        return;
+    }
+
+    // Process the notification(s),
+    // and get the change-set(s) as applies to my view and mappings configuration.
+    // 
+    // Note: the getSectionChanges:rowChanges:forNotifications:withMappings: method
+    // automatically invokes the equivalent of [mappings updateWithTransaction:] for you.
+
+    NSArray *sectionChanges = nil;
+    NSArray *rowChanges = nil;
+
+    [[databaseConnection ext:@"salesRank"] getSectionChanges:&sectionChanges
+                                                  rowChanges:&rowChanges
+                                            forNotifications:notifications
+                                                withMappings:mappings];
+
+    // No need to update mappings.
+    // The above method did it automatically.
+
+    if ([sectionChanges count] == 0 & [rowChanges count] == 0)
+    {
+        // Nothing has changed that affects our tableView
+        return;
+    }
+
+    // Animate tableView updates ...
+    // See code samples above.
+}
+```
+
+It's **important** to understand the following:
+
+Mappings are implicitly tied to a databaseConnection's longLivedReadTransaction. That is, when you invoke [databaseConnection beginLongLivedReadTransaction] you are freezing the connection on a particular commit (a snapshot of the database at that point in time). Mappings MUST always be on the same snapshot as its corresponding databaseConnection.
+
+
+
 <a name="dynamic_sections"/>
 #### Dynamic Sections
 
