@@ -23,6 +23,7 @@ Relax. YapDatabase has you covered.
 -   [A Deeper Understanding](#a_deeper_understanding)
 -   [Mappings](#mappings)
   -   [Understanding Mappings](#understanding_mappings)
+  -   [Managing Mappings](#managing_mappings)
   -   [Dynamic Sections](#dynamic_sections)
   -   [Fixed Ranges](#fixed_ranges)
   -   [Flexible Ranges](#flexible_ranges)
