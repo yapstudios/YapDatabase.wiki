@@ -106,8 +106,8 @@
     <td>A deep dive into the underlying architecture of YapDatabase.</td>
   </tr>
   <tr>
-    <td>Custom Extensions</td>
-    <td>Writing your own custom extensions (coming soon)</td>
+    <td>[[Custom Extensions]]</td>
+    <td>How to write your own custom extensions.</td>
   </tr>
 </table>
 
