@@ -63,7 +63,7 @@ The rowid is the primary key of the row within sqlite. That is, if you inspect t
 - the rowid can be used to fetch all other information (including collection, key, object & metadata)
 - its faster to fetch information from the database using the rowid, vs using just the collection/key
 
-Long story short: The collection/key is external facing information. But the rowid is what should be used internally. Thus, for developing extensions, you should likely be storing rowid's. Not only are the smaller (int64_t vs long string pairs), but they're faster.
+Long story short: The collection/key is external facing information. But the rowid is what should be used internally. Thus, for developing extensions, you should likely be storing rowid's. Not only are they smaller (int64_t vs long string pairs), but they're faster.
 
 ### Lifecycle
 
