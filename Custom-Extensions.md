@@ -97,6 +97,96 @@ Rowids serve two very important purposes for extensions:
 - They minimize data duplication. Rather than storing long collection/key string tuples throughout the entire database, we can instead store int64_t rowids. Which results in smaller database files.
 - They help optimize sqlite operations. Because sqlite internally uses int64_t rowid values, we can make use of this with optimizations such as "INTEGER PRIMARY KEY".
 
+### Setup
+
+Those using your completed extension will do something similar to this:
+
+```
+MyAwesomeYDBExtension *ext = [[MyAwesomeYDBExtension alloc] init...];
+
+[database registerExtension:ext withName:@"awesome_sauce"];
+```
+
+The registerExtension:: method is going to:
+- create a ReadWrite transaction
+- ask your extension base class for an extensionConnection instance
+- ask your extensionConnection for an extensionTransaction instance
+- invoke 'createIfNeeded' on your extensionTransaction instance
+
+This method is documented in [YapDatabaseExtensionTransaction.m](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Protocol/YapDatabaseExtensionTransaction.m):
+
+```objective-c
+/**
+ * Subclasses MUST implement this method.
+ * 
+ * This method is called during the registration process.
+ * Subclasses should perform any tasks needed in order to setup the extension for use by other connections.
+ *
+ * This includes creating any necessary tables,
+ * as well as possibly populating the tables by enumerating over the existing rows in the database.
+ * 
+ * The method should check to see if it has already been created.
+ * That is, is this a re-registration from a subsequent app launch,
+ * or is this the first time the extension has been registered under this name?
+ * 
+ * The recommended way of accomplishing this is via the yap2 table (which was designed for this purpose).
+ * There are various convenience methods that allow you store various settings about your extension in this table.
+ * See 'intValueForExtensionKey:' and other related methods.
+ * 
+ * Note: This method is invoked on a special readWriteTransaction that is created internally
+ * within YapDatabase for the sole purpose of registering and unregistering extensions.
+ * So this method need not setup itself for regular use.
+ * It is designed only to do the prep work of creating the extension dependencies (such as tables)
+ * so that regular instances (possibly read-only) can operate normally.
+ *
+ * See YapDatabaseViewTransaction for a reference implementation.
+ * 
+ * Return YES if completed successfully, or if already created.
+ * Return NO if some kind of error occurred.
+**/
+- (BOOL)createIfNeeded
+```
+
+This is where you can create your sqlite table(s), or anything else you may need to do for your custom extension. A few things to note about the invocation of this method:
+
+- it is invoked within a ReadWrite transaction
+- the invocation of this method is the only thing that's going to happen in this ReadWrite transaction
+- it is invoked every time the extension is registered (think every app launch)
+
+### Extension Configuration Values
+
+You should be familiar with some of the standard extensions that ship with YapDatabase. Consider YapDatabaseView for a moment. It uses the concept of a "versionTag". If one changes the versionTag value between app launches, then the view automatically flushes its tables, and re-populates itself.
+
+So where does it store the 'versionTag' value?
+
+Storing configuration values (such as the versionTag) is common among almost every extension. So YapDatabase provides several useful utilities to simplify these tasks. The following are defined for YapDatabaseExtensionTransaction:
+
+```objective-c
+- (BOOL)getBoolValue:(BOOL *)valuePtr forExtensionKey:(NSString *)key persistent:(BOOL)inDatabaseOrMemoryTable;
+- (BOOL)boolValueForExtensionKey:(NSString *)key persistent:(BOOL)inDatabaseOrMemoryTable;
+- (void)setBoolValue:(BOOL)value forExtensionKey:(NSString *)key persistent:(BOOL)inDatabaseOrMemoryTable;
+
+- (BOOL)getIntValue:(int *)valuePtr forExtensionKey:(NSString *)key persistent:(BOOL)inDatabaseOrMemoryTable;
+- (int)intValueForExtensionKey:(NSString *)key persistent:(BOOL)inDatabaseOrMemoryTable;
+- (void)setIntValue:(int)value forExtensionKey:(NSString *)key persistent:(BOOL)inDatabaseOrMemoryTable;
+
+- (BOOL)getDoubleValue:(double *)valuePtr forExtensionKey:(NSString *)key persistent:(BOOL)inDatabaseOrMemoryTable;
+- (double)doubleValueForExtensionKey:(NSString *)key persistent:(BOOL)inDatabaseOrMemoryTable;
+- (void)setDoubleValue:(double)value forExtensionKey:(NSString *)key persistent:(BOOL)inDatabaseOrMemoryTable;
+
+- (NSString *)stringValueForExtensionKey:(NSString *)key persistent:(BOOL)inDatabaseOrMemoryTable;
+- (void)setStringValue:(NSString *)value forExtensionKey:(NSString *)key persistent:(BOOL)inDatabaseOrMemoryTable;
+
+- (NSData *)dataValueForExtensionKey:(NSString *)key persistent:(BOOL)inDatabaseOrMemoryTable;
+- (void)setDataValue:(NSData *)value forExtensionKey:(NSString *)key persistent:(BOOL)inDatabaseOrMemoryTable;
+
+- (void)removeValueForExtensionKey:(NSString *)key persistent:(BOOL)inDatabaseOrMemoryTable;
+```
+
+(See [YapDatabaseExtensionPrivate.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Protocol/Internal/YapDatabaseExtensionPrivate.h) for declaration, [YapDatabaseExtensionTransaction.m](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Protocol/YapDatabaseExtensionTransaction.m) for implementation)
+
+
+
 ### Lifecycle
 
 If you're familiar with the general YapDatabase architecture, then the 3 extension classes should be familiar as well. 
