@@ -63,7 +63,35 @@ The rowid is the primary key of the row within sqlite. That is, if you inspect t
 - the rowid can be used to fetch all other information (including collection, key, object & metadata)
 - its faster to fetch information from the database using the rowid, vs using just the collection/key
 
-Long story short: The collection/key is external facing information. But the rowid is what should be used internally. Thus, for developing extensions, you should likely be storing rowid's. Not only are they smaller (int64_t vs long string pairs), but they're faster.
+Basically, the collection/key is external facing information. But the rowid is what should be used internally. Thus, for developing extensions, you should likely be storing rowid's. Not only are they smaller (int64_t vs long string pairs), but they're faster.
+
+Additionally, there are a LOT of heavily optimized methods that accept a rowid parameter. These were designed for internal use (which includes extensions). They're listed in [YapDatabaseInternal.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Internal/YapDatabasePrivate.h). Here's a small sample. See the header for the full list.
+
+```objective-c
+- (YapCollectionKey *)collectionKeyForRowid:(int64_t)rowid;
+
+- (BOOL)getCollectionKey:(YapCollectionKey **)collectionKeyPtr object:(id *)objectPtr forRowid:(int64_t)rowid;
+- (BOOL)getCollectionKey:(YapCollectionKey **)collectionKeyPtr metadata:(id *)metadataPtr forRowid:(int64_t)rowid;
+
+- (BOOL)getCollectionKey:(YapCollectionKey **)collectionKeyPtr
+				  object:(id *)objectPtr
+				metadata:(id *)metadataPtr
+				forRowid:(int64_t)rowid;
+
+- (BOOL)hasRowid:(int64_t)rowid;
+
+- (BOOL)getObject:(id *)objectPtr
+		 metadata:(id *)metadataPtr
+ forCollectionKey:(YapCollectionKey *)collectionKey
+		withRowid:(int64_t)rowid;
+
+- (void)_enumerateKeysInCollection:(NSString *)collection
+                        usingBlock:(void (^)(int64_t rowid, NSString *key, BOOL *stop))block;
+
+// Many more methods like this...
+```
+
+
 
 ### Lifecycle
 
