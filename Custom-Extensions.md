@@ -185,7 +185,27 @@ Storing configuration values (such as the versionTag) is common among almost eve
 
 (See [YapDatabaseExtensionPrivate.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Protocol/Internal/YapDatabaseExtensionPrivate.h) for declaration, [YapDatabaseExtensionTransaction.m](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Protocol/YapDatabaseExtensionTransaction.m) for implementation)
 
+And thus, YapDatabaseView can check its previous 'versionTag' value with code like this:
 
+```objective-c
+NSString *previousVersionTag = [self stringValueForExtensionKey:@"versionTag" persistent:YES];
+```
+
+YapDatabase maintains a dedicated table named "yap2" which can be used to store any persistent configuration information for your extension. It has the following structure:
+
+| extension | key | blob |
+
+The methods listed above allow you to specify the key and the blob (casted to whatever type you need). And the methods automatically use an extension value equal to the registeredName of your extension. In the example above, we registered an instance of our custom extension with the name @"awesome_sauce", so if we had code like this:
+
+```objective-c
+[self setStringValue:@"bar" forExtensionKey:@"foo" persistent:YES];
+```
+
+Then we could inspect the "yap2" table and find this:
+
+| "awesome_sauce" | "foo" | "bar" |
+
+Keep in mind that you shouldn't need to access the "yap2" table directly. The utility methods handle it all for you. So storing and fetching configuration information for your extension is a simple one-liner.
 
 ### Lifecycle
 
