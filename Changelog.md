@@ -53,6 +53,10 @@ YapDatabase version history
 
 - YapDatabase now sets ```pragma journal_size_limit = 0``` by default.
 <br/>_This should result in the WAL file staying much smaller during continued heavy use of the database. This setting is also configurable via ```YapDatabaseOptions.pragmaJournalSizeLimit```._
+<br/>Commit [e230dbcda5462ac06710f1a43c0be4890c958d5f](https://github.com/yapstudios/YapDatabase/commit/e230dbcda5462ac06710f1a43c0be4890c958d5f).
+
+- Added ```[viewConnection enumerateGroupsUsingBlock:]```
 
     **Bug Fixes**
+- [Issue #103](https://github.com/yapstudios/YapDatabase/issues/103) - getSectionChanges can be slow for very large transactions
 - [Issue #104](https://github.com/yapstudios/YapDatabase/issues/104) - SecondaryIndex does not support “partial” or “conditional” datasets
