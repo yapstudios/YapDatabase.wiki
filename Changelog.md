@@ -2,11 +2,11 @@ YapDatabase version history
 
 ### 2.5.X (unreleased)
 
-- Added ```[YapDatabaseConnection pragmaAutoVacuum]``` method.
+- Added ```[connection pragmaAutoVacuum]``` method.
 <br/>_This assists in determining if a vacuum (of a pre-2.5 database) is needed._
 <br/>Commit [ad44c04e3a8de4c3837404910aead36f0c4119e7](https://github.com/yapstudios/YapDatabase/commit/ad44c04e3a8de4c3837404910aead36f0c4119e7).
 
-- Added convenience method: ```[YapDatabaseViewTransaction isEmptyGroup:]```
+- Added convenience method: ```[viewTransaction isEmptyGroup:]```
   <br/>Commit [c464004f7c1c625c6e4da349dabd65e246cb345d](https://github.com/yapstudios/YapDatabase/commit/c464004f7c1c625c6e4da349dabd65e246cb345d).
 
     **API Changes**
@@ -44,3 +44,5 @@ YapDatabase version history
 <br/>Commit [dc544a5fa0b83a806daa86833d10aa3cd7610a4f](https://github.com/yapstudios/YapDatabase/commit/dc544a5fa0b83a806daa86833d10aa3cd7610a4f).
 <br/>Commit [dc10016e6cd8493a064d32cab9d727377d9f3747](https://github.com/yapstudios/YapDatabase/commit/dc10016e6cd8493a064d32cab9d727377d9f3747).
 
+- Added ```[viewConnection hasChangesForGroup:inNotifications:]``` & ```[viewConnection hasChangesForAnyGroups:inNotifications:]```
+<br/>Commit [74de12c9805973e38c061a73c66b7989385bc89e](https://github.com/yapstudios/YapDatabase/commit/74de12c9805973e38c061a73c66b7989385bc89e).
