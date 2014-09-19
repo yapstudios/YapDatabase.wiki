@@ -46,3 +46,13 @@ YapDatabase version history
 
 - Added ```[viewConnection hasChangesForGroup:inNotifications:]``` & ```[viewConnection hasChangesForAnyGroups:inNotifications:]```
 <br/>Commit [74de12c9805973e38c061a73c66b7989385bc89e](https://github.com/yapstudios/YapDatabase/commit/74de12c9805973e38c061a73c66b7989385bc89e).
+
+### 2.5 (2014-08-12)
+
+- Added ```[YapDatabaseQuery queryMatchingAll]```
+
+- YapDatabase now sets ```pragma journal_size_limit = 0``` by default.
+<br/>_This should result in the WAL file staying much smaller during continued heavy use of the database. This setting is also configurable via ```YapDatabaseOptions.pragmaJournalSizeLimit```._
+
+    **Bug Fixes**
+- [Issue #104](https://github.com/yapstudios/YapDatabase/issues/104) - SecondaryIndex does not support “partial” or “conditional” datasets
