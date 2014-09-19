@@ -63,6 +63,12 @@ YapDatabase version history
 
 - Added ```[YapDatabaseQuery queryMatchingAll]```
 - Added ```[viewConnection enumerateGroupsUsingBlock:]```
+- Added ```[viewTransaction enumerate...withFilter:]```` methods
+
+    **API Changes**
+- Changed ```[connection asyncReadWithBlock:completionBlock:completionQueue:]``` to ```[connection asyncReadWithBlock:completionQueue:completionBlock]```
+<br/>_Switched the order of completionQueue & completionBlock. This change was made for all similar methods throughout the project. The syntax change was made to make writing code for YapDatabase more readable. Also a nod to Swift and Trailing Closures._
+<br/>Commit [b1204068a65c5127f3068fb5b8d08ec49529e216](https://github.com/yapstudios/YapDatabase/commit/b1204068a65c5127f3068fb5b8d08ec49529e216).
 
     **Bug Fixes**
 - [Issue #103](https://github.com/yapstudios/YapDatabase/issues/103) - getSectionChanges can be slow for very large transactions
