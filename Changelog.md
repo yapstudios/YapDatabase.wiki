@@ -49,6 +49,9 @@ YapDatabase version history
 
 ### 2.5 (2014-08-12)
 
+- NEW extension: YapDatabaseSearchResultsView
+<br/>_Allows you to pipe search results from YapDatabaseFullTextSearch into a YapDatabaseView. This makes it easy to display search results in a tableView or collectionView._
+
 - YapDatabase now sets ```pragma auto_vacuum = FULL``` for new databases.
 <br/>_This ensures the database file gets truncated when a lot of data is deleted._
 <br/>Commit [a4ab5714cfd861b25078fbe6aaeade3638a260e9](https://github.com/yapstudios/YapDatabase/commit/a4ab5714cfd861b25078fbe6aaeade3638a260e9).
@@ -72,6 +75,9 @@ YapDatabase version history
 - Added ```[YapDatabaseQuery queryMatchingAll]```
 - Added ```[viewConnection enumerateGroupsUsingBlock:]```
 - Added ```[viewTransaction enumerate...withFilter:]```` methods
+
+- Various performance improvements for YapDatabaseView.
+- YapDatabaseRelationship extension now supports encrypting the destinationFilePath. 
 
     **API Changes**
 - Changed ```[connection asyncReadWithBlock:completionBlock:completionQueue:]``` to ```[connection asyncReadWithBlock:completionQueue:completionBlock]```
