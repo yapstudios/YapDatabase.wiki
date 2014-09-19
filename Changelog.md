@@ -20,7 +20,8 @@ YapDatabase version history
   <br/>Commit [db28cc46be7aaba89189ed3cbb58e8f2f59542c0](https://github.com/yapstudios/YapDatabase/commit/db28cc46be7aaba89189ed3cbb58e8f2f59542c0).
 
     **Bug Fixes**
-- Issue #23 - groupingBlock never called with setPrimitiveData:
+- [Issue #23](https://github.com/yapstudios/YapDatabase/issues/23) - groupingBlock never called with setPrimitiveData:
+- [Issue #91](https://github.com/yapstudios/YapDatabase/issues/91) - YapDatabaseView in Swift
 
 ### 2.5.2 (2014-08-16)
 
