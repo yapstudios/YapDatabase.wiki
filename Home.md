@@ -114,5 +114,8 @@
 <p>&nbsp;</p>
 
 ***
+**Looking for version history?** See the **[[Changelog]]**.
+
+***
 **Still got questions?** Try the **[YapDatabase Mailing List](https://groups.google.com/forum/#!forum/yapdatabase)**.
 ***
