@@ -49,12 +49,19 @@ YapDatabase version history
 
 ### 2.5 (2014-08-12)
 
-- Added ```[YapDatabaseQuery queryMatchingAll]```
+- YapDatabase now sets ```pragma auto_vacuum = FULL``` for new databases.
+<br/>_This ensures the database file gets truncated when a lot of data is deleted._
+<br/>Commit [a4ab5714cfd861b25078fbe6aaeade3638a260e9](https://github.com/yapstudios/YapDatabase/commit/a4ab5714cfd861b25078fbe6aaeade3638a260e9).
 
 - YapDatabase now sets ```pragma journal_size_limit = 0``` by default.
 <br/>_This should result in the WAL file staying much smaller during continued heavy use of the database. This setting is also configurable via ```YapDatabaseOptions.pragmaJournalSizeLimit```._
 <br/>Commit [e230dbcda5462ac06710f1a43c0be4890c958d5f](https://github.com/yapstudios/YapDatabase/commit/e230dbcda5462ac06710f1a43c0be4890c958d5f).
 
+- Fixing ```pragma synchronous``` documentation & code.
+<br/>_Apparently "pragma synchronous" defaults to "full", and not "normal" as the sqlite documentation states. It also appears this needs to be set per-connection. None of this is very well documented in sqlite._
+<br/>Commit [59b79ae37eb01f5227ebfbab0d1360f6dbdd0e31](https://github.com/yapstudios/YapDatabase/commit/59b79ae37eb01f5227ebfbab0d1360f6dbdd0e31).
+
+- Added ```[YapDatabaseQuery queryMatchingAll]```
 - Added ```[viewConnection enumerateGroupsUsingBlock:]```
 
     **Bug Fixes**
