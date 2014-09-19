@@ -22,7 +22,7 @@ YapDatabase version history
 <br/>_Instead of passing a block & blockType, there is a new wrapper class that automatically sets the blockType for you. This also helps when using YDBViews in Swift. _
 <br/>Commit [db28cc46be7aaba89189ed3cbb58e8f2f59542c0](https://github.com/yapstudios/YapDatabase/commit/db28cc46be7aaba89189ed3cbb58e8f2f59542c0).
 
-    **Bug Fixes**
+    **Fixed Issues**
 - [Issue #23](https://github.com/yapstudios/YapDatabase/issues/23) - groupingBlock never called with setPrimitiveData:
 - [Issue #91](https://github.com/yapstudios/YapDatabase/issues/91) - YapDatabaseView in Swift
 
@@ -35,7 +35,7 @@ YapDatabase version history
   <br/>_Can be run either synchronously or asynchronously. This is primarily for pre-2.5 databases, where the ```pragma auto_vacuum``` was not properly set. But VACUUM can also be useful for long-lived databases, in order to defragment the database._ 
   <br/>Commit [3bd290a99bb856480f6b56b01d5cd9138cd41ae2](https://github.com/yapstudios/YapDatabase/commit/3bd290a99bb856480f6b56b01d5cd9138cd41ae2).
 
-    **Bug Fixes**
+    **Fixed Issues**
 - [Issue #113](https://github.com/yapstudios/YapDatabase/issues/113) - didReceiveMemoryWarning in YapDatabaseConnection locks up main thread
 
 ### 2.5.1 (2014-08-21)
@@ -61,6 +61,14 @@ YapDatabase version history
 <br/>_Apparently "pragma synchronous" defaults to "full", and not "normal" as the sqlite documentation states. It also appears this needs to be set per-connection. None of this is very well documented in sqlite._
 <br/>Commit [59b79ae37eb01f5227ebfbab0d1360f6dbdd0e31](https://github.com/yapstudios/YapDatabase/commit/59b79ae37eb01f5227ebfbab0d1360f6dbdd0e31).
 
+- Improved configurability of YapDatabaseViewMappings
+<br/>_One can now configure a dynamic setting for "all" groups, and then provide specific overrides for particular groups._
+<br/>Commit [ee253306bfda2136b6a7961285b7ff46b04c5a33](https://github.com/yapstudios/YapDatabase/commit/ee253306bfda2136b6a7961285b7ff46b04c5a33).
+
+- Fixed potential crash: mappings with autoGroupConsolidation + dynamicGroups
+<br/>_Improper sectionChanges / rowChanges may have been calculated when using mappings with autoGroupConsolidation + dynamicGroups._
+<br/>Commit [cf8f2c9a016f9fe4d8a5fec554e6fce7be0d69a3](https://github.com/yapstudios/YapDatabase/commit/cf8f2c9a016f9fe4d8a5fec554e6fce7be0d69a3).
+
 - Added ```[YapDatabaseQuery queryMatchingAll]```
 - Added ```[viewConnection enumerateGroupsUsingBlock:]```
 - Added ```[viewTransaction enumerate...withFilter:]```` methods
@@ -70,6 +78,10 @@ YapDatabase version history
 <br/>_Switched the order of completionQueue & completionBlock. This change was made for all similar methods throughout the project. The syntax change was made to make writing code for YapDatabase more readable. Also a nod to Swift and Trailing Closures._
 <br/>Commit [b1204068a65c5127f3068fb5b8d08ec49529e216](https://github.com/yapstudios/YapDatabase/commit/b1204068a65c5127f3068fb5b8d08ec49529e216).
 
-    **Bug Fixes**
+- Changed ```[database unregisterExtension:]``` to ```[database unregisterExtensionWithName:]```
+<br/>Commit [628e3b2e6c9d0f1e5986a744101100e98bbd8e40](https://github.com/yapstudios/YapDatabase/commit/628e3b2e6c9d0f1e5986a744101100e98bbd8e40).
+
+    **Fixed Issues**
 - [Issue #103](https://github.com/yapstudios/YapDatabase/issues/103) - getSectionChanges can be slow for very large transactions
 - [Issue #104](https://github.com/yapstudios/YapDatabase/issues/104) - SecondaryIndex does not support “partial” or “conditional” datasets
+- [Issue #89](https://github.com/yapstudios/YapDatabase/issues/89) - Using YapDatabaseViewMappings with fixed range
