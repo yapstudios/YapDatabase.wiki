@@ -19,7 +19,7 @@ YapDatabase version history
   <br/>Commit [58c0a6b7292d30dab1cac9ba861e6c4df38be6ce](https://github.com/yapstudios/YapDatabase/commit/58c0a6b7292d30dab1cac9ba861e6c4df38be6ce).
 
 - Simplifying the API for creating Views
-<br/>_Instead of passing a block & blockType, there is a new wrapper class that automatically sets the blockType for you. This also helps when using YDBViews in Swift. _
+<br/>_Instead of passing a block & blockType, there is a new wrapper class that automatically sets the blockType for you. This also helps when using YDBViews in Swift._
 <br/>Commit [db28cc46be7aaba89189ed3cbb58e8f2f59542c0](https://github.com/yapstudios/YapDatabase/commit/db28cc46be7aaba89189ed3cbb58e8f2f59542c0).
 
     **Fixed Issues**
