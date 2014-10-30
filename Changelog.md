@@ -10,7 +10,10 @@ YapDatabase version history
   <br/>Commit [c464004f7c1c625c6e4da349dabd65e246cb345d](https://github.com/yapstudios/YapDatabase/commit/c464004f7c1c625c6e4da349dabd65e246cb345d).
 
 - Added support for NSArray parameters to YapDatabaseQuery
-<br/>For example: [YapDatabaseQuery queryWithFormat:@"WHERE col IN (?)", anArray]
+<br/>For example:
+<br/>&nbsp;&nbsp;[YapDatabaseQuery queryWithFormat:@"WHERE col IN (?)", anArray]
+<br/>Commit [5701e64c606fad93e0713b52786e0a1667ec6fc6](https://github.com/yapstudios/YapDatabase/commit/5701e64c606fad93e0713b52786e0a1667ec6fc6)
+
 
     **API Changes**
 - Added YapWhitelistBlacklist class.
