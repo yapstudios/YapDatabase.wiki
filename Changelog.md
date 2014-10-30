@@ -1,6 +1,6 @@
 YapDatabase version history
 
-### 2.5.X (unreleased)
+### 2.5.3 (2014-10-8)
 
 - Added ```[connection pragmaAutoVacuum]``` method.
 <br/>_This assists in determining if a vacuum (of a pre-2.5 database) is needed._
@@ -8,6 +8,9 @@ YapDatabase version history
 
 - Added convenience method: ```[viewTransaction isEmptyGroup:]```
   <br/>Commit [c464004f7c1c625c6e4da349dabd65e246cb345d](https://github.com/yapstudios/YapDatabase/commit/c464004f7c1c625c6e4da349dabd65e246cb345d).
+
+- Adds support for NSArray parameters to YapDatabaseQuery
+<br/>For example: [YapDatabaseQuery queryWithFormat:@"WHERE col IN (?)", anArray]
 
     **API Changes**
 - Added YapWhitelistBlacklist class.
