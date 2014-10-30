@@ -9,7 +9,7 @@ YapDatabase version history
 - Added convenience method: ```[viewTransaction isEmptyGroup:]```
   <br/>Commit [c464004f7c1c625c6e4da349dabd65e246cb345d](https://github.com/yapstudios/YapDatabase/commit/c464004f7c1c625c6e4da349dabd65e246cb345d).
 
-- Adds support for NSArray parameters to YapDatabaseQuery
+- Added support for NSArray parameters to YapDatabaseQuery
 <br/>For example: [YapDatabaseQuery queryWithFormat:@"WHERE col IN (?)", anArray]
 
     **API Changes**
