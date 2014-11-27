@@ -5,9 +5,10 @@ YapDatabaseCloudKit is an extension that allows you to sync your data with Apple
 - [What you must know about CloudKit](#What_you_must_know_about_CloudKit)
 - [Understanding YapDatabaseCloudKit Internals](#Understanding_YapDatabaseCloudKit_Internals)
 - [YapDatabaseCloudKit API](#YapDatabaseCloudKit_API)
-  - [RecordHandlerBlock](#RecordHandlerBlock)
+- [RecordHandlerBlock](#RecordHandlerBlock)
   - [The PostSanitizer](#The_PostSanitizer)
   - [Alternative to recordHandlerBlock](#Alternative_to_recordHandlerBlock)
+  - [The databaseIdentifier](#The_databaseIdentifier)
 
 <a name="What_you_must_know_about_CloudKit"/>
 ## What you must know about CloudKit
@@ -100,7 +101,7 @@ There are only 3 blocks that you need to implement in order to start using YapDa
 - The operationErrorBlock, which is used to handle various errors.
 
 <a name="RecordHandlerBlock"/>
-#### RecordHandlerBlock
+## RecordHandlerBlock
 
 The recordHandlerBlock is the primary mechanism that is used to tell YapDatabaseCloudKit about CKRecord changes. That is, as you make changes to your own custom data model objects, you can use the recordHandlerBlock to tell YapDatabaseCloudKit about the changes that were made by handing it CKRecords. Here's the general idea:
   
@@ -305,3 +306,79 @@ And so the API allows you to directly hand it a modified CKRecord whenever you w
     }];
 }];
 ```
+
+<a name="The_databaseIdentifier"/>
+#### The databaseIdentifier
+
+Apple's CloudKit supports multiple databases. In their documentation they often discuss the "public database" and "private database". The public database stores objects available to all users of the app, and the private database is the per-user database that stores objects only readable/writeable by the iCloud user.
+
+But there are even more options. These public & private databases discussed exist in a CKContainer. The defaultContainer to be exact. And if one sets up the correct permissions, it becomes possible to share a container between apps. So App1 & App2 could possibly share the same public database. Which could be very handy in certain situations. For example, enterprise solutions with multiple apps, sharing the same global address book, stored in a CloudKit "public" database.
+
+YapDatabaseCloudKit supports all these CloudKit databases. And it supports using multiple CloudKit databases simultaneously. It does so via the 'databaseIdentifier'. This is simply a string that you provide in order to identify the proper CloudKit database associated with a CKRecord. Let's take another look at the recordHandlerBlock signature:
+
+```objective-c
+^(CKRecord *__autoreleasing *inOutRecordPtr, YDBCKRecordInfo *recordInfo,
+  NSString *collection, NSString *key, MyTodo *todo)
+```
+
+The first parameter is the CKRecord, which you need to set / update. And the second parameter is a YDBCKRecordInfo:
+
+```objective-c
+@interface YDBCKRecordInfo : NSObject
+
+/**
+ * This property allows you to specify the associated database for the record.
+ * 
+ * In order for YapDatabaseCloudKit to be able to upload the CKRecord to the cloud,
+ * it must know which database the record is associated with.
+ * 
+ * If unspecified, the private database of the app’s default container is used.
+ * 
+ * Important:
+ * If you specify a databaseIdentifier here,
+ * you must also configure the YapDatabaseCloudKit instance with a databaseIdentifier block.
+**/
+@property (nonatomic, copy, readwrite) NSString *databaseIdentifier;
+```
+
+The default databaseIdentifier is nil, which means ```[[CKContainer defaultContainer] privateCloudDatabase]```. Thus if you're only using this particular CloudKit database (the most common), then you don't have to do anything special concerning the databaseIdentifier.
+
+But if you intend to use other CloudKit databases, then it's really easy to do:
+1. Set the databaseIdentifier for any CKRecord's that aren't going to [[CKContainer defaultContainer] privateCloudDatabase].
+2. Set a databaseIdentifierBlock, which maps from the databaseIdentifier string to a CKDatabase.
+
+For example:
+
+```objective-c
+YapDatabaseCloudKitDatabaseIdentifierBlock databaseIdentifierBlock;
+databaseIdentifierBlock = ^CKDatabase* (NSString *databaseIdentifier){
+
+    if ([databaseIdentifier isEqualToString:@"public])
+        return [[CKContainer defaultContainer] publicCloudDatabase];
+    else
+        return nil;
+};
+
+You pass the databaseIdentifierBlock to YapDatabaseCloudKit via its init method. And then you specify the databaseIdentifier from within the recordHandlerBlock like so:
+
+^(CKRecord *__autoreleasing *inOutRecordPtr, YDBCKRecordInfo *recordInfo,
+  NSString *collection, NSString *key, MyTodo *todo)
+{
+    // ...
+
+    if (record == nil)
+    {
+        // ...
+
+        *inOutRecordPtr = record;
+        recordInfo.databaseIdentifier = @"public";
+    }
+    
+    // ...
+}
+```
+
+YapDatabaseCloudKit will store the databaseIdentifier alongside the base CKRecord. And when it invokes the recordHandlerBlock due to a modified item, it will pass the base CKRecord, and will have the previous databaseIdentifier already set in recordInfo.databaseIdentifier. So you really only need to set recordInfo.databaseIdentifier once, when you first create the record.
+
+And, as you can see, the databaseIdentifier is really just an opaque string to YapDatabaseCloudKit. So the string can be whatever you want. YapDatabaseCloudKit doesn't do anything with it besides store it, and invoke your databaseIdentifierBlock (if needed).
+
