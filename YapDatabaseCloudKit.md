@@ -11,6 +11,7 @@ YapDatabaseCloudKit is an extension that allows you to sync your data with Apple
   - [The databaseIdentifier](#The_databaseIdentifier)
 - [MergeBlock](#MergeBlock)
 - [Suspend & Resume](#Suspend_and_Resume)
+- [OperationErrorBlock](#OperationErrorBlock)
 
 <a name="What_you_must_know_about_CloudKit"/>
 ## What you must know about CloudKit
@@ -611,4 +612,3 @@ Thus it doesn't really matter exactly what scenario occurred. You handle them bo
 - Pull the latest changes from the server for the failed CKDatabase / CKRecordZone
 - If there are any changes, then tell YapDatabaseCloudKit to merge the changes you pulled down
 - Tell YapDatabaseCloudKit to resume
-
