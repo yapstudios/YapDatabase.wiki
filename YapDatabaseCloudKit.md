@@ -532,3 +532,83 @@ modifyRecordZonesOperation.modifyRecordZonesCompletionBlock =
 For a complete code example, please see the 'CloudKitTodo' project that comes with the repository. It demonstrates these start-up tasks in full.
 
 You can also use suspend & resume for any other purpose you need. The suspend & resume methods are thread-safe, and may be invoked at anytime.
+
+<a name="OperationErrorBlock"/>
+## OperationErrorBlock
+
+The third (and final) required block is the operationErrorBlock. When YapDatabaseCloudKit goes to push a change-set to the server, it creates a CKModifyRecordsOperation. If that operation comes back with an error from the CloudKit Framework, then YapDatabaseCloudKit automatically suspends itself, and forwards the error to you via the operationErrorBlock. It's your job to look at the errorCode, decide what to do, and resume YapDatabaseCloudKit when ready.
+
+Before we dive into the details, I want to paraphrase what the Apple Engineer said about CloudKit in the WWDC presentation (WWDC 2014 - Introducing CloudKit):
+
+> "For most frameworks, you're told, "You need to handle errors that are returned from our framework." And it's true. But for most frameworks, this error handling is the difference between a good app and a great app. CloudKit is different. CloudKit talks over the network. So with CloudKit, error handling is the difference between a functioning app and a non-functioning app."
+
+So please banish from your mind the idea that the operationErrorBlock isn't important. Or that it's something you can do for a later release. YapDatabaseCloudKit already handles a lot of things for you. And, as you've seen above, the implementation of the recordHandlerBlock & mergeBlock isn't that intense. So the operationErrorBlock is your chance to shine. With Apple's CloudKit service & tools like YapDatabaseCloudKit, the bar has been significantly lowered for anyone who wants to add sync to their app. So spend some time thinking about the various errorCodes you could encounter, and how to handle them. How great will it be when you see reviews of your app in the App Store that say, "Sync just works. Never once had a problem."
+
+Now let's look at a few error codes and how we can handle them:
+
+```objective-c
+YapDatabaseCloudKitOperationErrorBlock opErrorBlock =
+    ^(NSString *databaseIdentifier, NSError *operationError)
+{
+    NSInteger ckErrorCode = operationError.code;
+
+    if (ckErrorCode == CKErrorNetworkUnavailable ||
+        ckErrorCode == CKErrorNetworkFailure)
+    {
+        // What can we do here ?
+    }
+    // ...
+};
+```
+
+One obvious problem we could encounter would be no internet connectivity. To handle this we'll want to monitor the system for changes to connectivity. When we get a notification that indicates the internet may be available again, we can simply resume YapDatabaseCloudKit.
+
+There's a big list of these CKErrorX code's that you should look through. Some of them are obvious as to how you would handle them. Others involve a bit more thought.
+```
+CKErrorZoneBusy = 23, /* The server is too busy to handle this zone operation. Try the operation again in a few seconds. */
+// ...
+CKErrorQuotaExceeded = 25, /* Saving a record would exceed quota */
+```
+
+I'm not going to go over every single error, but I do want to highlight the other most common error:
+```
+CKErrorPartialFailure = 2,  /* Some items failed, but the operation succeeded overall */
+```
+
+This error can be quite common, and is rather easy to handle. If you wish, you can extract from the NSError the exact CKRecordIDs which failed. But here's what YapDatabaseCloudKit does when it encounters this error:
+
+- It extracts all the CKRecordIDs which failed
+- It determines which succeeded
+- It removes all items which succeeded from the change-set
+- It then invokes the operationErrorBlock
+
+The items that failed most likely did so because they were out-of-date. That is, some other device pushed a change to the same item(s), and that change hit the server before yours did. So all you need to do is:
+
+- Pull the latest changes from the server for the failed CKDatabase / CKRecordZone
+- Tell YapDatabaseCloudKit to merge the changes you pull down
+- Tell YapDatabaseCloudKit to resume
+
+Let's look at this in a bit more detail. There are actually two subtly different scenarios, both of which are handled in the same way.
+
+Scenario 1
+- Your device goes to push a change-set to the server.
+- Some other device is also pushing changes to the server.
+- The other device gets there first.
+- Your device gets a CKErrorPartialFailure because one or more records were also modified by the other device that just pushed its changes.
+- Thus you need to go fetch those changes.
+
+Scenario 2
+- You get a notification that another device made changes to the recordZone
+- You begin fetching these changes
+- Your device begins pushing a queued change-set to the server
+- You receive & merge the fetched changes properly with YapDatabaseCloudKit
+- The change-set finally comes back with a CKErrorPartialFailure because one or more records were also modified by the other device that previously pushed its changes. In particular, the changes that you already fetched and merged.
+
+Scenario 2 sounds tricky, but its actually not. Even though YapDatabaseCloudKit already fired the change-set off to the CloudKit Framework, it still allows for its own copy of the change-set to be modified by you because of situations exactly like this. And besides, there really isn't any good way to detect scenario 1 from scenario 2. In fact, scenario 2 could really be scenario 1 in disguise. (I.e. you did just fetch a change-set from the server, but there was another that hit the server moments after that which caused the conflict.)
+
+Thus it doesn't really matter exactly what scenario occurred. You handle them both the same way:
+
+- Pull the latest changes from the server for the failed CKDatabase / CKRecordZone
+- If there are any changes, then tell YapDatabaseCloudKit to merge the changes you pulled down
+- Tell YapDatabaseCloudKit to resume
+
