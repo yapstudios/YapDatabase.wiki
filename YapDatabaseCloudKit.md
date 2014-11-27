@@ -386,8 +386,8 @@ YapDatabaseCloudKit will store the databaseIdentifier alongside the base CKRecor
 
 And, as you can see, the databaseIdentifier is really just an opaque string to YapDatabaseCloudKit. So the string can be whatever you want. YapDatabaseCloudKit doesn't do anything with it besides store it, and invoke your databaseIdentifierBlock (if needed).
 
-<a name="mergeBlock"/>
-#### mergeBlock
+<a name="MergeBlock"/>
+## MergeBlock
 
 The second required block is the mergeBlock. This block is used to merge a CKRecord, which comes from a different device, into the local system. For example, you're fetching changes via CKFetchRecordChangesOperation, and you receive a CKRecord which contains changes to a MyTodo item that were made on another device. The mergeBlock is used to perform two tasks:
 
