@@ -10,6 +10,7 @@ YapDatabaseCloudKit is an extension that allows you to sync your data with Apple
   - [Alternative to recordHandlerBlock](#Alternative_to_recordHandlerBlock)
   - [The databaseIdentifier](#The_databaseIdentifier)
 - [MergeBlock](#MergeBlock)
+- [Suspend & Resume](#Suspend_and_Resume)
 
 <a name="What_you_must_know_about_CloudKit"/>
 ## What you must know about CloudKit
@@ -461,4 +462,72 @@ Two things to notice:
 2. We update both our data model object (MyTodo), and the newLocalRecord
 
 YapDatabaseCloudKit takes care of the rest. If the newLocalRecord no longer contains a key/value pair for firstName, then it will scrap that change, and not bother pushing it to the cloud.
+
+<a name="Suspend_and_Resume"/>
+## Suspend & Resume
+
+YapDatabaseCloudKit can be suspended & resumed at any time. When it's suspended, it continues to do all the things it normally does with one exception: it doesn't try to push any change-sets to the CloudKit server. Thus YapDatabaseCloudKit remains fully functional at all times when it's plugged into YapDatabase as an extension, but if you suspend it then it will temporarily pause uploading any change-sets.
+
+The suspend operation actually works as a counter. That is, every-time you invoke the suspend method, it increments an internal 'suspendCount'. And every-time you invoke the resume method, it decrements the internal 'suspendCount'. When the suspendCount gets back to zero, then YapDatabaseCloudKit resumes uploading change-sets.
+
+```objective-c
+[ydCloudKit suspend]; // state=Suspended, suspendCount=1
+[ydCloudKit suspend]; // state=Suspended, suspendCount=2
+[ydCloudKit resume];  // state=Suspended, suspendCount=1
+[ydCloudKit resume];  // state=Resumed,   suspendCount=0
+```
+
+For convenience, there is also a suspend method that take an increment parameter:
+
+```objective-c
+[ydCloudKit suspend:2]; // state=Suspended, suspendCount=2
+[ydCloudKit resume];    // state=Suspended, suspendCount=1
+[ydCloudKit resume];    // state=Resumed,   suspendCount=0
+```
+
+The suspend & resume operations come in handy for a variety of situations. Let's start by looking at what might need to be done the first time an app is ever launched on a user's phone (in the context of CloudKit):
+
+- We need to create the CKRecordZone(s)
+- We need to create the proper CKSubscription(s), possibly for the recordZone(s)
+- We need to pull the latest changes from the server
+
+Now it doesn't make sense to let YapDatabaseCloudKit upload a record if the record's recordZone doesn't exist yet. The operation would simply fail (error == "recordZone does not exist"). And similarly it might be silly to start uploading change-sets if we're 20 commits behind the server. Probably better to pull all the changes first, resolve any necessary conflicts, and then push our changes.
+
+So what we can do is start YapDatabaseCloudKit in a suspended state. That way it can still be integrated into our database, and do all the things we want it to do. But it will wait until we give it the signal before attempting to push anything to the server:
+
+```objective-c
+cloudKitExtension = [[YapDatabaseCloudKit alloc] initWithRecordHandler:recordHandler
+                                                            mergeBlock:mergeBlock
+                                                   operationErrorBlock:opErrorBlock
+                                                            versionTag:@"1"
+                                                           versionInfo:nil
+                                                               options:options];
+
+[cloudKitExtension suspend]; // Create zone(s)
+[cloudKitExtension suspend]; // Create zone subscription(s)
+[cloudKitExtension suspend]; // Fetch changes from other devices while app wasn't running
+
+[database asyncRegisterExtension:cloudKitExtension withName:Ext_CloudKit completionBlock:^(BOOL ready) {
+	if (!ready) {
+		DDLogError(@"Error registering %@ !!!", Ext_CloudKit);
+	}
+}];
+```
+
+And then you simply invoke resume for each startup task that you need to do. For example:
+
+```objective-c
+modifyRecordZonesOperation.modifyRecordZonesCompletionBlock =
+    ^(NSArray *savedRecordZones, NSArray *deletedRecordZoneIDs, NSError *operationError)
+{
+    if (!operationError)
+    {
+        // ... maybe set flag in database so we know we don't need to do this next time...
+
+        [cloutKitExtension resume]; // decrement suspendCount
+    }
+};
+```
+
+For a complete code example, please see the 'CloudKitTodo' project that comes with the repository. It demonstrates these start-up tasks in full.
 
