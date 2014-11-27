@@ -12,6 +12,7 @@ YapDatabaseCloudKit is an extension that allows you to sync your data with Apple
 - [MergeBlock](#MergeBlock)
 - [Suspend & Resume](#Suspend_and_Resume)
 - [OperationErrorBlock](#OperationErrorBlock)
+- [Attach & Detach](#Attach_and_Detach)
 
 <a name="What_you_must_know_about_CloudKit"/>
 ## What you must know about CloudKit
@@ -614,4 +615,7 @@ Thus it doesn't really matter exactly what scenario occurred. You handle them bo
 - Afterwards tell YapDatabaseCloudKit to resume
 
 Next we're going to discuss some fundamentals about how YapDatabaseCloudKit links items in the database with CKRecords. But after that we're going to dive into the implementation details of how to fetch changes from the server, and how to tell YapDatabaseCloudKit to merge fetched changes.
+
+<a name="Attach_and_Detach"/>
+## Attach & Detach
 
