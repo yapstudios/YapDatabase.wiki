@@ -611,4 +611,7 @@ Thus it doesn't really matter exactly what scenario occurred. You handle them bo
 
 - Pull the latest changes from the server for the failed CKDatabase / CKRecordZone
 - If there are any changes, then tell YapDatabaseCloudKit to merge the changes you pulled down
-- Tell YapDatabaseCloudKit to resume
+- Afterwards tell YapDatabaseCloudKit to resume
+
+Next we're going to discuss some fundamentals about how YapDatabaseCloudKit links items in the database with CKRecords. But after that we're going to dive into the implementation details of how to fetch changes from the server, and how to tell YapDatabaseCloudKit to merge fetched changes.
+
