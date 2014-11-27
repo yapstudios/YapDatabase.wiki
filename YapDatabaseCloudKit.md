@@ -447,7 +447,7 @@ YapDatabaseCloudKitMergeBlock mergeBlock =
         }
 
         for (NSString *localChangedKey in localChangedKeys)
-	{
+        {
             id localChangedValue = [pendingLocalRecord valueForKey:localChangedKey];
             [newLocalRecord setValue:localChangedValue forKey:localChangedKey];
         }
