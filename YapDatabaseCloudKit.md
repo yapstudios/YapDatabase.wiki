@@ -344,8 +344,9 @@ The first parameter is the CKRecord, which you need to set / update. And the sec
 The default databaseIdentifier is nil, which means ```[[CKContainer defaultContainer] privateCloudDatabase]```. Thus if you're only using this particular CloudKit database (the most common), then you don't have to do anything special concerning the databaseIdentifier.
 
 But if you intend to use other CloudKit databases, then it's really easy to do:
-1. Set the databaseIdentifier for any CKRecord's that aren't going to [[CKContainer defaultContainer] privateCloudDatabase].
-2. Set a databaseIdentifierBlock, which maps from the databaseIdentifier string to a CKDatabase.
+
+1. Set a databaseIdentifierBlock, which maps from the databaseIdentifier string to a CKDatabase.
+2. Set the databaseIdentifier for any CKRecord's that aren't going to defaultContainer/privateCloudDatabase.
 
 For example:
 
@@ -353,14 +354,16 @@ For example:
 YapDatabaseCloudKitDatabaseIdentifierBlock databaseIdentifierBlock;
 databaseIdentifierBlock = ^CKDatabase* (NSString *databaseIdentifier){
 
-    if ([databaseIdentifier isEqualToString:@"public])
+    if ([databaseIdentifier isEqualToString:@"public"])
         return [[CKContainer defaultContainer] publicCloudDatabase];
     else
         return nil;
 };
+```
 
 You pass the databaseIdentifierBlock to YapDatabaseCloudKit via its init method. And then you specify the databaseIdentifier from within the recordHandlerBlock like so:
 
+```objective-c
 ^(CKRecord *__autoreleasing *inOutRecordPtr, YDBCKRecordInfo *recordInfo,
   NSString *collection, NSString *key, MyTodo *todo)
 {
@@ -381,4 +384,3 @@ You pass the databaseIdentifierBlock to YapDatabaseCloudKit via its init method.
 YapDatabaseCloudKit will store the databaseIdentifier alongside the base CKRecord. And when it invokes the recordHandlerBlock due to a modified item, it will pass the base CKRecord, and will have the previous databaseIdentifier already set in recordInfo.databaseIdentifier. So you really only need to set recordInfo.databaseIdentifier once, when you first create the record.
 
 And, as you can see, the databaseIdentifier is really just an opaque string to YapDatabaseCloudKit. So the string can be whatever you want. YapDatabaseCloudKit doesn't do anything with it besides store it, and invoke your databaseIdentifierBlock (if needed).
-
