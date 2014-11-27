@@ -531,3 +531,4 @@ modifyRecordZonesOperation.modifyRecordZonesCompletionBlock =
 
 For a complete code example, please see the 'CloudKitTodo' project that comes with the repository. It demonstrates these start-up tasks in full.
 
+You can also use suspend & resume for any other purpose you need. The suspend & resume methods are thread-safe, and may be invoked at anytime.
