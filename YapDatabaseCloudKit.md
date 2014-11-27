@@ -6,6 +6,8 @@ YapDatabaseCloudKit is an extension that allows you to sync your data with Apple
 - [Understanding YapDatabaseCloudKit Internals](#Understanding_YapDatabaseCloudKit_Internals)
 - [YapDatabaseCloudKit API](#YapDatabaseCloudKit_API)
   - [RecordHandlerBlock](#RecordHandlerBlock)
+  - [The PostSanitizer](#The_PostSanitizer)
+  - [Alternative to recordHandlerBlock](#Alternative_to_recordHandlerBlock)
 
 <a name="What_you_must_know_about_CloudKit"/>
 ## What you must know about CloudKit
@@ -99,3 +101,207 @@ There are only 3 blocks that you need to implement in order to start using YapDa
 
 <a name="RecordHandlerBlock"/>
 #### RecordHandlerBlock
+
+The recordHandlerBlock is the primary mechanism that is used to tell YapDatabaseCloudKit about CKRecord changes. That is, as you make changes to your own custom data model objects, you can use the recordHandlerBlock to tell YapDatabaseCloudKit about the changes that were made by handing it CKRecords. Here's the general idea:
+  
+- You update an object in the database via the normal setObject:forKey:inCollection method
+- Since YapDatabaseCloudKit is an extension, it's automatically notified that you modified an object
+- YapDatabaseCloudKit then invokes the recordHandler, and passes you the modified object, along with an empty base CKRecord (if available), and asks you to set the proper values on the record
+- Afterwards, the extension will check to see if it needs to upload the CKRecord (if it has changes), and handles the rest if it does
+
+This all sounds very abstract, so let's jump ahead a few steps and show some code. Then we'll go over the code and fill in all the details.
+
+```objective-c
+YapDatabaseCloudKitRecordHandler *recordHandler = [YapDatabaseCloudKitRecordHandler withObjectBlock:
+    ^(CKRecord *__autoreleasing *inOutRecordPtr, YDBCKRecordInfo *recordInfo,
+      NSString *collection, NSString *key, id object)
+{
+    // We're only syncing todo items (for now)
+    if (![object isKindOfClass:[MyTodo class]])
+    {
+        // This object isn't included in our CloudKit related activities
+        return;
+    }
+
+    __unsafe_unretained MyTodo *todo = (MyTodo *)obj;
+
+    CKRecord *record = inOutRecordPtr ? *inOutRecordPtr : nil;
+    if (record &&                                 // not a newly inserted object 
+        (todo.hasChangedProperties == NO) &&      // nothing was changed in the todo object
+        (recordInfo.changedKeysToRestore == nil)) // and we don't need to restore "truth" values
+    {
+        // Thus we don't have any changes we need to push to the cloud
+        return;
+    }
+
+    // The CKRecord will be nil when we first insert an object into the database.
+    // Or if we've never included this item for syncing before.
+    //
+    // Otherwise we'll be handed a base CKRecord, with only the proper CKRecordID
+    // and the sync metadata set.
+
+    BOOL isNewRecord = NO;
+
+    if (record == nil)
+    {
+        CKRecordZoneID *zoneID =
+          [[CKRecordZoneID alloc] initWithZoneName:@"zone1" ownerName:CKOwnerDefaultName];
+
+        CKRecordID *recordID = [[CKRecordID alloc] initWithRecordName:todo.uuid zoneID:zoneID];
+
+        record = [[CKRecord alloc] initWithRecordType:@"todo" recordID:recordID];
+
+        *inOutRecordPtr = record;
+        isNewRecord = YES;
+    }
+
+    id <NSFastEnumeration> properties = nil;
+
+    if (recordInfo.changedKeysToRestore)
+    {
+        // We need to restore "truth" values for YapDatabaseCloudKit.
+        // This happens when the extension is restarted,
+        // and it needs to restore its change-set queue (to pick up where it left off).
+
+        properties = recordInfo.changedKeysToRestore;
+    }
+    else if (isNewRecord)
+    {
+        // This is a CKRecord for a newly inserted todo item.
+        // So we want to get every single property,
+        // including those that are read-only, and may have been set directly via the init method.
+
+        properties = todo.allProperties;
+    }
+    else
+    {
+        // We changed one or more properties of our Todo item.
+        // So we need to copy these changed values into the CKRecord.
+        // That way YapDatabaseCloudKit can handle syncing it to the cloud.
+
+        properties = todo.changedProperties;
+    }
+
+    for (NSString *propertyName in properties)
+    {
+        id value = [todo valueForKey:propertyName];
+        [record setValue:value forKey:propertyName];
+    }
+}];
+```
+
+The recordHandlerBlock is where you hand-off changes you made to YapDatabaseCloudKit. If this was english, and not code, the recordHandlerBlock would be the following conversation:
+
+- Hey, I noticed that you just modified that Todo item.
+- Do you have any changes you'd like me to sync to the CloudKit server?
+- If so, just fill out this CKRecord for me and I'll take care of the rest.
+
+Or alternatively:
+
+- Hey, during the last app run, you told me to upload the "isCompleted" property of this Todo item.
+- I didn't get a chance to sync that because the device was in airplane mode.
+- So could you please tell me what the value of this property is?
+- Just put the value in this here CKRecord and I'll take care of the rest.
+
+If you inspected the code carefully, you probably have a rather important question at this point:
+
+_How do I know which properties were changed on an object, within the context of the recordHandlerBlock ?_
+
+I have an example solution for this. One that will make things incredibly easy for you. But before I present it I want to re-iterate something about YapDatabase really quick.
+
+As you might recall from the [Storing Objects](https://github.com/yapstudios/YapDatabase/wiki/Storing-Objects) wiki, YapDatabase doesn't care what kind of objects you use. As long as you can serialize & deserialize the object, YapDatabase will happily store it for you.
+
+Similarly YapDatabaseCloudKit doesn't care what kind of objects you use. As long as you can get the values into a CKRecord, and hand that CKRecord over to YapDatabaseCloudKit, it will happily sync it for you.
+
+The YapDatabase project includes sample code for a MyDatabaseObject class ([.h](https://github.com/yapstudios/YapDatabase/blob/2.6/Examples/MyDatabaseObjectExample/MyDatabaseObject.h), [.m](https://github.com/yapstudios/YapDatabase/blob/2.6/Examples/MyDatabaseObjectExample/MyDatabaseObject.m)). This is a really small, really simple piece of code that provides support for two things. First, it allows you to make objects immutable (via a makeImmutable method). And if you attempt to modify any property of the object after making the object immutable, it will throw an exception. It does this using some simple key-value observing (KVO). And this immutability technique is something we discuss in other wiki articles in order to provide better concurrency, and a safer multi-threaded environment.
+
+This class also has a changedProperties method. The same simple KVO it uses to make sure you're not mutating an immutable object is used to track what it is you have been mutating. So you can just invoke this method to find out what's changed.
+
+I recommend taking the MyDatabaseObject class and integrating it into your project. Rename it. Give it the same prefix you're using for your other object classes. Tweak it to fit your needs. Make it your own. And then use it as the base class for anything where it could be helpful. Which obviously includes stuff you'll be wanting to sync with CloudKit. It you choose to go this route, then the sample recordHandlerBlock above will look very similar to your version.
+
+<a name="The_PostSanitizer"/>
+#### The PostSanitizer
+
+If you choose to go the MyDatabaseObject route (or something similar), then I wanted to point out a neat trick you can use to ensure your objects remain "clean". Starting in v2.6, YapDatabase supports a PreSanitizer block & PostSanitizer block. Basically, when you invoke the method ```setObject:forKey:inCollection:```:
+
+The PreSanitizer runs:
+- before the object is serialized
+- before the object is put into the cache
+- before the object is passed to the extensions
+
+The PostSanitizer runs:
+- after the object is serialized
+- after the object is put into the cache
+- after the object is passed to the extensions
+
+The PreSanitizer allows you to modify or replace the object. And the PostSanitizer just lets you modify the object, in order to perform cleanup after the object has cycled through the system. So, if you're using MyDatabaseObject, or something similar, you can do something like this:
+
+```objective-c
+YapDatabasePostSanitizer postSanitizer = ^(NSString *collection, NSString *key, id object){
+	
+    if ([object isKindOfClass:[MyDatabaseObject class]])
+    {
+        [object clearChangedProperties];
+    }
+};
+
+database = [[YapDatabase alloc] initWithPath:databasePath
+                                  serializer:serializer
+                                deserializer:deserializer
+                                preSanitizer:preSanitizer
+                               postSanitizer:postSanitizer
+                                     options:nil];
+
+```
+
+The idea is quite simple. You likely already have code somewhat similar to this throughout your application:
+
+```objective-c
+[databaseTransaction asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
+
+    MyTodo *todo = [transaction objectForKey:todoID inCollection:@"todos"];
+    todo = [todo copy]; // make mutable copy
+    todo.isComplete = YES;
+    
+    [transaction setObject:todo forKey:todoID inCollection:@"todos"];
+}];
+```
+
+What will happen is the following:
+- When todo.isComplete is changed, then todo.changedProperties becomes {[ "isComplete" ]}
+- When setObject:forKey:inCollection is invoked, the method internals forward the todo item to YapDatabaseCloudKit
+- And YapDatabaseCloudKit invokes the recordHandlerBlock with the todo
+- The recordHandlerBlock sees that todo.changedProperties == {[ "isComplete" ]}, and so sets the record.isComplete value appropriately
+- The setObject:forKey:inCollection: method invokes the PostSanitizer at the end of its routine, and the changedProperties are cleared
+- Thus the todo item is "cleaned" and ready to be modified again
+
+Long story short: When you combine the recordHandler, MyDatabaseObject, & PostSanitizer, you get a lot of functionality for free.
+
+<a name="Alternative_to_recordHandlerBlock"/>
+#### Alternative to recordHandlerBlock
+
+The recommendation above is one option. But it's certainly not the only one. You're welcome to substitute your own solution. Perhaps you already have your own system for achieving the same thing. Or perhaps there's a much better open source "base class" which provides everything MyDatabaseObject does and much more. And it's faster, and it makes you coffee! If so then forget MyDatabaseObject, go use that!
+  
+_Do I have to use the recordHandlerBlock? In my situation it would be easier if I could just straight hand you a CKRecord myself._
+
+That's supported too !
+
+I mentioned the recordHandlerBlock first because, in my opinion, that is both the simplest and most elegant system for updating a CKRecord. But it may not always be feasible. Sure it's great for your own custom data model objects, where you control the whole stack. But what about those situations in which you're storing objects you didn't design? Or perhaps there are some weird migration issues you need to handle. Or you just have some development cycle tasks that you need to "once-off" and be done.
+
+And so the API allows you to directly hand it a modified CKRecord whenever you want:
+
+```objective-c
+[databaseConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
+
+    [transaction enumerateKeysAndObjectsInCollection:@"todos" withBlock:^(NSString *key, MyTodo *todo, BOOL **stop){
+    
+        BOOL completed = todo.isCompleted;
+        CKRecord *record = [[transaction ext:@"cloudKit"] recordForKey:key inCollection:@"todos"];
+        
+        [record setObject:nil forKey:@"isCompeted"]; // Typo, forgot the 'l'
+        [record setObject:completed forKey:@"isCompleted"];
+        
+        [[transaction ext:@"cloudKit"] saveRecord:record databaseIdentifier:nil];
+    }];
+}];
+```
