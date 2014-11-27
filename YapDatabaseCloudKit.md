@@ -1,0 +1,101 @@
+_You're 3 blocks away from supporting CloudKit in your app._
+
+YapDatabaseCloudKit is an extension that allows you to sync your data with Apple's CloudKit system.
+
+- [What you must know about CloudKit](#What_you_must_know_about_CloudKit)
+- [Understanding YapDatabaseCloudKit Internals](#Understanding_YapDatabaseCloudKit_Internals)
+- [YapDatabaseCloudKit API](#YapDatabaseCloudKit_API)
+  - [RecordHandlerBlock](#RecordHandlerBlock)
+
+<a name="What_you_must_know_about_CloudKit"/>
+## What you must know about CloudKit
+
+CloudKit is a new technology, announced at WWDC 2014. And being new it naturally comes with a degree of misinformation. This is possibly exasperated by the fact that Apple has had similar technologies in the past, albeit with drastically different API's. So I feel it's important to clarify several points concerning CloudKit before we move on to YapDatabaseCloudKit details.
+
+Apple is very explicit about what CloudKit is, and is not. From Apple's documentation:
+
+- "CloudKit is not a way to store data locally."
+- "CloudKit is not meant to replace your app’s existing data model objects."
+- "CloudKit is a service for moving data to and from the cloud."
+- "The classes of the CloudKit framework are not meant to be subclassed."
+
+There are two very important takeaways from this:
+
+1. CloudKit is not a local database.
+
+  The CloudKit framework is a transport mechanism to get your data uploaded & downloaded. In fact, Apple even goes so far as to say "[CloudKit] provides minimal offline caching support". So YapDatabase is naturally complementary to the CloudKit service by providing the missing local storage component.
+
+2. CKRecord is not meant to be your data model object.
+
+  CKRecords are at the heart of all data transactions in CloudKit. But "the CKRecord class does not support any special customizations and should not be subclassed." (You'll notice this is a drastic departure from NSManagedObject.) In other words, Apple wants you to use your own data model classes. And then, when you're ready to sync that data up to the cloud, you copy the values from your own data model objects into a CKRecord, and then you hand that CKRecord off to the CloudKit framework.
+
+  It works the same way in the other direction. When you pull down data from the cloud, you'll be handed CKRecord objects. But Apple doesn't recommend you use these directly. They want you to copy the information out of the CKRecord into your own data model objects.
+
+  Again YapDatabase provides the perfect complement to CloudKit. With YapDatabase, you can store any kind of object. So you can create plain ole' object classes, tailored to fit your data model needs, and store that in YapDatabase. And then you can use YapDatabaseCloudKit to provide the hand-off between your objects and corresponding CKRecords.
+
+I hope this helps to clarify any confusion (if you had any at all). Going forward we'll be discussing YapDatabaseCloudKit, and how it integrates YapDatabase (local storage) with CloudKit (cloud storage). A familiarity with CloudKit is assumed. So if you haven't already, you may want to take a look at Apple's own documentation, or WWDC videos, concerning CloudKit. As usual, they've done an amazing job with the docs, so I won't bother attempting to "out-doc" them. (I'd lose.)
+
+<a name="Understanding_YapDatabaseCloudKit_Internals"/>
+## Understanding YapDatabaseCloudKit Internals
+
+There are 2 components to a CKRecord. The first is the set of key/value pairs that you provide. So you decide the key names, class types, and values that make up the data portion of a CKRecord. The second is the sync related metadata, which is mostly visible to us, but remains completely immutable to us. For example, every CKRecord has a 'recordChangeTag':
+  
+> "Every time a record is saved, the server updates the record’s change token to a new value. When you save your instance of the record to the server, the server compares the token in your record with the token on the server. If the two tokens match, the server knows that you modified the latest version of the record and that your changes can be applied right away."
+
+Only the CloudKit framework is capable of setting this value. This is important to understand, because it means that CKRecords aren't completely ephemeral. We're expected to store at least the metadata information for a CKRecord, so that when we make future modifications, we can present a CKRecord to the server with the proper sync related metadata (like the recordChangeTag). Luckily Apple provides a method which allows us to encode ONLY this metadata: ```encodeSystemFieldsWithCoder```:
+
+> "Use this method to encode only the system-provided metadata associated with the record."
+
+YapDatabaseCloudKit uses this method to store the "base" record for you. So if you insert a new object in YapDatabase, and create a corresponding new CKRecord, then YapDatabaseCloudKit will automatically:
+  
+- Store the "base" CKRecord for you (system fields only, not the key/value stuff)
+- Push the CKRecord up to the cloud
+- Automatically update the "base" CKRecord when Apple gives it back to us via the completion block (with updated sync metadata)
+
+Thus your data isn't being needlessly duplicated in the database. Your key/value pairs live in your own data model objects. And YapDatabaseCloudKit handles storing the base CKRecords and storing/managing "the queue".
+
+YapDatabaseCloudKit also manages persisting your "queue". That is, as you make changes to your objects locally, you're essentially generating CKModifyRecordsOperation(s). (i.e. pushing the changes to the cloud) But we can't simply assume these operations succeed. An internet connection might not be available. Or the network goes down mid upload. Or the app crashes. Or the change might fail because of a conflict. Etc, etc. So YapDatabaseCloudKit persists your "change-set queue" for you. That way if an upload fails because of a down network or an app crash, then it can properly pick-up where it left off when the network comes back up or the app is relaunched.
+
+What's nice is that YapDatabaseCloudKit operates within the same atomic commit you're using to modify your model object. That is, when you create a readWriteTransaction, either the transaction will complete 100%, or not at all. (That's what 'atomic' means.) You don't have to worry about your data being in an inconsistent state. And this transaction includes both the changes you made to your object(s), and the "change-set" that you instruct YapDatabaseCloudKit to push to the server. Meaning that if your commit succeeds, your user will see the update within the UI. And if the commit succeeds, you know YapDatabaseCloudKit has the written the queued change-set to the database too. So "what they see is what they get". (Eventually... once the upload makes it to the server.)
+
+And YapDatabaseCloudKit optimizes the storage of these "change-sets". It's quite simple conceptually. The values that exist in your native data model object represent "truth". Where the term "truth" here represents truth locally. (On this device / in this database) The idea is that YapDatabaseCloudKit doesn't need to store "truth", since it's already stored elsewhere, and it can retrieve/restore the truth value anytime it likes. Let's look at a concrete example:
+  
+Say you have a contact object in your database which you're syncing with CloudKit. The value of the "firstName" property for a particular contact is "Robert". Then the user modifies the contact, changes the firstName to "Robby", and hits save. At this point you perform a readWriteTransaction, and change contact.firstName to "Robby". This also creates a corresponding "modified" CKRecord with one key/value pair, representing the change that was made. (<CKRecord changedKeyPairs={ "firstName" : "Robby" }>) So YapDatabaseCloudKit will end up storing something like this:
+  
+  - ```ChangeSet[0]: databaseIdentifier=X, changes=[ {obj_rowid=Y, ckrecord_rowid=Z, changedKeys=["firstName"]} ]```
+
+So the idea here is that it doesn't need to duplicate the value of the changed property. It really only needs to store the changed property name. And if the app crashes, then on relaunch it can easily restore the value of the "firstName" property.  The end result being an optimization on what's written to disk, without any sacrifices being made on the part of reliability.
+
+Now let's say that the change-set didn't get pushed to the server because the device wasn't connected to the internet. And then the user makes another change to the same contact. It changes the firstName property from "Robby" to "Robbie" and hits save. Again you perform a readWriteTransaction, and change the firstName property, this time to "Robbie". And again a corresponding "modified" CKRecord is generated representing the change. (<CKRecord changedKeyPairs={ "firstName" : "Robbie" }>) But this time YapDatabaseCloudKit sees a "truth conflict", and modifies the previous change-set in addition to saving the new change-set:
+  
+  - ```ChangeSet[0]: databaseIdentifier=X, changes=[ {obj_rowid=Y, ckrecord_rowid=Z, changedKeyPairs={"firstName":"Robby"}} ]```
+  - ```ChangeSet[1]: databaseIdentifier=X, changes=[ {obj_rowid=Y, ckrecord_rowid=Z, changedKeys=["firstName"]} ]```
+  
+So YapDatabaseCloudKit can optimize the storage of "truth" values, while still preserving the order of changes, and their values along the way.
+
+_But why doesn't YapDatabaseCloudKit just drop the first change-set, or like merge the two?_
+
+This is an advanced topic. Conceptually this is possible. But there are also a ton of related edge cases. Like if the value represented a foreign key. In which case we need to be sure the represented foreign object hits the cloud before, or in the same push, as the corresponding foreign key. This topic will be discussed later. But for now, let's concentrate on walking before we run.
+
+This should give you a high level overview of what YapDatabaseCloudKit stores, and more importantly, what it does not store. The main takeaways (the good news) is:
+  
+- YapDatabaseCloudKit allows me to use native data model objects, tailored to my needs
+- YapDatabaseCloudKit handles the majority of the CKRecord stuff
+- YapDatabaseCloudKit optimizes the storage of CKRecords
+- YapDatabaseCloudKit stores my "change-sets" within the same atomic transaction in which I create them
+- YapDatabaseCloudKit even optimizes the storage of these "change-sets" automatically
+- The basic principles follow Apple's guidelines on how to use CloudKit
+
+Now let's dive into YapDatabaseCloudKit's API.
+
+<a name="YapDatabaseCloudKit_API"/>
+## YapDatabaseCloudKit API
+
+There are only 3 blocks that you need to implement in order to start using YapDatabaseCloudKit. They are:
+
+- The recordHandlerBlock, which is used to copy values from your custom objects into a CKRecord, in order to push that CKRecord up to the cloud.
+- The mergeBlock, which is used to merge the changes from other devices into your local data store.
+- The operationErrorBlock, which is used to handle various errors.
+
+<a name="RecordHandlerBlock"/>
+#### RecordHandlerBlock
