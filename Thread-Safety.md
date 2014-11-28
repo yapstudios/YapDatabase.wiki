@@ -161,7 +161,7 @@ The **recommended practice** is to make copies of your objects before you modify
 
 If you follow this simple guideline, you generally won't have to worry about thread-safety. Even when your objects are mutable.
 
-If fact, if you follow this simple guideline, YapDatabase has additional performance optimizations you can enable to speed up your database.  See the [Performance Pro](https://github.com/yaptv/YapDatabase/wiki/Performance-Pro) article for additional details.
+If fact, if you follow this simple guideline, YapDatabase has additional performance optimizations you can enable to speed up your database.  See the [Object Policy](https://github.com/yapstudios/YapDatabase/wiki/Object-Policy) article for additional details.
 
 ***
 ### Thinking, asynchronous & synchronous
