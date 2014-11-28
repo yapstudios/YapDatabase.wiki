@@ -369,7 +369,7 @@ You pass the databaseIdentifierBlock to YapDatabaseCloudKit via its init method.
 
 ```objective-c
 ^(CKRecord *__autoreleasing *inOutRecordPtr, YDBCKRecordInfo *recordInfo,
-  NSString *collection, NSString *key, MyTodo *todo)
+  NSString *collection, NSString *key, id object)
 {
     // ...
 
