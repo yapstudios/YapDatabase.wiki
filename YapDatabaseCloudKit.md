@@ -688,7 +688,7 @@ Also handy for a number of situations:
 
 The "association" mechanism of YapDatabaseCloudKit is quite flexible. This gives you a degree of freedom to diverge your local data model(s) from an "already-set-in-stone" CKRecord format. In particular, you are free to associate multiple objects within YapDatabase with the same CKRecord. This is not only possible, but fully supported by YapDatabaseCloudKit.
 
-For example, one might have a base MyContact object, with each address is stored separately in a MyAddress object. But not so with the CKRecord. Instead it just has a single "address" property on the contact. Not a problem. You can associate the main MyAddress object with the same CKRecord as the MyContact. Thus updating this MyAddress objects will result in updating the appropriate CKRecord.
+For example, one might have a base MyContact object, with each address stored separately in a MyAddress object. But not so with the CKRecord. Instead it just has a single "address" property on the contact. Not a problem. You can associate the main MyAddress object with the same CKRecord as the MyContact. Thus updating this MyAddress objects will result in updating the appropriate CKRecord.
 
 This works by using a retainCount-like scheme, referred to within YapDatabaseCloudKit as the ownerCount. Thus if you associate two objects in the database with a CKRecord, and then proceed to delete one of the objects, the CKRecord simply has its ownerCount decremented to 1. Of course, once the ownerCount drops to zero, the CKRecord is deleted from the sqlite database, as you would imagine. (Whether or not YapDatabaseCloudKit attempts to push a deleted CKRecordID depends on how you did the detaching.)
 
