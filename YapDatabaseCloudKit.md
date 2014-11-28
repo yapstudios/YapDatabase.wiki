@@ -618,3 +618,69 @@ Next we're going to discuss some fundamentals about how YapDatabaseCloudKit link
 
 <a name="Attach_and_Detach"/>
 ## Attach & Detach
+
+YapDatabaseCloudKit works by associating one or more objects in the database with a CKRecord. The act of associating a row in the database with a CKRecord is referred to as "attaching". And similarly, the act of un-associating a row in the database with a CKRecord is referred to as "detaching".
+
+You can perform these actions implicitly via the recordHandlerBlock. Or you can perform the actions explicitly using the attach & detach methods in the YapDatabaseCloudKitTransaction API.
+
+We'll start by discussing the implicit actions, which represent the common-case handling. Then we'll discuss the explicit API, and its advanced options.
+
+Let's say you insert an new Todo item into the database:
+
+```objective-c
+[databaseTransaction asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
+
+    MyTodo *todo = [[MyTodo alloc] init];
+    todo.title = @"Pick up eggs";
+    todo.isComplete = NO;
+
+    [transaction setObject:todo forKey:todo.uuid inCollection:@"todos"];
+}];
+```
+
+The act of inserting this new item will automatically invoke the recordHandlerBlock. And your recordHandlerBlock creates a new CKRecord (for the newly inserted todo item), populates the CKRecord with the proper key/value pairs, and hands this CKRecord to YapDatabaseCloudKit. Thus the MyTodo item is now "attached" to the CKRecord. To be more precise, the row in the main database table (represented by the collection/key tuple) is now associated with the row in the record table (represented by the CKRecordID/databaseIdentifier tuple).
+
+And when you first create & attach a CKRecord in this manner (via the recordHandlerBlock), YapDatabaseCloudKit automatically adds the CKRecord to the change-set, and queues it for upload to the CloudKit server.
+
+In the future, when you modify the todo item, YapDatabaseCloudKit can quickly & easily lookup the associated CKRecord & databaseIdentifier associated with the todo item.
+
+And when you delete the todo item from the database, YapDatabaseCloudKit will see that the deleted row had an associated CKRecord. So it automatically marks the CKRecordID as deleted, adds this to the change-set, and queues it for upload to the CloudKit server.
+
+These are the default/implicit actions. And they work well for the common-case. For more advanced operations there is the attach & detach methods.
+
+```objective-c
+- (BOOL)attachRecord:(CKRecord *)record
+  databaseIdentifier:(NSString *)databaseIdentifier
+              forKey:(NSString *)key
+        inCollection:(NSString *)collection
+  shouldUploadRecord:(BOOL)shouldUploadRecord;
+```
+
+The attach method allows you to make an explicit association without going through the recordHandlerBlock. There are a number of situations in which this comes in handy:
+
+1. You want to start using CloudKit, and you already have a database full of objects you'd like to sync. So you can enumerate those objects, create the appropriate initial CKRecords, and attach them to the object. At the same time you also tell YapDatabaseCloudKit to upload the record(s) for you.
+
+2. You've already been using CloudKit, but you've been doing all the work by hand. Now you'd like to start using YapDatabaseCloudKit. You can use this method to hand over the reins to YapDatabaseCloudKit. So you can enumerate all those CKRecord's you've been managing by hand, invoke this method, and set 'shouldUploadRecord' to NO for any "clean" records, and YES for any "dirty" records that still need to be pushed.
+
+3. A different device created a new todo item, and you discovered it via a CKFetchRecordChanges operation. So what you want to do is create a new MyTodo item in the database. And also associate it with the CKRecord you have in your hand. (We'll go over exactly how to do this in the next section, including a code example.)
+
+There is also a corresponding detach method:
+
+```objective-c
+- (void)detachRecordForKey:(NSString *)key
+              inCollection:(NSString *)collection
+         wasRemoteDeletion:(BOOL)wasRemoteDeletion
+      shouldUploadDeletion:(BOOL)shouldUploadDeletion;
+```
+
+Also handy for a number of situations:
+
+1. You need to perform some migration work for version 2 of your app. In particular, you're moving a bunch of existing CKRecords into a new zone. The native data model objects won't change. But you need to detach them from the old CKRecordID (with the old zone) in order to attach them to their new CKRecordID (with the new zone).
+
+2. You app allows users to specify where they want their todo items stored: local or cloud. A user has a todo item for "pickup diamond earrings for wife's b-day". But oops, they stored it in the cloud. Which means his wife can see it, since they share the same iCloud account. So he switches it to local storage. Meaning we need to delete the association, and delete the CKRecord from the cloud, but not delete the local MyTodo item. This method is one way of achieving all that.
+
+3. We discovered that a todo item was deleted by another device. We need to delete the corresponding local MyTodo item. But we also want to make sure YapDatabaseCloudKit understands that the CKRecord was already deleted remotely, so it doesn't try to also deleted it. (We'll go over exactly how to do this in the next section, including a code example.)
+
+<a name="Multiple_Objects_per_CKRecord"/>
+#### Multiple Objects per CKRecord
+
