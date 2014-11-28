@@ -229,12 +229,12 @@ I recommend taking the MyDatabaseObject class and integrating it into your proje
 
 If you choose to go the MyDatabaseObject route (or something similar), then I wanted to point out a neat trick you can use to ensure your objects remain "clean". Starting in v2.6, YapDatabase supports a PreSanitizer block & PostSanitizer block. Basically, when you invoke the method ```setObject:forKey:inCollection:```:
 
-The PreSanitizer runs:
+The PreSanitizer runs at the beginning of the method:
 - before the object is serialized
 - before the object is put into the cache
 - before the object is passed to the extensions
 
-The PostSanitizer runs:
+The PostSanitizer runs at the end of the method:
 - after the object is serialized
 - after the object is put into the cache
 - after the object is passed to the extensions
