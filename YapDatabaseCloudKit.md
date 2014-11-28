@@ -660,7 +660,7 @@ The attach method allows you to make an explicit association without going throu
 
 1. You want to start using CloudKit, and you already have a database full of objects you'd like to sync. So you can enumerate those objects, create the appropriate initial CKRecords, and attach them to the object. At the same time you also tell YapDatabaseCloudKit to upload the record(s) for you.
 
-2. You've already been using CloudKit, but you've been doing all the work by hand. Now you'd like to start using YapDatabaseCloudKit. You can use this method to hand over the reins to YapDatabaseCloudKit. So you can enumerate all those CKRecord's you've been managing by hand, invoke this method, and set 'shouldUploadRecord' to NO for any "clean" records, and YES for any "dirty" records that still need to be pushed.
+2. You've already been using CloudKit, but you've been doing all the work by hand. Now you'd like to start using YapDatabaseCloudKit. You can use this method to hand over the reins. So you enumerate all those CKRecord's you've been managing by hand, invoke this method, and set 'shouldUploadRecord' to NO for any "clean" records, and YES for any "dirty" records that still need to be pushed.
 
 3. A different device created a new todo item, and you discovered it via a CKFetchRecordChanges operation. So what you want to do is create a new MyTodo item in the database. And also associate it with the CKRecord you have in your hand. (We'll go over exactly how to do this in the next section, including a code example.)
 
