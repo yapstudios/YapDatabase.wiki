@@ -322,7 +322,7 @@ YapDatabaseCloudKit supports all these CloudKit databases. And it supports using
 
 ```objective-c
 ^(CKRecord *__autoreleasing *inOutRecordPtr, YDBCKRecordInfo *recordInfo,
-  NSString *collection, NSString *key, MyTodo *todo)
+  NSString *collection, NSString *key, id object)
 ```
 
 The first parameter is the CKRecord, which you need to set / update. And the second parameter is a YDBCKRecordInfo:
