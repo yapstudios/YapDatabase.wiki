@@ -218,7 +218,7 @@ As you might recall from the [Storing Objects](https://github.com/yapstudios/Yap
 
 Similarly YapDatabaseCloudKit doesn't care what kind of objects you use. As long as you can get the values into a CKRecord, and hand that CKRecord over to YapDatabaseCloudKit, it will happily sync it for you.
 
-The YapDatabase project includes sample code for a MyDatabaseObject class ([.h](https://github.com/yapstudios/YapDatabase/blob/2.6/Examples/MyDatabaseObjectExample/MyDatabaseObject.h), [.m](https://github.com/yapstudios/YapDatabase/blob/2.6/Examples/MyDatabaseObjectExample/MyDatabaseObject.m)). This is a really small, really simple piece of code that provides support for two things. First, it allows you to make objects immutable (via a makeImmutable method). And if you attempt to modify any property of the object after making the object immutable, it will throw an exception. It does this using some simple key-value observing (KVO). And this immutability technique is something we discuss in other wiki articles in order to provide better concurrency, and a safer multi-threaded environment.
+The YapDatabase project includes sample code for a MyDatabaseObject class ([.h](https://github.com/yapstudios/YapDatabase/blob/2.6/Examples/MyDatabaseObjectExample/MyDatabaseObject.h), [.m](https://github.com/yapstudios/YapDatabase/blob/2.6/Examples/MyDatabaseObjectExample/MyDatabaseObject.m)). This is a really small, really simple piece of code that provides support for two things. First, it allows you to make objects immutable (via a makeImmutable method). And if you attempt to modify any property of the object after making the object immutable, it will throw an exception. It does this using some simple key-value observing (KVO). And this immutability technique is something we discuss in other [wiki](https://github.com/yapstudios/YapDatabase/wiki/Thread-Safety) [articles](https://github.com/yapstudios/YapDatabase/wiki/Object-Policy) in order to provide better concurrency, and a safer multi-threaded environment.
 
 This class also has a changedProperties method. The same simple KVO it uses to make sure you're not mutating an immutable object is used to track what it is you have been mutating. So you can just invoke this method to find out what's changed.
 
@@ -618,4 +618,3 @@ Next we're going to discuss some fundamentals about how YapDatabaseCloudKit link
 
 <a name="Attach_and_Detach"/>
 ## Attach & Detach
-
