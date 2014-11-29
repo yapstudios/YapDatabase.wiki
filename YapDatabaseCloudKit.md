@@ -664,7 +664,7 @@ The attach method allows you to make an explicit association without going throu
 
 2. You've already been using CloudKit, but you've been doing all the work by hand. Now you'd like to start using YapDatabaseCloudKit. You can use this method to hand over the reins. So you enumerate all those CKRecord's you've been managing by hand, invoke this method, and set 'shouldUploadRecord' to NO for any "clean" records, and YES for any "dirty" records that still need to be pushed.
 
-3. A different device created a new todo item, and you discovered it via a CKFetchRecordChanges operation. So what you want to do is create a new MyTodo item in the database. And also associate it with the CKRecord you have in your hand. (We'll go over exactly how to do this in the next section, including a code example.)
+3. A different device created a new todo item, and you discovered it via a CKFetchRecordChangesOperation. So what you want to do is create a new MyTodo item in the database. And also associate it with the CKRecord you have in your hand. (We'll go over exactly how to do this in the next section, including a code example.)
 
 There is also a corresponding detach method:
 
@@ -692,3 +692,27 @@ For example, one might have a base MyContact object, with the address stored sep
 
 This works by using a retainCount-like scheme, referred to within YapDatabaseCloudKit as the ownerCount. Thus if you associate two objects in the database with the same CKRecord, and then proceed to delete one of the objects, the associated CKRecord simply has its ownerCount decremented from 2 to 1. Of course, once the ownerCount drops to zero, the CKRecord is deleted from the sqlite database, as you would imagine. (Whether or not YapDatabaseCloudKit attempts to push a deleted CKRecordID depends on how you did the detaching.)
 
+<a name="Fetching_Record_Changes"/>
+## Fetching Record Changes
+
+With the CloudKit Framework you use the [CKFetchRecordChangesOperation](https://developer.apple.com/Library/ios/documentation/CloudKit/Reference/CKFetchRecordChangesOperation_class/index.html) in order to pull down changes from the server. Thus when a different device makes changes to a record, you'll receive those changes via this operation.
+
+It's important to process these correctly. In particular, we want to:
+
+**For any deleted CKRecordIDs**:
+
+1. Tell YapDatabaseCloudKit that the item was deleted remotely (so it doesn't bother pushing an already deleted CKRecordID to the server)
+2. Remove the corresponding object from our local database
+
+**For any newly inserted CKRecords**:
+
+1. Tell YapDatabaseCloudKit that the item was inserted remotely (so it doesn't bother pushing a record that's already on the server)
+2. Insert the corresponding object in our local database
+
+**For any modified CKRecords**:
+
+1. Tell YapDatabaseCloudKit about the modified CKRecord so that it can:
+  - Invoke the mergeBlock (which allows us to perform all the appropriate merge actions)
+  - Update its change-set queue (if needed)
+
+It's important to note that the order of operations specified above is important. The code sample below makes this point more explicitly. 
