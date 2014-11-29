@@ -14,6 +14,7 @@ YapDatabaseCloudKit is an extension that allows you to sync your data with Apple
 - [OperationErrorBlock](#OperationErrorBlock)
 - [Attach & Detach](#Attach_and_Detach)
   - [Multiple Objects per CKRecord](#Multiple_Objects_per_CKRecord)
+- [Fetching Record Changes](#Fetching_Record_Changes)
 
 
 <a name="What_you_must_know_about_CloudKit"/>
