@@ -727,3 +727,164 @@ It's important to process these correctly. In particular, we want to:
   - Update its change-set queue (if needed)
 
 It's important to note that the order of operations specified above is important. The code sample below makes this point more explicitly. 
+
+```objective-c
+- (void)fetchRecordChangesWithCompletionHandler:
+    (void (^)(UIBackgroundFetchResult result, BOOL moreComing))completionHandler
+{
+    __block CKServerChangeToken *serverChangeToken = nil;
+
+    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
+
+        serverChangeToken = [transaction objectForKey:Key_ServerChangeToken
+                                         inCollection:Collection_CloudKit];
+    }];
+
+    CKRecordZoneID *recordZoneID =
+      [[CKRecordZoneID alloc] initWithZoneName:CloudKitZoneName ownerName:CKOwnerDefaultName];
+
+    CKFetchRecordChangesOperation *operation =
+      [[CKFetchRecordChangesOperation alloc] initWithRecordZoneID:recordZoneID
+                                        previousServerChangeToken:serverChangeToken];
+
+    __block NSMutableArray *deletedRecordIDs = nil;
+    __block NSMutableArray *changedRecords = nil;
+
+    __weak CKFetchRecordChangesOperation *weakOperation = operation;
+
+    operation.recordWithIDWasDeletedBlock = ^(CKRecordID *recordID){
+
+        if (deletedRecordIDs == nil)
+            deletedRecordIDs = [[NSMutableArray alloc] init];
+
+        [deletedRecordIDs addObject:recordID];
+    };
+
+    operation.recordChangedBlock = ^(CKRecord *record){
+
+        if (changedRecords == nil)
+            changedRecords = [[NSMutableArray alloc] init];
+
+        [changedRecords addObject:record];
+    };
+
+    operation.fetchRecordChangesCompletionBlock =
+      ^(CKServerChangeToken *serverChangeToken, NSData *clientChangeTokenData, NSError *operationError){
+
+        if (operationError)
+        {
+            if (completionHandler) {
+                completionHandler(UIBackgroundFetchResultFailed, NO);
+            }
+        }
+        else
+        {
+            BOOL moreComing = weakOperation.moreComing;
+
+            [databaseConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
+
+                // Handle items that were deleted
+                for (CKRecordID *recordID in deletedRecordIDs)
+                {
+                    NSArray *collectionKeys =
+                      [[transaction ext:Ext_CloudKit] collectionKeysForRecordID:recordID
+                                                             databaseIdentifier:nil];
+
+                    for (YapCollectionKey *ck in collectionKeys)
+                    {
+                        // This MUST go FIRST (A)
+                        [[transaction ext:Ext_CloudKit] detachRecordForKey:ck.key
+                                                              inCollection:ck.ollection
+                                                         wasRemoteDeletion:YES
+                                                       shouldUploadDeletion:NO];
+
+                         // This MUST go SECOND  (B)
+                         [transaction removeObjectForKey:ck.key inCollection:ck.collection];
+                    }
+                }
+
+                // Handle items that were inserted or modified
+                for (CKRecord *record in changedRecords)
+                {
+                    if (![record.recordType isEqualToString:@"todo"])
+                    {
+                        // Ignore unknown record types.
+                        // These are probably from a future version that this version doesn't support.
+                        continue;
+                    }
+
+                    BOOL exists = [[transaction ext:Ext_CloudKit] containsRecordID:record.recordID
+                                                                databaseIdentifier:nil];
+
+                    if (exists)
+                    {
+                        // (C)
+                        [[transaction ext:Ext_CloudKit] mergeRecord:record databaseIdentifier:nil];
+                    }
+                    else
+                    {
+                        MyTodo *newTodo = [[MyTodo alloc] initWithRecord:record];
+
+                        NSString *key = newTodo.uuid;
+                        NSString *collection = Collection_Todos;
+
+                        // This MUST go FIRST (D)
+                        [[transaction ext:Ext_CloudKit] attachRecord:record
+                                                  databaseIdentifier:nil
+                                                              forKey:key
+                                                        inCollection:collection
+                                                  shouldUploadRecord:NO];
+
+                        // This MUST go SECOND (E)
+                        [transaction setObject:newTodo forKey:newTodo.uuid inCollection:Collection_Todos];
+                    }
+                }
+
+                // And save the serverChangeToken (in the same atomic transaction)
+                [transaction setObject:serverChangeToken
+                                forKey:Key_ServerChangeToken
+                          inCollection:Collection_CloudKit];
+
+            } completionBlock:^{
+
+                if (completionHandler)
+                {
+                    if (([deletedRecordIDs count] > 0) || ([changedRecords count] > 0)) {
+                        completionHandler(UIBackgroundFetchResultNewData, moreComing);
+                    }
+                    else {
+                        completionHandler(UIBackgroundFetchResultNoData, moreComing);
+                    }
+                }
+            }];
+
+            if (moreComing)
+            {
+                [self fetchRecordChangesWithCompletionHandler:completionHandler];
+            }
+        }
+    };
+
+    [[[CKContainer defaultContainer] privateCloudDatabase] addOperation:operation];
+}
+```
+
+This method is fetching changes for a particular CKRecordZone. It starts by fetching the previous serverChangeToken. This allows it to pick up from wherever it left off last time. Then it sets up the CKFetchRecordChangesOperation, and fires off the operation.
+
+If the operation completes successfully then we're given a list of deleted CKRecordIDs and inserted/modified CKRecords. The processing of which is pretty straight-forward.
+
+If something was deleted by another device, then we want to also delete the object on the local device. Except we're given a CKRecordID, and we want to know the associated collection/key of the item within our database. YapDatabaseCloudKit can answer this question for us quickly. So if we find out the CKRecordID is associated with an item in our local database, then we:
+
+1. Tell YapDatabaseCloudKit the item was remotely deleted (A)
+2. Delete the item from our local database (B)
+
+_Note: You may recall that it's legal to associate multiple items in the local database with a single CKRecord. This is why the boiler-plate template code asks for all attached collection/key tuples for the deleted CKRecordID. In most cases this array will just include one item, or be empty. But if you later end up associating multiple items with the same record for whatever reason, you can rest assured knowing this code will just work._
+
+If something was inserted by another device, we do something very similar:
+
+1. Tell YapDatabaseCloudKit the item was inserted remotely (D)
+2. Create the proper data model object, and add it to the database (E)
+
+The sample code only supports one type of object: MyTodo. Your own application will likely support multiple object types. So you'll be replacing that section with code that inspects the record.recordType, and creates the appropriate object.
+
+The most complicated scenario is when an existing object has been modified by a remote device. Except you'll notice that all the complication is handled elsewhere. The only thing to do in this method tell YapDatabaseCloudKit to run the proper merge routine for the record. It then handles setting up and running the mergeBlock, and automatically updating its change-set queue (if needed).
