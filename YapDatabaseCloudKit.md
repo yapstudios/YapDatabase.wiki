@@ -1018,7 +1018,7 @@ for (NSString *propertyName in properties)
 }
 ```
 
-Of course, our MyTodo class doesn't have a property called "completed". So KVO is going to ask us about this "undefined" key.
+Of course, our MyTodo class doesn't have a property called "completed". So KVO is going to ask us about this "undefined" key by invoking a method we can override in our class named "valueForUndefinedKey":
 
 ```objective-c
 - (id)valueForUndefinedKey:(NSString *)key
@@ -1074,5 +1074,38 @@ So what if you want to sync something else, like a color property? On iOS this w
 
 Let's say that our MyTodo class has a property named color:
 ```objective-c
+@property (readwrite) UIColor *color;
+```
 
+An easy way to handle this is to simply use a different property name for the CKRecord. For example, we might use "ck_color":
+
+```objective-c
++ (NSMutableDictionary *)syncablePropertyMappings
+{
+    NSMutableDictionary *syncablePropertyMappings = [super syncablePropertyMappings];
+    [syncablePropertyMappings setObject:@"ck_color" forKey:@"color"];
+
+    return syncablePropertyMappings;
+}
+```
+
+And then we use the KVO hooks to perform the automatic translation from UIColor/NSColor into a property type that CKRecord supports:
+
+```objective-c
+- (id)valueForUndefinedKey:(NSString *)key
+{
+    if ([key isEqualToString:@"ck_color"])
+        return [self stringFromColor:color];
+    else
+        return [super valueForUndefinedKey:key];
+}
+
+- (void)setValue:(id)value forUndefinedKey:(NSString *)key
+{
+    if ([key isEqualToString:@"ck_color"]) {
+        [self setValue:[self colorFromString:value] forKey:@"color"];
+    }
+    else {
+        // ...
+    }
 ```
