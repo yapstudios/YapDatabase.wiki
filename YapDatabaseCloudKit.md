@@ -893,3 +893,186 @@ The most complicated scenario is when an existing object has been modified by a 
 <a name="KVO_Tricks"/>
 ## KVO Tricks
 
+It's likely that your custom data model object won't match up exactly with the corresponding CKRecord. But not to worry. The KVO infrastructure gives us the tools we need. You may have noticed that we've been using KVO methods on our data model objects throughout the sample code.
+
+From the recordHandlerBlock:
+```objective-c
+for (NSString *propertyName in properties)
+{
+    id value = [todo valueForKey:propertyName]; // <--- KVO getter
+    [record setValue:value forKey:propertyName];
+}
+```
+
+From the mergeBlock:
+```objective-c
+for (NSString *remoteChangedKey in remoteChangedKeys)
+{
+    id remoteChangedValue = [remoteRecord valueForKey:remoteChangedKey];
+    
+    [todo setValue:remoteChangedValue forKey:remoteChangedKey]; // <--- KVO setter
+    [localChangedKeys removeObject:remoteChangedKey];
+}
+```
+
+There's good reason for this, as it helps bridge the gap between our native objects and the CKRecord.
+
+#### Properties we don't want to sync
+
+We may store more locally than we want to sync. This is often device specific information. Like a push token. Or cache related information (that's directly related to the stuff we've downloaded and cached specifically on this device). Obviously we don't want to sync these properties.
+
+The MyDatabaseObject class provides a template solution for these kind of scenarios. Remember that you're welcome to use this class in your own project, although you're under no obligation to do so. But regardless of what you choose to do, let's look at its solution now as a learning tool.
+
+Let's say we have a MyUser object with the following fields that we don't want to sync:
+```objective-c
+@property (readwrite) UIImage *cachedTransformedAvatar;
+@property (readwrite) NSString *pushToken;
+```
+
+Now the 'cachedTransformedAvatar' may simply be something like a scaled & rounded version of the avatar that we use often throughout the app. And although we may set this property, doing so doesn't "mutate" the object. Changing the 'avatar' property would constitute a mutation. But this is just a convenient place for us to store a cached version.
+
+The 'pushToken' property is a little more straight-forward. It's device specific, and therefore we don't want to sync it. However, changing it would constitute a "mutation" of the object, but only within the context of our local application, and not in the context of syncing the object to CloudKit.
+
+The MyDatabaseObject class has the following methods & properties:
+
+```objective-c
++ (NSMutableSet *)monitoredProperties;
+@property (nonatomic, readonly) NSSet *monitoredProperties;
+
+@property (nonatomic, readonly) NSSet *changedProperties;
+@property (nonatomic, readonly) BOOL hasChangedProperties;
+
++ (NSMutableDictionary *)syncablePropertyMappings;
+
+@property (nonatomic, readonly) NSSet *allSyncableProperties;
+@property (nonatomic, readonly) NSSet *changedSyncableProperties;
+@property (nonatomic, readonly) BOOL hasChangedSyncableProperties;
+```
+
+The basic concept is that if you make an object immutable (```[obj makeImmutable]```), then attempting to modify any property listed in ```monitoredProperties``` will throw an exception. So we want to ensure that 'cachedTransformedAvatar' is excluded from this set:
+
+```objective-c
++ (NSMutableSet *)monitoredProperties
+{
+    NSMutableSet * monitoredProperties = [super monitoredProperties];
+    [monitoredProperties removeObject:@"cachedTransformedAvatar"];
+
+    return monitoredProperties;
+}
+```
+
+This allows us to freely set the 'cachedTransformedAvatar' property, even for objects we've made immutable. It's a similar solution to for the 'pushToken' property. You'll recall we do want to monitor this property (we want it to remain immutable if we make the object mutable), but we don't want to include this property for sync purposes.
+
+```objective-c
++ (NSMutableDictionary *)syncablePropertyMappings
+{
+    NSMutableDictionary *syncablePropertyMappings = [super syncablePropertyMappings];
+    [syncablePropertyMappings removeObjectForKey:@"pushToken"];
+
+    return syncablePropertyMappings;
+}
+```
+
+#### Property name mismatches
+
+As your data model evolves, you may end up using slightly different names within your native data model object vs your CKRecord. For example, you may have originally used the property name 'completed' to store whether or not the todo item has been marked as completed. But you eventually standardized on using the property name 'isCompleted'. However, while this was easy to change in your own code, its a bit of a hassle to change on the CKRecord side.
+
+Another issue you may run into: reserved property names in CKRecord. For example, CKRecord has a property named 'creationDate'. Which means that you can't use that as a key in your CKRecord.
+
+So let's say we have the following properties in our MyTodo class:
+
+```objective-c
+@property (readwrite) BOOL isComplete; // <--- CKRecord key: "complete"
+@property (readwrite) NSDate *creationDate; // <--- CKRecord key: "created"
+```
+
+We start by modifying the 'syncablePropertyMappings' for the MyTodo class:
+
+```objective-c
++ (NSMutableDictionary *)syncablePropertyMappings
+{
+    NSMutableDictionary *syncablePropertyMappings = [super syncablePropertyMappings];
+    [syncablePropertyMappings setObject:@"complete" forKey:@"isComplete"];
+    [syncablePropertyMappings setObject:@"created" forKey:@"creationDate"];
+
+    return syncablePropertyMappings;
+}
+```
+
+After we make this change, our list of 'allSyncableProperties' and 'changedSyncableProperties' will include "complete" instead of "isComplete". And "created" instead of "creationDate". Now let's take another look at that recordHandlerBlock:
+
+```objective-c
+else
+{
+    // We changed one or more properties of our Todo item.
+    // So we need to copy these changed values into the CKRecord.
+    // That way YapDatabaseCloudKit can handle syncing it to the cloud.
+
+    properties = todo.changedSyncableProperties; // <--- {[ "completed" ]}
+}
+
+for (NSString *propertyName in properties)
+{
+    id value = [todo valueForKey:propertyName]; // <--- KVO getter
+    [record setValue:value forKey:propertyName];
+}
+```
+
+Of course, our MyTodo class doesn't have a property called "completed". So KVO is going to ask us about this "undefined" key.
+
+```objective-c
+- (id)valueForUndefinedKey:(NSString *)key
+{
+    if ([key isEqualToString:@"completed"])
+        return isCompleted;
+    else if ([key isEqualToString:@"created"])
+        return creationDate;
+    else
+        return [super valueForUndefinedKey:key];
+}
+```
+
+Voilà ! And there is also a corresponding KVO setter for undefined keys:
+
+```objective-c
+- (void)setValue:(id)value forUndefinedKey:(NSString *)key
+{
+    if ([key isEqualToString:@"completed"]) {
+        [self setValue:value forKey:@"isCompleted"];
+    }
+    else if ([key isEqualToString:@"created"]) {
+        [self setValue:value forKey:@"creationDate"];
+    }
+    else
+    {
+        // May also be invoked if the corresponding CKRecord has:
+        //
+        // - Old/deprecated keys that are no longer available in this newer version.
+        //   Likely the object was created/modified by an older version of the application.
+        //   We should properly handle this case here.
+        //
+        // - New keys that aren't available in this older version.
+        //   Likely the object was created/modified by a newer version of the application.
+        //   We must silently ignore / handle the case here.
+    }
+}
+```
+
+#### Unsupported property types
+
+CKRecord only supports a handful of types:
+- NSString
+- NSNumber
+- NSData
+- NSDate
+- NSArray
+- CLLocation
+- CKAsset
+- CKReference
+
+So what if you want to sync something else, like a color property? On iOS this would be a UIColor object. And on Mac OS X it would be a NSColor property.
+
+Let's say that our MyTodo class has a property named color:
+```objective-c
+
+```
