@@ -16,6 +16,9 @@ YapDatabaseCloudKit is an extension that allows you to sync your data with Apple
   - [Multiple Objects per CKRecord](#Multiple_Objects_per_CKRecord)
 - [Fetching Record Changes](#Fetching_Record_Changes)
 - [KVO Tricks](#KVO_Tricks)
+  - [Properties we don't want to sync](#Properties_we_dont_want_to_sync)
+  - [Property name mismatches](#Property_name_mismatches)
+  - [Unsupported property types](#Unsupported_property_types)
 
 
 <a name="What_you_must_know_about_CloudKit"/>
@@ -917,6 +920,7 @@ for (NSString *remoteChangedKey in remoteChangedKeys)
 
 There's good reason for this, as it helps bridge the gap between our native objects and the CKRecord.
 
+<a name="Properties_we_dont_want_to_sync"/>
 #### Properties we don't want to sync
 
 We may store more locally than we want to sync. This is often device specific information. Like a push token. Or cache related information (that's directly related to the stuff we've downloaded and cached specifically on this device). Obviously we don't want to sync these properties.
@@ -973,6 +977,7 @@ This allows us to freely set the 'cachedTransformedAvatar' property, even for ob
 }
 ```
 
+<a name="Property_name_mismatches"/>
 #### Property name mismatches
 
 As your data model evolves, you may end up using slightly different names within your native data model object vs your CKRecord. For example, you may have originally used the property name 'completed' to store whether or not the todo item has been marked as completed. But you eventually standardized on using the property name 'isCompleted'. However, while this was easy to change in your own code, its a bit of a hassle to change on the CKRecord side.
@@ -1058,6 +1063,7 @@ Voilà ! And there is also a corresponding KVO setter for undefined keys:
 }
 ```
 
+<a name="Unsupported_property_types"/>
 #### Unsupported property types
 
 CKRecord only supports a handful of types:
