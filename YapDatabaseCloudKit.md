@@ -664,7 +664,7 @@ In the future, when you modify the todo item, YapDatabaseCloudKit can quickly & 
 
 And when you delete the todo item from the database, YapDatabaseCloudKit will see that the deleted row had an associated CKRecord. So it automatically marks the CKRecordID as deleted, adds this to the change-set, and queues it for upload to the CloudKit server.
 
-These are the default/implicit actions. And they work well for the common-case. For more advanced operations there is the attach & detach methods.
+These are the default/implicit actions. And they work well for the common-case. For more advanced operations there are the attach & detach methods.
 
 ```objective-c
 - (BOOL)attachRecord:(CKRecord *)record
