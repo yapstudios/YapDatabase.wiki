@@ -138,9 +138,9 @@ YapDatabaseCloudKitRecordHandler *recordHandler = [YapDatabaseCloudKitRecordHand
     __unsafe_unretained MyTodo *todo = (MyTodo *)obj;
 
     CKRecord *record = inOutRecordPtr ? *inOutRecordPtr : nil;
-    if (record &&                                 // not a newly inserted object 
-        (todo.hasChangedProperties == NO) &&      // nothing was changed in the todo object
-        (recordInfo.changedKeysToRestore == nil)) // and we don't need to restore "truth" values
+    if (record &&                                    // not a newly inserted object
+        (todo.hasChangedSyncableProperties == NO) && // no sync'd properties changed in the todo
+        (recordInfo.changedKeysToRestore == nil))    // and we don't need to restore "truth" values
     {
         // Thus we don't have any changes we need to push to the cloud
         return;
@@ -229,7 +229,8 @@ The YapDatabase project includes sample code for a MyDatabaseObject class ([.h](
 
 This class also has properties such as:
 ```objective-c
-@property (nonatomic, readonly) NSSet *allProperties;
+@property (nonatomic, readonly) NSSet *monitoredProperties;
+
 @property (nonatomic, readonly) NSSet *changedProperties;
 @property (nonatomic, readonly) BOOL hasChangedProperties;
 
@@ -237,7 +238,7 @@ This class also has properties such as:
 @property (nonatomic, readonly) NSSet *changedSyncableProperties;
 @property (nonatomic, readonly) BOOL hasChangedSyncableProperties;
 ```
-The same simple KVO it uses to make sure you're not mutating an immutable object is used to track what it is you have been mutating. So you can just invoke these method to find out what's changed, or to find out what's changed within the sync related subset.
+The same simple KVO it uses to make sure you're not mutating an immutable object is used to track what it is you have been mutating. So you can just invoke these methods to find out what's changed, or to find out what's changed within the sync related subset.
 
 I recommend taking the MyDatabaseObject class and integrating it into your project. Rename it. Give it the same prefix you're using for your other object classes. Tweak it to fit your needs. Make it your own. And then use it as the base class for anything where it could be helpful. Which obviously includes stuff you'll be wanting to sync with CloudKit. It you choose to go this route, then the sample recordHandlerBlock above will look very similar to your version.
 
