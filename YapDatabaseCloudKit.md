@@ -4,6 +4,7 @@ YapDatabaseCloudKit is an extension that allows you to sync your data with Apple
 
 - [What you must know about CloudKit](#What_you_must_know_about_CloudKit)
 - [Understanding YapDatabaseCloudKit Internals](#Understanding_YapDatabaseCloudKit_Internals)
+- [Sample Code](#Sample_Code)
 - [YapDatabaseCloudKit API](#YapDatabaseCloudKit_API)
 - [RecordHandlerBlock](#RecordHandlerBlock)
   - [The PostSanitizer](#The_PostSanitizer)
@@ -101,6 +102,16 @@ This should give you a high level overview of what YapDatabaseCloudKit stores, a
 - The basic principles follow Apple's guidelines on how to use CloudKit
 
 Now let's dive into YapDatabaseCloudKit's API.
+
+<a name="Sample_Code"/>
+## Sample Code
+
+There's a sample project to accompany this wiki article. It's called "CloudKitTodo", and you can find it in the project repository under:
+- Examples/CloudKitTodo
+
+It won't win any awards for UI design. But then again, it's not trying to. The point of the application is simply to demonstrate how easy it is to add CloudKit support to your app using YapDatabaseCloudKit. And how few lines of code it really takes.
+
+So feel free to open the project, and use it as a reference as you continue reading along. This wiki article will give you the overall picture of what the extension does and how it works. And you can refer to the sample code to fill in any missing details.
 
 <a name="YapDatabaseCloudKit_API"/>
 ## YapDatabaseCloudKit API
