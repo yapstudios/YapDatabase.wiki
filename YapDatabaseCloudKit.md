@@ -466,7 +466,7 @@ YapDatabaseCloudKitMergeBlock mergeBlock =
     if ([remoteRecord.recordType isEqualToString:@"todo"])
     {
         MyTodo *todo = [transaction objectForKey:key inCollection:collection];
-	todo = [todo copy]; // make mutable copy
+        todo = [todo copy]; // make mutable copy
 
         NSSet *remoteChangedKeys = nil;
         if (remoteRecord.changedKeys.count > 0)
