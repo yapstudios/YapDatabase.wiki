@@ -107,7 +107,7 @@ Now let's dive into YapDatabaseCloudKit's API.
 ## Sample Code
 
 There's a sample project to accompany this wiki article. It's called "CloudKitTodo", and you can find it in the project repository under:
-- Examples/CloudKitTodo
+- [Examples/CloudKitTodo](https://github.com/yapstudios/YapDatabase/tree/2.6/Examples/CloudKitTodo)
 
 It won't win any awards for UI design. But then again, it's not trying to. The point of the application is simply to demonstrate how easy it is to add CloudKit support to your app using YapDatabaseCloudKit. And how few lines of code it really takes.
 
