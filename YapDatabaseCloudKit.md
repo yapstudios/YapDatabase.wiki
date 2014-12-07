@@ -466,8 +466,14 @@ YapDatabaseCloudKitMergeBlock mergeBlock =
     if ([remoteRecord.recordType isEqualToString:@"todo"])
     {
         MyTodo *todo = [transaction objectForKey:key inCollection:collection];
-	
-        NSSet *remoteChangedKeys = [NSSet setWithArray:remoteRecord.changedKeys];
+	todo = [todo copy]; // make mutable copy
+
+        NSSet *remoteChangedKeys = nil;
+        if (remoteRecord.changedKeys.count > 0)
+            remoteChangedKeys = [NSSet setWithArray:remoteRecord.changedKeys];
+        else
+            remoteChangedKeys = [NSSet setWithArray:remoteRecord.allKeys];
+
         NSMutableSet *localChangedKeys = [NSMutableSet setWithArray:pendingLocalRecord.changedKeys];
 			
         for (NSString *remoteChangedKey in remoteChangedKeys)
@@ -483,6 +489,8 @@ YapDatabaseCloudKitMergeBlock mergeBlock =
             id localChangedValue = [pendingLocalRecord valueForKey:localChangedKey];
             [newLocalRecord setValue:localChangedValue forKey:localChangedKey];
         }
+
+        [transaction setObject:todo forKey:key inCollection:collection];
     }
 };
 ```
