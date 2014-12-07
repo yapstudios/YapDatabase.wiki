@@ -423,7 +423,7 @@ And, as you can see, the databaseIdentifier is really just an opaque string to Y
 
 The second required block is the mergeBlock. This block is used to merge a CKRecord, which comes from a different device, into the local system. For example, we receive a CKRecord which contains changes to a MyContact item that were made on another device. The mergeBlock is used to perform two tasks:
 
-1. It allows you to merge changes, made on a different machine, into you local data model object.
+1. It allows you to merge changes (generally made on a different machine) into you local data model object.
 2. It allows you to modify YapDatabaseCloudKit's change-set queue in the event there are any conflicts.
 
 Let's go over two scenarios, one in which there is no conflict, and one in which there is. Afterwards we'll go over an example mergeBlock implementation.
