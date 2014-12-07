@@ -88,6 +88,10 @@
     <td>[[FilteredViews]]</td>
     <td>Quickly filter an existing view, and create view chains.</td>
   </tr>
+  <tr>
+    <td><a href="https://github.com/yapstudios/YapDatabase/wiki/YapDatabaseCloudKit">CloudKit</a></td>
+    <td>Easily add CloudKit syncing to your app.</td>
+  </tr>
 </table>
 
 ## Advanced
