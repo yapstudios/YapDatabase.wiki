@@ -438,7 +438,7 @@ Let's say a CKRecord is received for a contact. The CKRecord indicates that cont
 
 To break it down, we have two options:
 
-1. The remote machine wins, and contact.firstName == "Robbie". We update our contact accordingly, and instruct YapDatabaseCloudKit not to bother uploading that particular change for the firstName property.
+1. The remote machine wins, and contact.firstName == "Robbie". We update our local contact accordingly, and instruct YapDatabaseCloudKit not to bother uploading that particular change for the firstName property.
 2. The local machine wins, and contact.firstName == "Robby". We do not modify our local contact, and we instruct YapDatabaseCloudKit to continue as planned, and still upload the change for the firstName property.
 
 (If you wanna get really fancy, then you could do something really advanced like mark the field as having a conflict, and save both values. You even have a pimped out UI that highlights these conflicts, and allows users to pick which one they want. But that's a topic for another day. Let's keep it simple for now so we can get the basic concepts down first.)
