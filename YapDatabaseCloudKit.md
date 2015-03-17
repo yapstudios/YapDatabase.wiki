@@ -75,7 +75,7 @@ YapDatabaseCloudKit uses this method to store the "base" record for you. So if y
   
 - Store the "base" CKRecord for you (system fields only, not the key/value stuff)
 - Push the CKRecord up to the cloud
-- Automatically update the "base" CKRecord when Apple gives it back to us via the completion block (with updated sync metadata)
+- Automatically update the "base" CKRecord when Apple gives it back to us via the completion block (with updated sync metadata, such as the recordChangeTag)
 
 Thus your data isn't being needlessly duplicated in the database. Your key/value pairs live in your own data model objects. And YapDatabaseCloudKit handles storing the base CKRecords and storing/managing "the queue".
 
