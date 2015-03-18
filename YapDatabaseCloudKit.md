@@ -741,7 +741,7 @@ This works by using a retainCount-like scheme, referred to within YapDatabaseClo
 <a name="Fetching_Record_Changes"/>
 ## Fetching Record Changes
 
-With the CloudKit Framework you use the [CKFetchRecordChangesOperation](https://developer.apple.com/Library/ios/documentation/CloudKit/Reference/CKFetchRecordChangesOperation_class/index.html) in order to pull down changes from the server. Thus when a different device makes changes to a record, you'll receive those changes via this operation.
+With the CloudKit Framework you use the [CKFetchRecordChangesOperation](https://developer.apple.com/Library/ios/documentation/CloudKit/Reference/CKFetchRecordChangesOperation_class/index.html) in order to pull down changes from the server. Thus when a different device makes changes to a record, you'll receive those changes via this operation. (You'll also receive your own changes back, but there's a way to detect this.)
 
 It's important to process these correctly. In particular, we want to:
 
@@ -848,15 +848,38 @@ It's important to note that the order of operations specified above is important
                         continue;
                     }
 
-                    BOOL exists = [[transaction ext:Ext_CloudKit] containsRecordID:record.recordID
-                                                                databaseIdentifier:nil];
+                    NSString *recordChangeTag = nil;
+                    BOOL hasPendingModifications = NO;
+                    BOOL hasPendingDelete = NO;
 
-                    if (exists)
+                    [[transaction ext:Ext_CloudKit] getRecordChangeTag:&recordChangeTag
+                                               hasPendingModifications:&hasPendingModifications
+                                                      hasPendingDelete:&hasPendingDelete
+                                                           forRecordID:record.recordID
+                                                    databaseIdentifier:nil];
+
+                    if (recordChangeTag)
                     {
-                        // (C)
+                        if ([recordChangeTag isEqualToString:record.recordChangeTag])
+                        {
+                            // We're the one who changed this record.
+                            // So we can quietly ignore it.
+                        }
+                        else
+                        {
+                            [[transaction ext:Ext_CloudKit] mergeRecord:record databaseIdentifier:nil];
+                        }
+                    }
+                    else if (hasPendingModifications)
+                    {
+                        // We're not actively managing this record anymore (we deleted/detached it).
+                        // But there are still previous modifications that are pending upload to server.
+                        // So this merge is required in order to keep everything running properly
+                        // (no infinite loops).
+
                         [[transaction ext:Ext_CloudKit] mergeRecord:record databaseIdentifier:nil];
                     }
-                    else
+                    else if (!hasPendingDelete)
                     {
                         MyTodo *newTodo = [[MyTodo alloc] initWithRecord:record];
 
@@ -924,118 +947,80 @@ The sample code only supports one type of object: MyTodo. Your own application w
 
 The most complicated scenario is when an existing object has been modified by a remote device. Except you'll notice that all the complication is handled elsewhere. The only thing to do in this method is tell YapDatabaseCloudKit to run the proper merge routine for the record. It then handles setting up and running the mergeBlock, and automatically updating its change-set queue (if needed).
 
-<a name="KVO_Tricks"/>
-## KVO Tricks
+For a complete working code sample, please refer to the CloudKitTodo sample project.
 
-It's likely that your custom data model object won't match up exactly with the corresponding CKRecord. But not to worry. The KVO infrastructure gives us the tools we need. You may have noticed that we've been using KVO methods on our data model objects throughout the sample code.
+<a name="MyDatabaseObject_Tricks"/>
+## MyDatabaseObject Tricks
 
-From the recordHandlerBlock:
-```objective-c
-for (NSString *propertyName in properties)
-{
-    id value = [todo valueForKey:propertyName]; // <--- KVO getter
-    [record setValue:value forKey:propertyName];
-}
-```
-
-From the mergeBlock:
-```objective-c
-for (NSString *remoteChangedKey in remoteChangedKeys)
-{
-    id remoteChangedValue = [remoteRecord valueForKey:remoteChangedKey];
-    
-    [todo setValue:remoteChangedValue forKey:remoteChangedKey]; // <--- KVO setter
-    [localChangedKeys removeObject:remoteChangedKey];
-}
-```
-
-There's good reason for this, as it helps bridge the gap between our native objects and the CKRecord.
+Again, you're not required to use the MyDatabaseObject class. But the following sections discuss how it has gone about solving particular CloudKit related data issues. So even if you're planning on using something else, it may be worth your time to skim these sections in order to get an idea of the problems you may run into.
 
 <a name="Properties_we_dont_want_to_sync"/>
 #### Properties we don't want to sync
 
-We may store more locally than we want to sync. This is often device specific information. Like a push token. Or cache related information (that's directly related to the stuff we've downloaded and cached specifically on this device). Obviously we don't want to sync these properties.
+We may store more locally than we want to sync. This is often device specific information. Like a push token. Or cache related information (that's directly related to the stuff we've downloaded and cached specifically on this device). Obviously we don't want to sync these properties. The MyDatabaseObject class provides a template solution for these kind of scenarios.
 
-The MyDatabaseObject class provides a template solution for these kind of scenarios. Remember that you're welcome to use this class in your own project, although you're under no obligation to do so. But regardless of what you choose to do, let's look at its solution now as a learning tool.
-
-Let's say we have a MyUser object with the following fields that we don't want to sync:
+Let's say we have a MyUser object with the following device specific fields that we don't want to sync:
 ```objective-c
-@property (readwrite) UIImage *cachedTransformedAvatar;
 @property (readwrite) NSString *pushToken;
+@property (readwrite) NSString *deviceID;
 ```
 
-Now the 'cachedTransformedAvatar' may simply be something like a scaled & rounded version of the avatar that we use often throughout the app. And although we may set this property, doing so doesn't "mutate" the object. Changing the 'avatar' property would constitute a mutation. But this is just a convenient place for us to store a cached version.
-
-The 'pushToken' property is a little more straight-forward. It's device specific, and therefore we don't want to sync it. However, changing it would constitute a "mutation" of the object, but only within the context of our local application, and not in the context of syncing the object to CloudKit.
-
-The MyDatabaseObject class has the following methods & properties:
-
+The MyDatabaseObject class has the following:
 ```objective-c
-+ (NSMutableSet *)monitoredProperties;
-@property (nonatomic, readonly) NSSet *monitoredProperties;
++ (NSMutableDictionary *)mappings_localKeyToCloudKey;
 
-@property (nonatomic, readonly) NSSet *changedProperties;
-@property (nonatomic, readonly) BOOL hasChangedProperties;
+@property (nonatomic, readonly) NSSet *allCloudProperties;
 
-+ (NSMutableDictionary *)syncablePropertyMappings;
-
-@property (nonatomic, readonly) NSSet *allSyncableProperties;
-@property (nonatomic, readonly) NSSet *changedSyncableProperties;
-@property (nonatomic, readonly) BOOL hasChangedSyncableProperties;
+@property (nonatomic, readonly) NSSet *changedCloudProperties;
+@property (nonatomic, readonly) BOOL hasChangedCloudProperties;
 ```
 
-The basic concept is that if you make an object immutable (```[obj makeImmutable]```), then attempting to modify any property listed in ```monitoredProperties``` will throw an exception. So we want to ensure that 'cachedTransformedAvatar' is excluded from this set:
+The basic concept is that MyDatabaseObject understands:
+- there is a list of localKeys that should be monitored
+- there is a subset of these that also affect syncing the object to a cloud service
+- and there's a mapping from localKeyName to cloudKeyName
 
+Long story short, you can configure all of this via the mappings_localKeyToCloudKey method. So all you have to do is override that method in the MyUser class like so:
 ```objective-c
-+ (NSMutableSet *)monitoredProperties
++ (NSMutableDictionary *)mappings_localKeyToCloudKey
 {
-    NSMutableSet * monitoredProperties = [super monitoredProperties];
-    [monitoredProperties removeObject:@"cachedTransformedAvatar"];
+    NSMutableDictionary *mappings_localKeyToCloudKey = [super mappings_localKeyToCloudKey];
+    [mappings_localKeyToCloudKey removeObjectForKey:@"pushToken"];
+    [mappings_localKeyToCloudKey removeObjectForKey:@"deviceID"];
 
-    return monitoredProperties;
+    return mappings_localKeyToCloudKey;
 }
 ```
 
-This allows us to freely set the 'cachedTransformedAvatar' property, even for objects we've made immutable. It's a similar solution to for the 'pushToken' property. You'll recall we do want to monitor this property (we want it to remain immutable if we make the object mutable), but we don't want to include this property for sync purposes.
-
-```objective-c
-+ (NSMutableDictionary *)syncablePropertyMappings
-{
-    NSMutableDictionary *syncablePropertyMappings = [super syncablePropertyMappings];
-    [syncablePropertyMappings removeObjectForKey:@"pushToken"];
-
-    return syncablePropertyMappings;
-}
-```
+So now if you invoke 'allCloudProperties' on any MyUser object, it won't include 'pushToken' or 'deviceID'.
 
 <a name="Property_name_mismatches"/>
 #### Property name mismatches
 
-As your data model evolves, you may end up using slightly different names within your native data model object vs your CKRecord. For example, you may have originally used the property name 'completed' to store whether or not the todo item has been marked as completed. But you eventually standardized on using the property name 'isCompleted'. However, while this was easy to change in your own code, its a bit of a hassle to change on the CKRecord side.
+As your data model evolves, you may end up using slightly different names within your native data model object vs your CKRecord. For example, you may have originally used the property name 'completed' to store whether or not a todo item has been marked as completed. But you eventually standardized on using the property name 'isCompleted'. However, while this was easy to change in your own code base, its too much of a hassle to change server side.
 
-Another issue you may run into: reserved property names in CKRecord. For example, CKRecord has a property named 'creationDate'. Which means that you can't use that as a key in your CKRecord.
+Another issue you may run into: reserved property names in CKRecord. For example, CKRecord has a property named 'creationDate' (which is part of the internal metadata). Which means that you can't use that as a key in your CKRecord.
 
 So let's say we have the following properties in our MyTodo class:
 
 ```objective-c
-@property (readwrite) BOOL isComplete; // <--- CKRecord key: "complete"
+@property (readwrite) BOOL isCompleted; // <--- CKRecord key: "completed"
 @property (readwrite) NSDate *creationDate; // <--- CKRecord key: "created"
 ```
 
-We start by modifying the 'syncablePropertyMappings' for the MyTodo class:
-
+We start by overriding the mappings_localKeyToCloudKey method in our MyTodo class:
 ```objective-c
-+ (NSMutableDictionary *)syncablePropertyMappings
++ (NSMutableDictionary *)mappings_localKeyToCloudKey
 {
-    NSMutableDictionary *syncablePropertyMappings = [super syncablePropertyMappings];
-    [syncablePropertyMappings setObject:@"complete" forKey:@"isComplete"];
-    [syncablePropertyMappings setObject:@"created" forKey:@"creationDate"];
+    NSMutableDictionary *mappings_localKeyToCloudKey = [super mappings_localKeyToCloudKey];
+    [mappings_localKeyToCloudKey setObject:@"completed" forKey:@"isCompleted"];
+    [mappings_localKeyToCloudKey setObject:@"created" forKey:@"creationDate"];
 
-    return syncablePropertyMappings;
+    return mappings_localKeyToCloudKey;
 }
 ```
 
-After we make this change, our list of 'allSyncableProperties' and 'changedSyncableProperties' will include "complete" instead of "isComplete". And "created" instead of "creationDate". Now let's take another look at that recordHandlerBlock:
+After we make this change, our list of 'allCloudProperties' and 'changedCloudProperties' will include "completed" instead of "isCompleted". And "created" instead of "creationDate". Now let's take another look at that recordHandlerBlock:
 
 ```objective-c
 else
@@ -1044,55 +1029,17 @@ else
     // So we need to copy these changed values into the CKRecord.
     // That way YapDatabaseCloudKit can handle syncing it to the cloud.
 
-    properties = todo.changedSyncableProperties; // <--- {[ "completed" ]}
+    cloudKeys = todo.changedCloudProperties; // <--- {[ "completed" ]}
 }
 
-for (NSString *propertyName in properties)
+for (NSString *cloudKey in cloudKeys)
 {
-    id value = [todo valueForKey:propertyName]; // <--- KVO getter
-    [record setValue:value forKey:propertyName];
+    id cloudValue = [todo cloudValueForCloudKey:cloudKey];
+    [record setObject:cloudValue forKey:cloudKey];
 }
 ```
 
-Of course, our MyTodo class doesn't have a property called "completed". So KVO is going to ask us about this "undefined" key by invoking a method we can override in our class named "valueForUndefinedKey":
-
-```objective-c
-- (id)valueForUndefinedKey:(NSString *)key
-{
-    if ([key isEqualToString:@"completed"])
-        return isCompleted;
-    else if ([key isEqualToString:@"created"])
-        return creationDate;
-    else
-        return [super valueForUndefinedKey:key];
-}
-```
-
-Voilà ! And there is also a corresponding KVO setter for undefined keys:
-
-```objective-c
-- (void)setValue:(id)value forUndefinedKey:(NSString *)key
-{
-    if ([key isEqualToString:@"completed"]) {
-        [self setValue:value forKey:@"isCompleted"];
-    }
-    else if ([key isEqualToString:@"created"]) {
-        [self setValue:value forKey:@"creationDate"];
-    }
-    else
-    {
-        // May also be invoked if the corresponding CKRecord has:
-        //
-        // - Old/deprecated keys that are no longer available in this newer version.
-        //   Likely the object was created/modified by an older version of the application.
-        //   We should properly handle this case here.
-        //
-        // - New keys that aren't available in this older version.
-        //   Likely the object was created/modified by a newer version of the application.
-        //   We must silently ignore / handle the case here.
-    }
-}
-```
+The MyDatabaseObject object class has a mapping from localKey -> cloudKey. And it can also quickly perform the inverse: cloudKey -> localKey. So the 'cloudValueForCloudKey' method, by default, will simply map from "completed" to "isCompleted", and then invoke [self valueForKey:@"isCompleted"]. In other words, most of the time, it just works out of the box.
 
 <a name="Unsupported_property_types"/>
 #### Unsupported property types
@@ -1111,38 +1058,44 @@ So what if you want to sync something else, like a color property? On iOS this w
 
 Let's say that our MyTodo class has a property named color:
 ```objective-c
+#if TARGET_OS_IPHONE
 @property (readwrite) UIColor *color;
+#else
+@property (readwrite) NSColor *color;
+#endif
 ```
 
-An easy way to handle this is to simply use a different property name for the CKRecord. For example, we might use "ck_color":
+We decide we want to store these in the CKRecord object using a string. And we create some utility functions that convert from UIColor/NSColor to an RGBA string. And the inverse.
+- MYColorToString()
+- MYStringToColor()
 
+Then it's just a simple matter of overriding two methods to handle the conversion:
 ```objective-c
-+ (NSMutableDictionary *)syncablePropertyMappings
+- (id)cloudValueForCloudKey:(NSString *)cloudKey
 {
-    NSMutableDictionary *syncablePropertyMappings = [super syncablePropertyMappings];
-    [syncablePropertyMappings setObject:@"ck_color" forKey:@"color"];
-
-    return syncablePropertyMappings;
-}
-```
-
-And then we use the KVO hooks to perform the automatic translation from UIColor/NSColor into a property type that CKRecord supports:
-
-```objective-c
-- (id)valueForUndefinedKey:(NSString *)key
-{
-    if ([key isEqualToString:@"ck_color"])
-        return [self stringFromColor:color];
+    if ([cloudKey isEqualToString:@"color"])
+    {
+        // We store UIColor in the cloud as a string (r,g,b,a)
+        return MYColorToString(self.color);
+    }
     else
-        return [super valueForUndefinedKey:key];
+    {
+        return [super cloudValueForCloudKey:cloudKey];
+    }
 }
 
-- (void)setValue:(id)value forUndefinedKey:(NSString *)key
+- (void)setLocalValueFromCloudValue:(id)cloudValue forCloudKey:(NSString *)cloudKey
 {
-    if ([key isEqualToString:@"ck_color"]) {
-        [self setValue:[self colorFromString:value] forKey:@"color"];
+    if ([cloudKey isEqualToString:@"color"])
+    {
+        // We store UIColor in the cloud as a string (r,g,b,a)
+        self.color = MYStringToColor(cloudValue);
     }
-    else {
-        // ...
+    else
+    {
+        return [super setLocalValueForCloudValue:cloudValue cloudKey:cloudKey];
     }
+}
 ```
+
+And that's all there is to it. You can use the same property names, even if the localValue & cloudValue have different class types. Just use the above two methods to handle any conversions you need to perform.
