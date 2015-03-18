@@ -227,7 +227,7 @@ I have an example solution for this. One that will make things incredibly easy f
 
 As you might recall from the [Storing Objects](https://github.com/yapstudios/YapDatabase/wiki/Storing-Objects) wiki, YapDatabase doesn't care what kind of objects you use. As long as you can serialize & deserialize the object, YapDatabase will happily store it for you.
 
-Similarly YapDatabaseCloudKit doesn't care what kind of objects you use. As long as you can get the values into a CKRecord, and hand that CKRecord over to YapDatabaseCloudKit, it will happily sync it for you.
+Similarly YapDatabaseCloudKit doesn't care what kind of objects you use. As long as you can get the values into a CKRecord it will happily sync it for you.
 
 The YapDatabase project includes sample code for a MyDatabaseObject class ([.h](https://github.com/yapstudios/YapDatabase/blob/2.6/Examples/MyDatabaseObjectExample/MyDatabaseObject.h), [.m](https://github.com/yapstudios/YapDatabase/blob/2.6/Examples/MyDatabaseObjectExample/MyDatabaseObject.m)). This is a really small, really simple piece of code that provides support for two things. First, it allows you to make objects immutable (via a makeImmutable method). And if you attempt to modify any property of the object after making the object immutable, it will throw an exception. It does this using some simple key-value observing (KVO). And this immutability technique is something we discuss in other [wiki](https://github.com/yapstudios/YapDatabase/wiki/Thread-Safety) [articles](https://github.com/yapstudios/YapDatabase/wiki/Object-Policy) in order to provide better concurrency, and a safer multi-threaded environment.
 
