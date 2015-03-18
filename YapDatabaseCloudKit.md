@@ -372,16 +372,21 @@ The first parameter is the CKRecord, which you need to set / update. And the sec
 @interface YDBCKRecordInfo : NSObject
 
 /**
- * This property allows you to specify the associated database for the record.
+ * This property allows you to specify the associated CKDatabase for the record.
  * 
  * In order for YapDatabaseCloudKit to be able to upload the CKRecord to the cloud,
- * it must know which database the record is associated with.
+ * it must know which CKDatabase the record is associated with.
  * 
  * If unspecified, the private database of the app’s default container is used.
+ * That is: [[CKContainer defaultContainer] privateCloudDatabase]
+ * 
+ * If you want to use a different CKDatabase,
+ * then you need to set recordInfo.databaseIdentifier within your recordBlock.
  * 
  * Important:
- * If you specify a databaseIdentifier here,
- * you must also configure the YapDatabaseCloudKit instance with a databaseIdentifier block.
+ *   If you specify a databaseIdentifier here,
+ *   then you MUST also configure the YapDatabaseCloudKit instance with a databaseIdentifier block.
+ *   Failure to do so will result in an exception.
 **/
 @property (nonatomic, copy, readwrite) NSString *databaseIdentifier;
 ```
@@ -391,7 +396,7 @@ The default databaseIdentifier is nil, which means ```[[CKContainer defaultConta
 But if you intend to use other CloudKit databases, then it's really easy to do:
 
 1. Set a databaseIdentifierBlock, which maps from the databaseIdentifier string to a CKDatabase.
-2. Set the databaseIdentifier for any CKRecord's that aren't going to defaultContainer/privateCloudDatabase.
+2. Set the databaseIdentifier string for any CKRecord's that aren't going to defaultContainer/privateCloudDatabase.
 
 For example:
 
