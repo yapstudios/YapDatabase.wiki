@@ -7,7 +7,7 @@ YapDatabaseCloudKit is an extension that allows you to sync your data with Apple
 - [Understanding YapDatabaseCloudKit Internals](#Understanding_YapDatabaseCloudKit_Internals)
 - [YapDatabaseCloudKit API](#YapDatabaseCloudKit_API)
 - [RecordHandlerBlock](#RecordHandlerBlock)
-  - [The PostSanitizer](#The_PostSanitizer)
+  - [The PreSanitizer & PostSanitizer](#The_PreSanitizer_and_PostSanitizer)
   - [Alternative to recordHandlerBlock](#Alternative_to_recordHandlerBlock)
   - [The databaseIdentifier](#The_databaseIdentifier)
 - [MergeBlock](#MergeBlock)
@@ -255,10 +255,10 @@ Again, you're not required to use this as your base class. But I highly recommen
 
 So if you decide to use the MyDatabaseObject class, then make it your own. Feel free to rename it. Give it the same prefix you're using for your other object classes. Tweak it however you want to fit your needs. And then use it as the base class for anything where it could be helpful. Which obviously includes stuff you'll be wanting to sync with CloudKit. And if you choose to go this route, then the sample recordHandlerBlock above will look very very similar to your own version.
 
-<a name="The_PostSanitizer"/>
-#### The PostSanitizer
+<a name="The_PreSanitizer_and_PostSanitizer"/>
+#### The PreSanitizer & PostSanitizer
 
-If you choose to go the MyDatabaseObject route (or something similar), then I wanted to point out a neat trick you can use to ensure your objects remain "clean". Starting in v2.6, YapDatabase supports a PreSanitizer block & PostSanitizer block. Basically, when you invoke the method ```setObject:forKey:inCollection:```:
+Starting in v2.6, YapDatabase supports a PreSanitizer block & PostSanitizer block. These become especially handy when you're using YapDatabaseCloudKit. Basically, when you invoke the method ```setObject:forKey:inCollection:```:
 
 The PreSanitizer runs at the beginning of the method:
 - before the object is serialized
@@ -270,13 +270,24 @@ The PostSanitizer runs at the end of the method:
 - after the object is put into the cache
 - **after the object is passed to the extensions**
 
-The PreSanitizer allows you to modify or replace the object. And the PostSanitizer just lets you modify the object, in order to perform cleanup after the object has cycled through the system. So, if you're using MyDatabaseObject, or something similar, you can do something like this:
+We can use these as follows:
+- The PreSanitizer can make the object immutable
+  - so it becomes thread-safe
+  - so we can share it between database connections
+- The PostSanitizer clears the changedProperties
+  - so we can cleanup after YapDatabaseCloudKit has processed it
+
+So if you're using MyDatabaseObject or something similar, you can do configure YapDatabase like so:
 
 ```objective-c
+YapDatabasePreSanitizer preSanitizer = ^(NSString *collection, NSString *key, id object){
+    if ([object isKindOfClass:[MyDatabaseObject class]]) {
+        [object makeImmutable];
+    }
+    return object;
+};
 YapDatabasePostSanitizer postSanitizer = ^(NSString *collection, NSString *key, id object){
-	
-    if ([object isKindOfClass:[MyDatabaseObject class]])
-    {
+    if ([object isKindOfClass:[MyDatabaseObject class]]) {
         [object clearChangedProperties];
     }
 };
@@ -290,7 +301,7 @@ database = [[YapDatabase alloc] initWithPath:databasePath
 
 ```
 
-The idea is quite simple. You likely already have code somewhat similar to this throughout your application:
+Let's look at a concrete example. You likely already have code somewhat similar to this throughout your application:
 
 ```objective-c
 [databaseTransaction asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
@@ -305,13 +316,14 @@ The idea is quite simple. You likely already have code somewhat similar to this 
 
 What will happen is the following:
 - When todo.isComplete is changed, then todo.changedProperties becomes {[ "isComplete" ]}
-- When setObject:forKey:inCollection is invoked, the method internals forward the todo item to YapDatabaseCloudKit
+- When setObject:forKey:inCollection is invoked, it first executes the PreSanitizer which will make the todo object immutable.
+- Then the method internals forward the todo object to YapDatabaseCloudKit
 - And YapDatabaseCloudKit invokes the recordHandlerBlock with the todo
 - The recordHandlerBlock sees that todo.changedProperties == {[ "isComplete" ]}, and so sets the record.isComplete value appropriately
-- The setObject:forKey:inCollection: method invokes the PostSanitizer at the end of its routine, and the changedProperties are cleared
+- The setObject:forKey:inCollection: then invokes the PostSanitizer (at the end of its routine), and the changedProperties are cleared
 - Thus the todo item is "cleaned" and ready to be modified again
 
-Long story short: When you combine the recordHandler, MyDatabaseObject, & PostSanitizer, you get a lot of functionality for free.
+Long story short: When you combine the PostSanitizer, recordHandler, and some KVO magic (like MyDatabaseObject) then you get a lot of functionality for free.
 
 <a name="Alternative_to_recordHandlerBlock"/>
 #### Alternative to recordHandlerBlock
