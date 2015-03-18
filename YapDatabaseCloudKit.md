@@ -464,14 +464,16 @@ The mergeBlock give you the following parameters:
 - YapDatabaseReadWriteTransaction - which allows you to modify the contact in the database
 - collection & key - which allows you to fetch the corresponding contact
 - CKRecord *remoteRecord - the remote record, as received from the CloudKit server
-- CKRecord *pendingLocalRecord - all the pending changes that have been made to the contact locally, and that have yet to be uploaded to the CloudKit server.
-- CKRecord *newLocalRecord - an empty CKRecord, which you need to fill out in order to tell YapDatabaseCloudKit which changes you still want to push to the CloudKit server
+- YDBCKMergeInfo *mergeInfo
+  - mergeInfo.pendingLocalRecord - all the pending changes that have been made to the contact locally, and that have yet to be uploaded to the CloudKit server.
+  - mergeInfo.updatedPendingLocalRecord - an empty CKRecord, which you need to fill out in order to tell YapDatabaseCloudKit which changes you still want to push to the CloudKit server
+  - mergeInfo.originalValues - If you stored the original values within your recordHandlerBlock, then they will be presented to you here
 
-In the "conflict free" scenario, the pendingLocalRecord & newLocalRecord parameters will be nil.
+In the "conflict free" scenario, the pendingLocalRecord parameter will be nil.
 
-In the "possible conflict detected" scenario, the pendingLocalRecord will be a merged record of all the CKRecords that are sitting in the change-set queue, and are pending upload to the CloudKit server. For example, the user may have modified the contact.firstName, set it to "Robby" and hit save. Then later, they went back and modified the contact.lastName property to "Hanson" and hit save again. In this case the pendingLocalRecord would contain key/value pairs for both firstName & lastName. The newLocalRecord is an empty CKRecord (with the proper sync metadata) that you need to fill out. In particular, any values that you want to keep (that you still want YapDatabaseCloudKit to push to the server) you need to copy into the newLocalRecord.
+In the "possible conflict detected" scenario, the pendingLocalRecord will be a merged record of all the CKRecords that are sitting in the change-set queue, and are pending upload to the CloudKit server. For example, the user may have modified the contact.firstName, set it to "Robby" and hit save. Then later, they went back and modified the contact.lastName property to "Hanson" and hit save again. In this case the pendingLocalRecord would contain key/value pairs for both firstName & lastName. The updatedPendingLocalRecord is an empty CKRecord (with the proper sync metadata) that you need to fill out. In particular, any values that you want to keep (that you still want YapDatabaseCloudKit to push to the server) you MUST copy into the updatedPendingLocalRecord.
 
-So, for example, you may decide to keep the remotely set firstName ("Robbie"), and drop the locally set firstName ("Robby"). But you do, of course, want to keep the locally set lastName ("Hanson"). So you would update your MyContact object accordingly (by setting the contact.firstName to "Robbie"). And you would update newLocalRecord with the one value you do want to keep: lastName="Hanson".
+So, for example, you may decide to keep the remotely set firstName ("Robbie"), and drop the locally set firstName ("Robby"). (First device wins protocol.) But you do, of course, want to keep the locally set lastName ("Hanson"). So you would update your MyContact object accordingly (by setting the contact.firstName to "Robbie"). And you would update updatedPendingLocalRecord with the one value you do want to keep (that you want YapDatabaseCloudKit to still push to the server): lastName="Hanson".
 
 The following is a really simple mergeBlock which allows the "first" device to always win. That is, whichever device uploaded their change to the CloudKit server first wins.
 
@@ -485,26 +487,42 @@ YapDatabaseCloudKitMergeBlock mergeBlock =
         MyTodo *todo = [transaction objectForKey:key inCollection:collection];
         todo = [todo copy]; // make mutable copy
 
-        NSSet *remoteChangedKeys = nil;
-        if (remoteRecord.changedKeys.count > 0)
-            remoteChangedKeys = [NSSet setWithArray:remoteRecord.changedKeys];
-        else
-            remoteChangedKeys = [NSSet setWithArray:remoteRecord.allKeys];
+        // CloudKit doesn't tell us exactly what changed.
+        // We're just being given the latest version of the CKRecord.
+        // So it's up to us to figure out what changed.
 
-        NSMutableSet *localChangedKeys = [NSMutableSet setWithArray:pendingLocalRecord.changedKeys];
-			
+        NSArray *allKeys = remoteRecord.allKeys;
+        NSMutableArray *remoteChangedKeys = [NSMutableArray arrayWithCapacity:allKeys.count];
+
+        for (NSString *key in allKeys)
+        {
+            id remoteValue = [remoteRecord objectForKey:key];
+            id localValue = [todo cloudValueForCloudKey:key];
+
+            if (![remoteValue isEqual:localValue])
+            {
+                id originalLocalValue = [mergeInfo.originalValues objectForKey:key];
+                if (![remoteValue isEqual:originalLocalValue])
+                {
+                    [remoteChangedKeys addObject:key];
+                }
+            }
+        }
+
+        NSMutableSet *localChangedKeys =
+          [NSMutableSet setWithArray:mergeInfo.pendingLocalRecord.changedKeys];
+
         for (NSString *remoteChangedKey in remoteChangedKeys)
         {
             id remoteChangedValue = [remoteRecord valueForKey:remoteChangedKey];
 
-            [todo setValue:remoteChangedValue forKey:remoteChangedKey];
+            [todo setLocalValueFromCloudValue:remoteChangedValue forCloudKey:remoteChangedKey];
             [localChangedKeys removeObject:remoteChangedKey];
-        }
-
+	}
         for (NSString *localChangedKey in localChangedKeys)
         {
-            id localChangedValue = [pendingLocalRecord valueForKey:localChangedKey];
-            [newLocalRecord setValue:localChangedValue forKey:localChangedKey];
+            id localChangedValue = [mergeInfo.pendingLocalRecord valueForKey:localChangedKey];
+            [mergeInfo.updatedPendingLocalRecord setObject:localChangedValue forKey:localChangedKey];
         }
 
         [transaction setObject:todo forKey:key inCollection:collection];
@@ -515,9 +533,9 @@ YapDatabaseCloudKitMergeBlock mergeBlock =
 Two things to notice:
 
 1. It's not rocket science
-2. We update both our data model object (MyTodo), and the newLocalRecord
+2. We update both our data model object (MyTodo), and the updatedPendingLocalRecord
 
-YapDatabaseCloudKit takes care of the rest. If the newLocalRecord no longer contains a key/value pair for firstName, then it will scrap that change, and not bother pushing it to the cloud.
+YapDatabaseCloudKit takes care of the rest. If the updatedPendingLocalRecord no longer contains a key/value pair for firstName, then it will scrap that change, and not bother pushing it to the cloud.
 
 <a name="Suspend_and_Resume"/>
 ## Suspend & Resume
