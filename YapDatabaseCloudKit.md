@@ -682,7 +682,7 @@ Let's say you insert an new Todo item into the database:
 
     MyTodo *todo = [[MyTodo alloc] init];
     todo.title = @"Pick up eggs";
-    todo.isComplete = NO;
+    todo.isDone = NO;
 
     [transaction setObject:todo forKey:todo.uuid inCollection:@"todos"];
 }];
