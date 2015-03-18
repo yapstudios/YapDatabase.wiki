@@ -138,9 +138,9 @@ YapDatabaseCloudKitRecordHandler *recordHandler = [YapDatabaseCloudKitRecordHand
     __unsafe_unretained MyTodo *todo = (MyTodo *)obj;
 
     CKRecord *record = inOutRecordPtr ? *inOutRecordPtr : nil;
-    if (record &&                                    // not a newly inserted object
-        (todo.hasChangedSyncableProperties == NO) && // no sync'd properties changed in the todo
-        (recordInfo.changedKeysToRestore == nil))    // and we don't need to restore "truth" values
+    if (record                          && // not a newly inserted object
+        !todo.hasChangedCloudProperties && // no sync'd properties changed in the todo
+        !recordInfo.keysToRestore        ) // and we don't need to restore "truth" values
     {
         // Thus we don't have any changes we need to push to the cloud
         return;
@@ -167,15 +167,15 @@ YapDatabaseCloudKitRecordHandler *recordHandler = [YapDatabaseCloudKitRecordHand
         isNewRecord = YES;
     }
 
-    id <NSFastEnumeration> properties = nil;
+    id <NSFastEnumeration> cloudKeys = nil;
 
-    if (recordInfo.changedKeysToRestore)
+    if (recordInfo.keysToRestore)
     {
         // We need to restore "truth" values for YapDatabaseCloudKit.
         // This happens when the extension is restarted,
         // and it needs to restore its change-set queue (to pick up where it left off).
 
-        properties = recordInfo.changedKeysToRestore;
+        cloudKeys = recordInfo.keysToRestore;
     }
     else if (isNewRecord)
     {
@@ -183,7 +183,7 @@ YapDatabaseCloudKitRecordHandler *recordHandler = [YapDatabaseCloudKitRecordHand
         // So we want to get every single property,
         // including those that are read-only, and may have been set directly via the init method.
 
-        properties = todo.allSyncableProperties;
+        cloudKeys = todo.allCloudProperties;
     }
     else
     {
@@ -191,13 +191,17 @@ YapDatabaseCloudKitRecordHandler *recordHandler = [YapDatabaseCloudKitRecordHand
         // So we need to copy these changed values into the CKRecord.
         // That way YapDatabaseCloudKit can handle syncing it to the cloud.
 
-        properties = todo.changedSyncableProperties;
+        cloudKeys = todo.changedCloudProperties;
+        
+        // We can also instruct YapDatabaseCloudKit to store the originalValues for us.
+        // This is optional, but comes in handy if we run into conflicts.
+        recordInfo.originalValues = todo.originalCloudValues;
     }
 
-    for (NSString *propertyName in properties)
+    for (NSString *cloudKey in cloudKeys)
     {
-        id value = [todo valueForKey:propertyName];
-        [record setValue:value forKey:propertyName];
+        id cloudValue = [todo cloudValueForCloudKey:cloudKey];
+        [record setObject:cloudValue forKey:cloudKey];
     }
 }];
 ```
