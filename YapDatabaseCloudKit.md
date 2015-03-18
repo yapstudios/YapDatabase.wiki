@@ -327,8 +327,6 @@ Long story short: When you combine the PostSanitizer, recordHandler, and some KV
 
 <a name="Alternative_to_recordHandlerBlock"/>
 #### Alternative to recordHandlerBlock
-
-The recommendation above is one option. But it's certainly not the only one. You're welcome to substitute your own solution. Perhaps you already have your own system for achieving the same thing. Or perhaps there's a much better open source "base class" which provides everything MyDatabaseObject does and much more. And it's faster, and it makes you coffee! If so then forget MyDatabaseObject, go use that!
   
 _Do I have to use the recordHandlerBlock? In my situation it would be easier if I could just straight hand you a CKRecord myself._
 
