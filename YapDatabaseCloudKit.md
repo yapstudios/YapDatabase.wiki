@@ -16,7 +16,7 @@ YapDatabaseCloudKit is an extension that allows you to sync your data with Apple
 - [Attach & Detach](#Attach_and_Detach)
   - [Multiple Objects per CKRecord](#Multiple_Objects_per_CKRecord)
 - [Fetching Record Changes](#Fetching_Record_Changes)
-- [KVO Tricks](#KVO_Tricks)
+- [MyDatabaseObject Tricks](#MyDatabaseObject_Tricks)
   - [Properties we don't want to sync](#Properties_we_dont_want_to_sync)
   - [Property name mismatches](#Property_name_mismatches)
   - [Unsupported property types](#Unsupported_property_types)
@@ -229,22 +229,31 @@ As you might recall from the [Storing Objects](https://github.com/yapstudios/Yap
 
 Similarly YapDatabaseCloudKit doesn't care what kind of objects you use. As long as you can get the values into a CKRecord it will happily sync it for you.
 
-The YapDatabase project includes sample code for a MyDatabaseObject class ([.h](https://github.com/yapstudios/YapDatabase/blob/2.6/Examples/MyDatabaseObjectExample/MyDatabaseObject.h), [.m](https://github.com/yapstudios/YapDatabase/blob/2.6/Examples/MyDatabaseObjectExample/MyDatabaseObject.m)). This is a really small, really simple piece of code that provides support for two things. First, it allows you to make objects immutable (via a makeImmutable method). And if you attempt to modify any property of the object after making the object immutable, it will throw an exception. It does this using some simple key-value observing (KVO). And this immutability technique is something we discuss in other [wiki](https://github.com/yapstudios/YapDatabase/wiki/Thread-Safety) [articles](https://github.com/yapstudios/YapDatabase/wiki/Object-Policy) in order to provide better concurrency, and a safer multi-threaded environment.
+The YapDatabase project includes sample code for a MyDatabaseObject class ([.h](https://github.com/yapstudios/YapDatabase/blob/2.6/Examples/MyDatabaseObjectExample/MyDatabaseObject.h), [.m](https://github.com/yapstudios/YapDatabase/blob/2.6/Examples/MyDatabaseObjectExample/MyDatabaseObject.m)). This is a really small, really simple piece of code that provides support for two things. First, it allows you to make objects immutable:
+```objective-c
+@property (nonatomic, readonly) BOOL isImmutable;
+
+- (void)makeImmutable;
+```
+
+If you attempt to modify any property of the object (after invoking makeImmutable), it will throw an exception. It does this using some simple key-value observing (KVO). And this immutability technique is something we discuss in other [wiki](https://github.com/yapstudios/YapDatabase/wiki/Thread-Safety) [articles](https://github.com/yapstudios/YapDatabase/wiki/Object-Policy) in order to provide better concurrency, and a safer multi-threaded environment.
 
 This class also has properties such as:
 ```objective-c
-@property (nonatomic, readonly) NSSet *monitoredProperties;
+@property (nonatomic, readonly) NSSet *allCloudProperties;
 
-@property (nonatomic, readonly) NSSet *changedProperties;
-@property (nonatomic, readonly) BOOL hasChangedProperties;
+@property (nonatomic, readonly) NSSet *changedCloudProperties;
+@property (nonatomic, readonly) BOOL hasChangedCloudProperties;
 
-@property (nonatomic, readonly) NSSet *allSyncableProperties;
-@property (nonatomic, readonly) NSSet *changedSyncableProperties;
-@property (nonatomic, readonly) BOOL hasChangedSyncableProperties;
+@property (nonatomic, readonly) NSDictionary *originalCloudValues;
 ```
 The same simple KVO it uses to make sure you're not mutating an immutable object is used to track what it is you have been mutating. So you can just invoke these methods to find out what's changed, or to find out what's changed within the sync related subset.
 
-I recommend taking the MyDatabaseObject class and integrating it into your project. Rename it. Give it the same prefix you're using for your other object classes. Tweak it to fit your needs. Make it your own. And then use it as the base class for anything where it could be helpful. Which obviously includes stuff you'll be wanting to sync with CloudKit. It you choose to go this route, then the sample recordHandlerBlock above will look very similar to your version.
+I discuss this class in more detail later, in the section [MyDatabaseObject Tricks](#MyDatabaseObject_Tricks).
+
+Again, you're not required to use this as your base class. But I highly recommend taking a good hard look at the KVO techniques it employs. Ultimately, adding CloudKit support to your app means one thing: monitoring which properties you change, and copying those values into a CKRecord. And there's an easy way and a hard way to go about doing this. Personally, I prefer the easy way - which is to build these monitoring capabilities into your data model object(s).
+
+So if you decide to use the MyDatabaseObject class, then make it your own. Feel free to rename it. Give it the same prefix you're using for your other object classes. Tweak it however you want to fit your needs. And then use it as the base class for anything where it could be helpful. Which obviously includes stuff you'll be wanting to sync with CloudKit. And if you choose to go this route, then the sample recordHandlerBlock above will look very very similar to your own version.
 
 <a name="The_PostSanitizer"/>
 #### The PostSanitizer
