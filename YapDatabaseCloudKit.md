@@ -263,12 +263,12 @@ If you choose to go the MyDatabaseObject route (or something similar), then I wa
 The PreSanitizer runs at the beginning of the method:
 - before the object is serialized
 - before the object is put into the cache
-- before the object is passed to the extensions
+- **before the object is passed to the extensions**
 
 The PostSanitizer runs at the end of the method:
 - after the object is serialized
 - after the object is put into the cache
-- after the object is passed to the extensions
+- **after the object is passed to the extensions**
 
 The PreSanitizer allows you to modify or replace the object. And the PostSanitizer just lets you modify the object, in order to perform cleanup after the object has cycled through the system. So, if you're using MyDatabaseObject, or something similar, you can do something like this:
 
