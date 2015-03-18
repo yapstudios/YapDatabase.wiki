@@ -26,7 +26,7 @@ YapDatabaseCloudKit is an extension that allows you to sync your data with Apple
 ## Sample Code
 
 There's a sample project to accompany this wiki article. It's called "CloudKitTodo", and you can find it in the project repository under:
-- [Examples/CloudKitTodo](https://github.com/yapstudios/YapDatabase/tree/2.6/Examples/CloudKitTodo)
+- [Examples/CloudKitTodo](https://github.com/yapstudios/YapDatabase/tree/master/Examples/CloudKitTodo)
 
 It won't win any awards for UI design. But then again, it's not trying to. The point of the application is simply to demonstrate how easy it is to add CloudKit support to your app using YapDatabaseCloudKit. And how few lines of code it really takes.
 
@@ -229,7 +229,7 @@ As you might recall from the [Storing Objects](https://github.com/yapstudios/Yap
 
 Similarly YapDatabaseCloudKit doesn't care what kind of objects you use. As long as you can get the values into a CKRecord it will happily sync it for you.
 
-The YapDatabase project includes sample code for a MyDatabaseObject class ([.h](https://github.com/yapstudios/YapDatabase/blob/2.6/Examples/MyDatabaseObjectExample/MyDatabaseObject.h), [.m](https://github.com/yapstudios/YapDatabase/blob/2.6/Examples/MyDatabaseObjectExample/MyDatabaseObject.m)). This is a really small, really simple piece of code that provides support for two things. First, it allows you to make objects immutable:
+The YapDatabase project includes sample code for a MyDatabaseObject class ([.h](https://github.com/yapstudios/YapDatabase/blob/master/Examples/MyDatabaseObjectExample/MyDatabaseObject.h), [.m](https://github.com/yapstudios/YapDatabase/blob/master/Examples/MyDatabaseObjectExample/MyDatabaseObject.m)). This is a really small, really simple piece of code that provides support for two things. First, it allows you to make objects immutable:
 ```objective-c
 @property (nonatomic, readonly) BOOL isImmutable;
 
