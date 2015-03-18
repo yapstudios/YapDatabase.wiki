@@ -957,7 +957,7 @@ Again, you're not required to use the MyDatabaseObject class. But the following 
 <a name="Properties_we_dont_want_to_sync"/>
 #### Properties we don't want to sync
 
-We may store more locally than we want to sync. This is often device specific information. Like a push token. Or cache related information (that's directly related to the stuff we've downloaded and cached specifically on this device). Obviously we don't want to sync these properties. The MyDatabaseObject class provides a template solution for these kind of scenarios.
+We may store more locally than we want to sync. This is often device specific information. Like a push token. The MyDatabaseObject class provides a template solution for these kind of scenarios.
 
 Let's say we have a MyUser object with the following device specific fields that we don't want to sync:
 ```objective-c
