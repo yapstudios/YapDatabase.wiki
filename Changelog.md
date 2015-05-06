@@ -1,5 +1,26 @@
 YapDatabase version history
 
+### 2.6.2 (2015-5-4)
+
+- Added YapDatabaseHooks extension.
+
+- Added many annotations for Swift (nullability, unused).
+
+- Added ability to fetch previous versionTag of YapDatabaseView.
+<br/>_This assists in configuring a YapDatabaseView instance to match the previous app run._
+<br/>Commit [98dd700bdebb5a9d60c25c60aaf13a745288fb99](https://github.com/yapstudios/YapDatabase/commit/98dd700bdebb5a9d60c25c60aaf13a745288fb99).
+
+- Added YapDatabaseOptions.aggressiveWALTruncationSize property.
+<br/>_A few edge-case scenarios were discovered where the WAL file could grow without bound. This change adds an "aggressive" checkpoint operation, along with a new YapDatabaseOptions property to control when this aggressive checkpoint should be executed._
+
+- Now allows a YapDatabase instance to be un-encrypted regardless of whether SQLCipher is present.
+<br/>Commit [49ff0ad229a1676cde93790bc5b5df4876f68941](https://github.com/yapstudios/YapDatabase/commit/49ff0ad229a1676cde93790bc5b5df4876f68941).
+
+    **Fixed Issues**
+- [Issue #157](https://github.com/yapstudios/YapDatabase/issues/157) - Clear out the WAL when the database is configured on startup
+- [Issue #166](https://github.com/yapstudios/YapDatabase/issues/166) - Changed YDB_NodeDeleteRules to use NS_OPTIONS
+- [Issue #167](https://github.com/yapstudios/YapDatabase/issues/167) - Minor bug fix for YapDatabaseSecondaryIndexTransaction
+
 ### 2.6.1 (2015-3-24)
 
 - Fixed several bugs in the CloudKitTodo sample app.
