@@ -1,8 +1,33 @@
 YapDatabase version history
 
+### 2.6 (2015-3-15)
+
+- Added YapDatabaseCloudKit extension.
+<br/>_Allows you to automatically sync items in the database with Apple's CloudKit service._
+<br/>_Includes sample project (CloudKitTodo) which demonstrates a working Todo app that syncs using YapDatabaseCloudKit extension._
+
+- Added extension hooks that trigger before operations are applied (pre-hooks)
+
+- Added YapDatabaseViewOptions.skipInitialViewPopulation
+
+- Added sqlite version property to YapDatabase class.
+
+    **API Changes**
+- YapDatabaseOptions.passphraseBlock is now YapDatabaseOptions.cipherKeyBlock.
+<br/>_Now returns NSData instead of NSString. Better matches sqlite3_key API._
+<br/>Commit [447f5a449d9391c78f61ddc255b296996c7091b3](https://github.com/yapstudios/YapDatabase/commit/447f5a449d9391c78f61ddc255b296996c7091b3).
+
+- YapDatabaseSanitizer is now split into YapDatabasePreSanitizer & YapDatabasePostSanitizer.
+<br/>_Allows for cleanup after objects have been processed by extensions._
+<br/>Commit [88ef306b0e09b8d795452e15fe4eba7e4b40b9de](https://github.com/yapstudios/YapDatabase/commit/88ef306b0e09b8d795452e15fe4eba7e4b40b9de).
+
+- Minor API change for view enumeration methods with a filter.
+<br/>_The filter parameter now comes first in the parameter list (as its block is invoked first)._
+<br/>Commit [c94ce122baf92ea66f213aeb84f4f0a1256c1e98](https://github.com/yapstudios/YapDatabase/commit/c94ce122baf92ea66f213aeb84f4f0a1256c1e98).
+
 ### 2.5.4 (2014-11-24)
 
-- Exposing YapCache to allow it to be used outside of YapDatabase. 
+- Exposed YapCache to allow it to be used outside of YapDatabase. 
 <br/>_Works similar to NSCache. YapCache is faster, but not thread-safe._
 <br/>Commit [f678c89ee24d121bbbab57eda4221c0f4e1dd3f9](https://github.com/yapstudios/YapDatabase/commit/f678c89ee24d121bbbab57eda4221c0f4e1dd3f9).
 
@@ -42,7 +67,7 @@ YapDatabase version history
 - [Issue #23](https://github.com/yapstudios/YapDatabase/issues/23) - groupingBlock never called with setPrimitiveData:
 - [Issue #91](https://github.com/yapstudios/YapDatabase/issues/91) - YapDatabaseView in Swift
 
-### 2.5.2 (2014-08-26)
+### 2.5.2 (2014-8-26)
 
 - Performance optimization for YapCache.
   <br/>_YapCache is used internally for many operations. So performance improvements here increase performance for just about every operation._
@@ -54,7 +79,7 @@ YapDatabase version history
     **Fixed Issues**
 - [Issue #113](https://github.com/yapstudios/YapDatabase/issues/113) - didReceiveMemoryWarning in YapDatabaseConnection locks up main thread
 
-### 2.5.1 (2014-08-21)
+### 2.5.1 (2014-8-21)
 
 - Fixed a few crashes in [YapDatabaseView - getSectionChanges:rowChanges:::]
 <br/>Commit [dc544a5fa0b83a806daa86833d10aa3cd7610a4f](https://github.com/yapstudios/YapDatabase/commit/dc544a5fa0b83a806daa86833d10aa3cd7610a4f).
@@ -63,7 +88,7 @@ YapDatabase version history
 - Added ```[viewConnection hasChangesForGroup:inNotifications:]``` & ```[viewConnection hasChangesForAnyGroups:inNotifications:]```
 <br/>Commit [74de12c9805973e38c061a73c66b7989385bc89e](https://github.com/yapstudios/YapDatabase/commit/74de12c9805973e38c061a73c66b7989385bc89e).
 
-### 2.5 (2014-08-12)
+### 2.5 (2014-8-12)
 
 - NEW extension: YapDatabaseSearchResultsView
 <br/>_Allows you to pipe search results from YapDatabaseFullTextSearch into a YapDatabaseView. This makes it easy to display search results in a tableView or collectionView._
