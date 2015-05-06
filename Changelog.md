@@ -1,5 +1,15 @@
 YapDatabase version history
 
+### 2.5.4 (2014-11-24)
+
+- Exposing YapCache to allow it to be used outside of YapDatabase. 
+<br/>_Works similar to NSCache. YapCache is faster, but not thread-safe._
+<br/>Commit [f678c89ee24d121bbbab57eda4221c0f4e1dd3f9](https://github.com/yapstudios/YapDatabase/commit/f678c89ee24d121bbbab57eda4221c0f4e1dd3f9).
+
+    **Fixed Issues**
+- [Issue #128](https://github.com/yapstudios/YapDatabase/issues/128) - Flexible range minLength bug
+- [Issue #125](https://github.com/yapstudios/YapDatabase/issues/125) - View mapping notification bug
+
 ### 2.5.3 (2014-10-8)
 
 - Added ```[connection pragmaAutoVacuum]``` method.
