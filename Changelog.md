@@ -1,5 +1,13 @@
 YapDatabase version history
 
+### 2.6.1 (2015-3-24)
+
+- Fixed several bugs in the CloudKitTodo sample app.
+
+    **Fixed Issues**
+- [Issue #146](https://github.com/yapstudios/YapDatabase/issues/146) - Fix SearchResultsExample compile failure
+- [Issue #147](https://github.com/yapstudios/YapDatabase/issues/147) - Remove redundant options property declaration
+
 ### 2.6 (2015-3-15)
 
 - Added YapDatabaseCloudKit extension.
