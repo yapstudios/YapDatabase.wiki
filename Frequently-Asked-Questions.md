@@ -3,6 +3,7 @@ The standard FAQ page. As you submit 'em, this page keeps getting bigger...
 -   [Are there any recommended "best practices"?](#best_practices)
 -   [Can I use KVO on objects?](#kvo)
 -   [Why SQLite?](#why_sqlite)
+-   [Should I store images in YapDatabase?](#storing_images)
 
 <p>&nbsp;</p>
 
@@ -182,3 +183,66 @@ YapDatabase isn't trying the be the #1 fastest database in the world. There are 
 YapDatabase is focused on making apps. Client side apps. For Mac & iOS. It's designed to help you deal with tableViews & collectionViews. It knows the main thread is for UI, and helps you avoid blocking it. It has straight-forward concurrency, and built-in caching. Not to mention the fact that it's written entirely in objective-c, the same language you're using to write your app.
 
 Long story short, sqlite was chosen because it's the best tool for the job. And the job is making apps. And everything that goes along with it.
+
+****
+<a name="storing_images"/>
+### Should I store images in YapDatabase?
+
+First, to answer an alternative question: "Can I store images in YapDatabase?"
+
+And the answer is Yes, you certainly can. Both UIImage & NSImage support NSCoding. Thus you can store images:
+- directly ```[transaction setObject:myUIImage forKey:key inCollection:collection]```
+- within another object ```[transaction setObject:userObjectWithAvatarImageInside forKey:key inCollection:collection]```
+- or by converting to JPEG/PNG, wrapping that in NSData, and then storing NSData ```[transaction setObject:jpegInsideNSData forKey:key inCollection:collection]```
+
+But just because something _can_ be done doesn't imply you _should_ do it. So let's discuss performance, and alternative options.
+
+First, there is a difference between storing an image by itself, and storing it within another object. For example, say you have a User object. And every user has an associated avatar (which is an image). Should you store the image directly within the user object?
+
+Well, if you do so, then every time you fetch a User object you're also fetching the image. So if you're fetching a User from disk that's normally only 2K worth of bytes, you're instead fetching 22K worth of bytes because of the image. Do you want/need the avatar every time you fetch a User object?
+
+On top of this, fetching a User object will now also put the User+Image in the cache (as the image is a property of the user). Meaning that enumerating a bunch of users (for non-avatar purposes) will inflate the size (in bytes) of your cache.
+
+Thus it is generally recommended that, if you're going to store images in the database, you store them separately from their associated object. Continuing with the User example, one could do something like this:
+
+```objective-c
+@property MyUser : NSObject <NSCoding>
+// ...
+@property (nonatomic) NSString* avatarKey;
+@end
+```
+
+And then you can always fetch the avatar if/when you want it:
+```objective-c
+UIImage *avatar = [transaction objectForKey:user.avatarKey inCollection:@"avatars"];
+```
+
+Further, you can use the [YapDatabaseRelationship](https://github.com/yaptv/YapDatabase/wiki/Relationships) extension to ensure that the avatar is automatically deleted from the database if you ever delete the associated user.
+
+_But is it faster to store my images in the database or directly on disk ?_
+
+Let's look at some numbers:
+https://www.sqlite.org/intern-v-extern-blob.html
+
+On Apple systems, the default page_size is 4096. (And the page_size is configureable via [YapDatabaseOptions](https://github.com/yapstudios/YapDatabase/blob/master/YapDatabase/YapDatabaseOptions.h), with caveats you can read about in the header file.) Which means, according to the chart, it's actually faster to store small images in a sqlite database. The break-even point is somewhere between 50K & 100K (according to the chart).
+
+_Important: The referenced test was done on a Linux workstation, using an Ext4 filesystem, with a SATA disk. Do you really think the numbers are going to be the same on an Apple system, using an HFS+ filesystem, with a flash disk? ... So if you're looking for a "hand-wavy rule of thumb", then saying the performance for "small" images is faster with sqlite is probably fine. But if you're serious about this particular performance optimization, then I'd strongly encourage you to run your own benchmarks on target systems._
+
+So if your images are big, it would be preferable to do something like this:
+
+```objective-c
+@property MyUser : NSObject <NSCoding>
+// ...
+@property (nonatomic) NSString* avatarFilePath;
+@end
+```
+
+And again, you can use the [YapDatabaseRelationship](https://github.com/yaptv/YapDatabase/wiki/Relationships) extension to ensure that the avatar file automatically deleted from the filesystem if you ever delete the associated user. (Yes, YapDatabaseRelationship supports creating a relationship between an object in the database and a file on disk.)
+
+There is one last thing that is possibly worth mentioning. From Apple's docs (for [UIImage](https://developer.apple.com/library/ios/documentation/UIKit/Reference/UIImage_Class/)):
+
+    "In low-memory situations, image data may be purged from a UIImage object to free up memory on the system. This purging behavior affects only the image data stored internally by the UIImage object and not the object itself. When you attempt to draw an image whose data has been purged, the image object automatically reloads the data from its original file."
+
+This auto-purging technique will only work for images loaded directly from a file on disk (not from an image in the database). This is because, if you load an image from the database, you're going to essentially be creating an image from data-in-memory. Which forces UIImage to retain its image data in low-memory situations, as it has no direct filesystem path to reload from.
+
+Does this affect you? I'm not entirely sure, and it's a tough question to answer. Perhaps if you load a LOT of images from the database. And your app uses up a lot of memory by displaying many many small images at the same time. And your app is deeply deeply nested, where dozens of view controllers may be hidden in something like a navigation stack. Then perhaps, in this situation, it may be beneficial to allow the OS to automatically purge image data from all those images that are hidden in view controllers that are 6+ layers back. Maybe? This one is rather app-specific.
