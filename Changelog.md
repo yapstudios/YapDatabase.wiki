@@ -1,5 +1,16 @@
 YapDatabase version history
 
+### 2.6.4 (2015-5-13)
+
+- Fixed podspec
+
+- Removed many methods that had been marked as deprecated since v2.5
+
+- Adding getters for the sqlite '-wal' & '-shm' file paths.
+<br/>Commit [ab78f558ec4e1fd234dc5c4e96240bd9f89115c7](https://github.com/yapstudios/YapDatabase/commit/ab78f558ec4e1fd234dc5c4e96240bd9f89115c7).
+
+- [Issue #139](https://github.com/yapstudios/YapDatabase/issues/139) - Deallocating database, deleting it and rebuilding one
+
 ### 2.6.3 (2015-5-11)
 
 - [Issue #171](https://github.com/yapstudios/YapDatabase/issues/171) - Not passing options in init method
