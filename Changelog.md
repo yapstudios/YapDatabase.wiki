@@ -1,8 +1,13 @@
 YapDatabase version history
 
+### 2.6.3 (2015-5-11)
+
+- [Issue #171](https://github.com/yapstudios/YapDatabase/issues/171) - Not passing options in init method
+<br/>_This was a serious issue that could lead to YapDatabase ignoring critical options during init, such as database encryption._
+
 ### 2.6.2 (2015-5-4)
 
-- Added YapDatabaseHooks extension.
+- **NEW extension**: YapDatabaseHooks
 
 - Added many annotations for Swift (nullability, unused).
 
@@ -16,7 +21,6 @@ YapDatabase version history
 - Now allows a YapDatabase instance to be un-encrypted regardless of whether SQLCipher is present.
 <br/>Commit [49ff0ad229a1676cde93790bc5b5df4876f68941](https://github.com/yapstudios/YapDatabase/commit/49ff0ad229a1676cde93790bc5b5df4876f68941).
 
-    **Fixed Issues**
 - [Issue #157](https://github.com/yapstudios/YapDatabase/issues/157) - Clear out the WAL when the database is configured on startup
 - [Issue #166](https://github.com/yapstudios/YapDatabase/issues/166) - Changed YDB_NodeDeleteRules to use NS_OPTIONS
 - [Issue #167](https://github.com/yapstudios/YapDatabase/issues/167) - Minor bug fix for YapDatabaseSecondaryIndexTransaction
@@ -25,13 +29,12 @@ YapDatabase version history
 
 - Fixed several bugs in the CloudKitTodo sample app.
 
-    **Fixed Issues**
 - [Issue #146](https://github.com/yapstudios/YapDatabase/issues/146) - Fix SearchResultsExample compile failure
 - [Issue #147](https://github.com/yapstudios/YapDatabase/issues/147) - Remove redundant options property declaration
 
 ### 2.6 (2015-3-15)
 
-- Added YapDatabaseCloudKit extension.
+- **NEW extension**: YapDatabaseCloudKit
 <br/>_Allows you to automatically sync items in the database with Apple's CloudKit service._
 <br/>_Includes sample project (CloudKitTodo) which demonstrates a working Todo app that syncs using YapDatabaseCloudKit extension._
 
@@ -41,17 +44,16 @@ YapDatabase version history
 
 - Added sqlite version property to YapDatabase class.
 
-    **API Changes**
-- YapDatabaseOptions.passphraseBlock is now YapDatabaseOptions.cipherKeyBlock.
+- **API Change**: YapDatabaseOptions.passphraseBlock is now YapDatabaseOptions.cipherKeyBlock.
 <br/>_Now returns NSData instead of NSString. Better matches sqlite3_key API._
 <br/>Commit [447f5a449d9391c78f61ddc255b296996c7091b3](https://github.com/yapstudios/YapDatabase/commit/447f5a449d9391c78f61ddc255b296996c7091b3).
 
-- YapDatabaseSanitizer is now split into YapDatabasePreSanitizer & YapDatabasePostSanitizer.
+- **API Change**: YapDatabaseSanitizer is now split into YapDatabasePreSanitizer & YapDatabasePostSanitizer.
 <br/>_Allows for cleanup after objects have been processed by extensions._
 <br/>Commit [88ef306b0e09b8d795452e15fe4eba7e4b40b9de](https://github.com/yapstudios/YapDatabase/commit/88ef306b0e09b8d795452e15fe4eba7e4b40b9de).
 
-- Minor API change for view enumeration methods with a filter.
-<br/>_The filter parameter now comes first in the parameter list (as its block is invoked first)._
+- **API Change**: YapDatabaseView enumeration filter parameter now comes first in the parameter list.
+<br/>_The filter block is invoked first, so it makes more sense to list it first._
 <br/>Commit [c94ce122baf92ea66f213aeb84f4f0a1256c1e98](https://github.com/yapstudios/YapDatabase/commit/c94ce122baf92ea66f213aeb84f4f0a1256c1e98).
 
 ### 2.5.4 (2014-11-24)
@@ -60,7 +62,6 @@ YapDatabase version history
 <br/>_Works similar to NSCache. YapCache is faster, but not thread-safe._
 <br/>Commit [f678c89ee24d121bbbab57eda4221c0f4e1dd3f9](https://github.com/yapstudios/YapDatabase/commit/f678c89ee24d121bbbab57eda4221c0f4e1dd3f9).
 
-    **Fixed Issues**
 - [Issue #128](https://github.com/yapstudios/YapDatabase/issues/128) - Flexible range minLength bug
 - [Issue #125](https://github.com/yapstudios/YapDatabase/issues/125) - View mapping notification bug
 
@@ -78,21 +79,18 @@ YapDatabase version history
 <br/>&nbsp;&nbsp;[YapDatabaseQuery queryWithFormat:@"WHERE col IN (?)", anArray]
 <br/>Commit [5701e64c606fad93e0713b52786e0a1667ec6fc6](https://github.com/yapstudios/YapDatabase/commit/5701e64c606fad93e0713b52786e0a1667ec6fc6)
 
-
-    **API Changes**
-- Added YapWhitelistBlacklist class.
+- **API Change**: Added YapWhitelistBlacklist class.
 <br/>_Previously, most extensions supported options.allowedCollections. This was a simple NSSet of allowed collections. This property has been converted from the simple NSSet to the YapWhitelistBlacklist class, which supports whitelists, blacklists, and even more advanced functionality via block-based matching._
 <br/>Commit [d441af1a05d39d7e8904ce186cca80089ecdb28b](https://github.com/yapstudios/YapDatabase/commit/d441af1a05d39d7e8904ce186cca80089ecdb28b).
 
-- Replaced ```[transaction setPrimitiveData:]``` methods with ```[transaction setObject::::serializedObject:]```.
+- **API Change**: Replaced ```[transaction setPrimitiveData:]``` methods with ```[transaction setObject::::serializedObject:]```.
   <br/>_The previous methods were effectively broken since v2.0, with the addition of extensions. The new methods add the ability to provide pre-serialized versions of the objects & metadata. An optimization that allows the method to skip the serialization step._
   <br/>Commit [58c0a6b7292d30dab1cac9ba861e6c4df38be6ce](https://github.com/yapstudios/YapDatabase/commit/58c0a6b7292d30dab1cac9ba861e6c4df38be6ce).
 
-- Simplifying the API for creating Views
+- **API Change**: Simplifying the API for creating Views
 <br/>_Instead of passing a block & blockType, there is a new wrapper class that automatically sets the blockType for you. This also helps when using YDBViews in Swift._
 <br/>Commit [db28cc46be7aaba89189ed3cbb58e8f2f59542c0](https://github.com/yapstudios/YapDatabase/commit/db28cc46be7aaba89189ed3cbb58e8f2f59542c0).
 
-    **Fixed Issues**
 - [Issue #23](https://github.com/yapstudios/YapDatabase/issues/23) - groupingBlock never called with setPrimitiveData:
 - [Issue #91](https://github.com/yapstudios/YapDatabase/issues/91) - YapDatabaseView in Swift
 
@@ -105,7 +103,6 @@ YapDatabase version history
   <br/>_Can be run either synchronously or asynchronously. This is primarily for pre-2.5 databases, where the ```pragma auto_vacuum``` was not properly set. But VACUUM can also be useful for long-lived databases, in order to defragment the database._ 
   <br/>Commit [3bd290a99bb856480f6b56b01d5cd9138cd41ae2](https://github.com/yapstudios/YapDatabase/commit/3bd290a99bb856480f6b56b01d5cd9138cd41ae2).
 
-    **Fixed Issues**
 - [Issue #113](https://github.com/yapstudios/YapDatabase/issues/113) - didReceiveMemoryWarning in YapDatabaseConnection locks up main thread
 
 ### 2.5.1 (2014-8-21)
@@ -119,7 +116,7 @@ YapDatabase version history
 
 ### 2.5 (2014-8-12)
 
-- NEW extension: YapDatabaseSearchResultsView
+- **NEW extension**: YapDatabaseSearchResultsView
 <br/>_Allows you to pipe search results from YapDatabaseFullTextSearch into a YapDatabaseView. This makes it easy to display search results in a tableView or collectionView._
 
 - YapDatabase now sets ```pragma auto_vacuum = FULL``` for new databases.
@@ -149,15 +146,13 @@ YapDatabase version history
 - Various performance improvements for YapDatabaseView.
 - YapDatabaseRelationship extension now supports encrypting the destinationFilePath. 
 
-    **API Changes**
-- Changed ```[connection asyncReadWithBlock:completionBlock:completionQueue:]``` to ```[connection asyncReadWithBlock:completionQueue:completionBlock]```
+- **API Change**: Changed ```[connection asyncReadWithBlock:completionBlock:completionQueue:]``` to ```[connection asyncReadWithBlock:completionQueue:completionBlock]```
 <br/>_Switched the order of completionQueue & completionBlock. This change was made for all similar methods throughout the project. The syntax change was made to make writing code for YapDatabase more readable. Also a nod to Swift and Trailing Closures._
 <br/>Commit [b1204068a65c5127f3068fb5b8d08ec49529e216](https://github.com/yapstudios/YapDatabase/commit/b1204068a65c5127f3068fb5b8d08ec49529e216).
 
-- Changed ```[database unregisterExtension:]``` to ```[database unregisterExtensionWithName:]```
+- **API Change**: Changed ```[database unregisterExtension:]``` to ```[database unregisterExtensionWithName:]```
 <br/>Commit [628e3b2e6c9d0f1e5986a744101100e98bbd8e40](https://github.com/yapstudios/YapDatabase/commit/628e3b2e6c9d0f1e5986a744101100e98bbd8e40).
 
-    **Fixed Issues**
 - [Issue #103](https://github.com/yapstudios/YapDatabase/issues/103) - getSectionChanges can be slow for very large transactions
 - [Issue #104](https://github.com/yapstudios/YapDatabase/issues/104) - SecondaryIndex does not support “partial” or “conditional” datasets
 - [Issue #89](https://github.com/yapstudios/YapDatabase/issues/89) - Using YapDatabaseViewMappings with fixed range
