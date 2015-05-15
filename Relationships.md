@@ -17,7 +17,7 @@ The YapDatabaseRelationship extension allows you to create a "relationship" betw
 - [Querying for edges](#querying_for_edges)
 - [Differences with Core Data](#differences_with_core_data)
 - [Graph Processing](#graph_processing)
-
+- [Notes](#notes)
 
 <a name="graph_concepts"/>
 ## Graph concepts
@@ -639,4 +639,11 @@ One other thing to note about delayed graph processing: It allows to you create 
     
     [transaction setObject:avatar forKey:avatarId inCollection:@"avatars"];
 }];
+```
+
+<a name="notes"/>
+## Notes
+* You must register the relationship extension to use any of this functionality. This can be done once after creating the database:
+```
+[database registerExtension:[YapDatabaseRelationship new] withName:@"relationships"];
 ```
