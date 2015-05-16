@@ -152,23 +152,31 @@ From YapDatabaseConnection.h :
 <a name="why_sqlite"/>
 ### Why SQLite?
 
-It is a valid question worth pondering. For a key/value store there are many other possible underlying databases. And some of these may even have slightly better performance than sqlite.
+It's a valid question worth pondering. For a key/value store there are many other possible underlying databases. So its worth reviewing the reasons why sqlite was chosen as the underlying datastore.
 
-**Reason 1: Availability**
+**Reason 1: Purpose**
 
-SQLite is on all versions of Mac OS X and iOS (at least for as far back as I can remember). So there are no third party C++ libraries to download and compile. There are no dependency errors, or makefiles to tweak. It's been part of the system for a long long time.
+Most often this "question" is posed with teeth. Something along the lines of:
 
-**Reason 2: Dependability**
+_I read that database X is 5% faster than sqlite according to tailored benchmarks I read on the website for database X. This proves that sqlite is a dead technology. Therefore, you suck! And YapDatabase sucks!_
 
-SQLite has been around for over a decade. It's used almost everywhere. It's even what Apple uses under the hood of Core Data. You don't get to this level of ubiquity without being dependable.
+It's important to understand why there are so many databases in the world. It's because there are so many different scenarios for using a database. There are client applications. And server applications. And server applications that run in parallel on a cluster of thousands of servers. And we can break down these domains much further. Within a client application, do you need concurrency? What kind and size of data are you storing? Is your database acting as the primary backing store for the user interface?
 
-**Reason 3: It's Free**
+For example, there may be a key/value database that only supports storing strings (for both key & value). The strings can only be up to a certain length. It supports concurrent readers. But only a single writer, and the writer blocks readers while its operating. However, despite these restrictions, this database absolutely screams. The performance is just insanely awesome. So ... would this database meet your requirements? The answer may be YES. And if that's the case, I'd be the first to tell you that you should go use that database instead.
 
-And that's a tough price to beat.
+Also, most applications have multiple sets of requirements. If an app needs to store 10 different items in a datastore, then it may have 10 different unique sets of requirements. Who told you that you need to use a single datastore to handle everything? (There is no "one database to rule them all!")
 
-**Reason 4: Extensibility**
+So what is YapDatabase great at that other databases are not-so-great at?
 
-Perhaps we could swap out sqlite for some other key/value database. And perhaps you'd get a [4%](http://www.bothsidesofthetable.com/2010/02/14/73-6-of-all-statistics-are-made-up/) performance improvement. But would you rather have that, or an extension to YapDatabase that provides secondary indexing? Or an extension that provides persistent views? Or an extension that gives you Full Text Search capabilities? Or an extension for R*Trees that provides efficient geospatial queries? Or the ability to write your own extension that has access to the full power of SQLite underneath it?
+YapDatabase is great for making apps. Client side apps. For Mac & iOS. It's designed to help you deal with tableViews & collectionViews. It knows the main thread is for UI, and helps you avoid blocking it. It has straight-forward concurrency, and built-in caching. It can give you a long-lived read-only connection for the main-thread, and pin it to a certain commit. It allows you to move that connection to newer commits in an atomic fashion. And when you do, it will tell you exactly what changed, and how that affects your user interface.
+
+Simply put, YapDatabase was designed with modern client side apps in mind. Concurrency was not an afterthought - it was baked into the original design. Cloud sync was not an afterthought - it requires concurrency and extensibility. The ability to drive the UI was not an afterthought - it's why YapDatabase comes with views & full text search & secondary indexes.
+
+And that brings us to the next reason.
+
+**Reason 2: Extensibility**
+
+Perhaps we could swap out sqlite for some other key/value database. And perhaps you'd get a [4%](http://www.bothsidesofthetable.com/2010/02/14/73-6-of-all-statistics-are-made-up/) performance improvement. But would you rather have that, or an extension to YapDatabase that provides Full Text Search? Or an extension that provides support for your favorite cloud sync service? Or an extension for persistent views? Or secondary indexes? Or an extension for R*Trees that provides efficient geospatial queries? Or the ability to write your own extension that has access to the full power of SQLite underneath it?
 
 A minor performance improvement is a theoretical question of little importance most of the time. If you're already using a key/value database then your bottleneck isn't likely something that can be solved with another key/value database that's barely faster. You need something else entirely. You need an efficient way to sort your data for presentation in a table view. Or a secondary index on a particular property to speed up an important query. Or full text search. Etc.
 
@@ -176,11 +184,19 @@ And this is why I think SQLite is a great fit. YapDatabase provides simplicity u
 
 For more information on extensions, see the [[Extensions]] wiki article.
 
-**Reason 5: Purpose**
+**Reason 3: Dependability**
 
-YapDatabase isn't trying the be the #1 fastest database in the world. There are some bare-bones databases out there that absolutely scream. But they're often limited in some way. Maybe they only support storing strings. Or maybe they don't offer concurrency.
+SQLite has been around for over a decade. It's used almost everywhere. It's even what Apple uses under the hood of Core Data. You don't get to this level of ubiquity without being dependable.
 
-YapDatabase is focused on making apps. Client side apps. For Mac & iOS. It's designed to help you deal with tableViews & collectionViews. It knows the main thread is for UI, and helps you avoid blocking it. It has straight-forward concurrency, and built-in caching. Not to mention the fact that it's written entirely in objective-c, the same language you're using to write your app.
+**Reason 4: Availability**
+
+SQLite is on all versions of Mac OS X and iOS (at least for as far back as I can remember). So there are no third party C++ libraries to download and compile. There are no dependency errors, or makefiles to tweak. It's been part of the system for a long long time.
+
+**Reason 5: It's Free**
+
+And that's a tough price to beat.
+
+
 
 Long story short, sqlite was chosen because it's the best tool for the job. And the job is making apps. And everything that goes along with it.
 
