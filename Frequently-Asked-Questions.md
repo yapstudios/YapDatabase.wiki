@@ -4,6 +4,7 @@ The standard FAQ page. As you submit 'em, this page keeps getting bigger...
 -   [Can I use KVO on objects?](#kvo)
 -   [Why SQLite?](#why_sqlite)
 -   [Should I store images in YapDatabase?](#storing_images)
+-   [How do I deal with asyncRegisterExtension?](#asyncRegisterExtension)
 
 <p>&nbsp;</p>
 
@@ -71,6 +72,8 @@ Which brings us to **Best Practice #4** :
 - **And then use [[YapDatabaseModifiedNotification]] to handle updating your UI**
 
 Follow these best practices and you'll enjoy just how simple and powerful YapDatabase can be.
+
+<p>&nbsp;</p>
 
 ****
 <a name="kvo"/>
@@ -148,6 +151,8 @@ From YapDatabaseConnection.h :
                     inNotifications:(NSArray *)notifications;
 ```
 
+<p>&nbsp;</p>
+
 ****
 <a name="why_sqlite"/>
 ### Why SQLite?
@@ -197,8 +202,9 @@ SQLite is on all versions of Mac OS X and iOS (at least for as far back as I can
 And that's a tough price to beat.
 
 
-
 Long story short, sqlite was chosen because it's the best tool for the job. And the job is making apps. And everything that goes along with it.
+
+<p>&nbsp;</p>
 
 ****
 <a name="storing_images"/>
@@ -262,3 +268,158 @@ There is one last thing that is possibly worth mentioning. From Apple's docs (fo
 This auto-purging technique will only work for images loaded directly from a file on disk (not from an image in the database). This is because, if you load an image from the database, you're going to essentially be creating an image from data-in-memory. Which forces UIImage to retain its image data in low-memory situations, as it has no direct filesystem path to reload from.
 
 Does this affect you? I'm not entirely sure, and it's a tough question to answer. Perhaps if you load a LOT of images from the database. And your app uses up a lot of memory by displaying many many small images at the same time. And your app is deeply deeply nested, where dozens of view controllers may be hidden in something like a navigation stack. Then perhaps, in this situation, it may be beneficial to allow the OS to automatically purge image data from all those images that are hidden in view controllers that are 6+ layers back. Maybe? This one is rather app-specific.
+
+<p>&nbsp;</p>
+
+****
+<a name="asyncRegisterExtension"/>
+### How do I deal with asyncRegisterExtension?
+
+Extensions are generally registered on app launch. And most often they're registered asynchronously using code like this:
+
+```objective-c
+[database asyncRegisterExtension:orderView withName:Ext_View_SalesRank completionBlock:^(BOOL ready) {
+    if (!ready) {
+      NSLog(@"Error registering %@ !!!", Ext_View_SalesRank);
+    }
+}];
+```
+
+The problem is that sometimes these extensions are required in order to drive the user interface. Using the example above, we may need the Ext_View_SalesRank extension to populate our tableView. But now we can get into trouble depending on the timing.
+
+When you invoke ```asyncRegisterExtension:::```, it behaves in a similar fashion as if you had invoked ```[[database newConnection] asyncReadWriteWithBlock:```. (In truth, the registration process will keep a temporary cached internal YapDatabaseConnection, and re-use it for multiple extension registrations.) Meaning that the extension isn't ready to be used until the registration completes. I.e. until the async readWrite process has been committed.
+
+Let's break this down a bit more to develop a deeper sense of the issue. Then we'll go over the recommended solutions.
+
+Let's say you have code that sets up your database and looks something like this:
+
+```objective-c
+- (void)setupDatabase
+{
+    NSString *databasePath = [self databasePath];
+    database = [[YapDatabase alloc] initWithPath:databasePath];
+
+    // setup extensions
+
+    [self setupNewItemsView];
+    [self setupOnSaleView];
+    [self setupSalesRank];
+    [self setupSecondaryIndexes];
+
+    // ...
+}
+```
+
+Where each ```setupX``` method going to use asyncRegisterExtension. This is equivalent to performing 3 asyncReadWrite operations, and then just assuming the data has hit the disk by the time your user interface is going to want it. And there are a multitude of reasons why that might not happen. Perhaps the disk is running slow because some operating system task is stressing it. Or perhaps you modified the OnSale view, which means the database has to re-populate that view. Or maybe the UI is simply getting initialized so quickly after calling setupDatabase, that it doesn't really stand a chance.
+
+Whatever the case may be, we can now look at our UI code:
+
+```objective-c
+
+NSArray *groups = @[ @"fantasy", @"sci-fi" ];
+mappings = [[YapDatabaseViewMappings alloc] initWithGroups:groups view:Ext_View_SalesRank];
+
+[uiDatabaseConnection readWithBlock:^(YapDatabaseTransaction *transaction){
+
+    // Our YapDatabaseView hasn't been registered yet.
+    // So [transaction ext:Ext_View_SalesRank] will return nil !
+
+    [mappings updateWithTransaction:transaction];
+}];
+```
+
+So mappings is going to report zero items in both the 'fantasy' & 'sci-fi' sections. Normally this isn't a big deal. But in a moment you're going to receive & process a YapDatabaseModifiedNotification. This notification is being delivered because the Ext_View_SalesRank is now ready. And then mappings is going to jump from zero to X & Y. And, importantly, it won't have row insert operations to accompany this jump. (Because the rows weren't inserted. They were already there from a previous app launch. Its just the extension wasn't ready yet.)
+
+To break the problem down:
+- registering an extension generally involves disk IO. So it's recommended you do so via the asyncRegisterExtension method.
+- populating your UI may require an extension. But you should never block your UI to wait for an asynchronous background task.
+
+Thus, here is the recommended way to code for this:
+
+```objective-c
+- (void)setupMappings
+{
+    [uiDatabaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
+        
+        if ([transaction ext:Ext_View_SalesRank])
+        {
+            NSArray *groups = @[ @"fantasy", @"sci-fi" ];
+            mappings = [[YapDatabaseViewMappings alloc] initWithGroups:groups view:Ext_View_SalesRank];
+            [mappings updateWithTransaction:transaction];
+        }
+        else
+        {
+            // View isn't ready yet.
+            // Wait for YapDatabaseModifiedNotification.
+        }
+    }];
+}
+
+- (void)yapDatabaseModified:(NSNotification *)notification
+{
+    // Jump to the most recent commit.
+    NSArray *notifications = [databaseConnection beginLongLivedReadTransaction];
+
+    if (mappings == nil)
+    {
+        [self setupMappings];
+        [self.tableView reloadData];
+        return;
+    }
+
+    // Process the notification(s),
+    // and get the change-set(s) as applies to my view and mappings configuration.
+
+    NSArray *sectionChanges = nil;
+    NSArray *rowChanges = nil;
+
+    [[databaseConnection ext:@"salesRank"] getSectionChanges:&sectionChanges
+                                                  rowChanges:&rowChanges
+                                            forNotifications:notifications
+                                                withMappings:mappings];
+
+    // ... the boiler-plate tableView animation code here ...
+}
+```
+
+There are a couple other solutions I'd like to point out too. Generally these solutions apply to "other" things that rely on an extension being in place. Like maybe updating the badge count. Or resuming unfinished operations from the last app launch. Stuff like that.
+
+Take a look at the various asynchronous options you have when registering an extension:
+
+```objective-c
+- (void)asyncRegisterExtension:(YapDatabaseExtension *)extension
+					  withName:(NSString *)extensionName
+			   completionBlock:(nullable void(^)(BOOL ready))completionBlock;
+
+- (void)asyncRegisterExtension:(YapDatabaseExtension *)extension
+                      withName:(NSString *)extensionName
+               completionQueue:(nullable dispatch_queue_t)completionQueue
+               completionBlock:(nullable void(^)(BOOL ready))completionBlock;
+
+- (void)asyncRegisterExtension:(YapDatabaseExtension *)extension
+                      withName:(NSString *)extensionName
+                    connection:(nullable YapDatabaseConnection *)connection
+               completionQueue:(nullable dispatch_queue_t)completionQueue
+               completionBlock:(nullable void(^)(BOOL ready))completionBlock;
+```
+
+So you can setup a completionBlock to get executed once the extension is ready. And you can configure it to run that completionBlock on either the main thread, or any other dispatch_queue_t that you may want to use.
+
+(Keep in mind that when an extension is registered, it also emits a YapDatabaseModifiedNotification. Thus, the recommended solution above simply uses the existing notification handler that's already in place.)
+
+Also, you can optionally pass your own YapDatabaseConnection to use for the registration process. Doing so means that the registration method will perform an asyncReadWrite operation on the given connection. You can take advantage of this fact to do something like this:
+
+```objective-c
+YapDatabaseConnection *customDatabaseConnection = [database newConnection];
+
+[database registerExtension:myExtension
+                   withName:@"name"
+                 connection:customDatabaseConnection
+            completionQueue:null
+            completionBlock:null];
+
+[customDatabaseConnection asyncReadWithBlock:^(YapDatabaseReadTransaction *transaction){
+    
+    // That thing I want to do as soon as 'myExtension' is ready.
+}];
+```
