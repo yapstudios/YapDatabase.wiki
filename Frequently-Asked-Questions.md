@@ -303,7 +303,7 @@ Let's say you have code that sets up your database and looks something like this
 
     [self setupNewItemsView];
     [self setupOnSaleView];
-    [self setupSalesRank];
+    [self setupSalesRankView];
     [self setupSecondaryIndexes];
 
     // ...
