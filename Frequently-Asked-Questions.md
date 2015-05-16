@@ -287,7 +287,7 @@ Extensions are generally registered on app launch. And most often they're regist
 
 The problem is that sometimes these extensions are required in order to drive the user interface. Using the example above, we may need the Ext_View_SalesRank extension to populate our tableView. But now we can get into trouble depending on the timing.
 
-When you invoke ```asyncRegisterExtension:::```, it behaves in a similar fashion as if you had invoked ```[[database newConnection] asyncReadWriteWithBlock:```. (In truth, the registration process will keep a temporary cached internal YapDatabaseConnection, and re-use it for multiple extension registrations.) Meaning that the extension isn't ready to be used until the registration completes. I.e. until the async readWrite process has been committed.
+When you invoke ```asyncRegisterExtension:::```, it behaves in a similar fashion as if you had invoked ```[[database newConnection] asyncReadWriteWithBlock:```. (In truth, the registration process will keep a temporary cached internal YapDatabaseConnection, and re-use it for multiple extension registrations.) Meaning that the extension isn't ready to be used until the registration completes. I.e. until the asyncReadWrite has been committed.
 
 Let's break this down a bit more to develop a deeper sense of the issue. Then we'll go over the recommended solutions.
 
