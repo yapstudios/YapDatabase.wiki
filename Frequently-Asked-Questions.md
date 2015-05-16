@@ -358,7 +358,7 @@ Thus, here is the recommended way to code for this:
 - (void)yapDatabaseModified:(NSNotification *)notification
 {
     // Jump to the most recent commit.
-    NSArray *notifications = [databaseConnection beginLongLivedReadTransaction];
+    NSArray *notifications = [uiDatabaseConnection beginLongLivedReadTransaction];
 
     if (mappings == nil)
     {
