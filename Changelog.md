@@ -1,5 +1,22 @@
 YapDatabase version history
 
+### 2.6.5 (2015-6-27)
+
+- **NEW extension**: YapDatabaseRTreeIndex
+
+- Added Xcode project for dynamic framework
+
+- Added ability to set 'PRAGMA page_size' of underlying sqlite database.
+<br/>Commit [192e165da8f38578ea3dd06d39605541db64d849](https://github.com/yapstudios/YapDatabase/commit/192e165da8f38578ea3dd06d39605541db64d849).
+
+- [Issue #178](https://github.com/yapstudios/YapDatabase/issues/178) - EXC_BAD_INSTRUCTION crash when syncing for the first time
+
+- [Issue #182](https://github.com/yapstudios/YapDatabase/issues/182) - Warnings & error when YapDatabaseLoggingTechnique is disabled
+
+- [Issue #186](https://github.com/yapstudios/YapDatabase/issues/186) - Crash on replaceMetadata:forKey:inCollection with filtered views
+
+- [Issue #170](https://github.com/yapstudios/YapDatabase/issues/170) - Improving Swift support for YapDatabaseQuery
+
 ### 2.6.4 (2015-5-13)
 
 - Fixed podspec
