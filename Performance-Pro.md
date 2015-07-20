@@ -191,12 +191,29 @@ Example code for a viewController:
 
 Say you have 10,000 items you want to insert into the database. Further, you have a YapDatabaseView that is going to be sorting these items. Understanding how the View interacts with the Cache can have a significant impact upon the total insertion time.
 
-If you're coming from Core Data, you know about faulting. That is, when an object isn't actually in memory, and needs to be fetched from disk. Now imagine you want to sort 10,000 objects, but you're only allowed to store 500 in memory at any 1 time... This is what will happen with the View if you batch insert 10,000 items, but have the objectCacheSize set at 500. Especially if the items are given to the database in a random order, which means the view has a lot of sorting to do. But in doing so it will keep "faulting", because the cache size is inadequate for the task.
+If you're coming from Core Data, you should know about faulting. That is, when an object isn't actually in memory, and needs to be fetched from disk. Now imagine you want to sort 10,000 objects, but you're only allowed to store 500 in memory at any 1 time...
 
-One of the nice things about YapDatabase is that it gives you fine grained control over the cache size. You can even change the cache size on-the-fly, within a transaction. So if you're going to do a big batch insert, while using a view, it's easy to temporarily increase the cache size. (And you'll get a performance boost too.) Here's how:
+Now let us imagine 2 scenarios:
+
+1. Inserting 10,000 items that are pre-sorted. (E.g. the order we insert them matches their order in the YapDatabaseView.)
+2. Inserting 10,000 items that are completely unordered. (E.g. order is random according to YapDatabaseView.)
+
+For scenario #1 you won't encounter any performance issues thanks to an optimization within YapDatabaseView. It's very common to always insert objects at either the "beginning" or "end" of a YapDatabaseView. (This is especially common when sorting items by date.) So YapDatabaseView remembers if the last insert ended up at the "beginning" or "end" of the view. And, if so, then it will quickly perform a comparison with either the first or last item in the view.
+
+Thus, for scenario #1, the inserts will occur with very little overhead. The YapDatabaseView will only need to perform a single comparison. And further, the object to compare with should be available in the cache.
+
+So, to optimize performance, you should perform batch inserts "in order" (according to your YapDatabaseView) whenever possible. Often times this isn't something that most people have to think about. That is, if they have a big batch of data to insert into the database, it's highly likely the batch is already sorted. For example, it's something they fetched from a server, and it's already sorted by date.
+
+For scenario #2, it's a bit more work. You want to insert & sort 10,000 objects (sorted randomly), but the cache is configured to only allow 500 items in memory at any 1 time. What's going to happen here is a LOT of faulting as the YapDatabaseView attempts to properly sort each inserted object. Simply put, the cache size is inadequate for the task.
+
+To solve this problem, we can take advantage YapDatabase's fine grained control over the cache size. You can even change the cache size on-the-fly, within a transaction. So if you're going to do a big batch insert of randomly ordered items, while using a view, it's easy to temporarily increase the cache size. This will give YapDatabaseView a performance boost for its sorting task. Here's how:
 
 ```objective-c
 [databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
+
+    // Our 'people' array is randomly sorted, and bigger than our cache size.
+    // So, to avoid lots of 'faulting' during the sorting of each person,
+    // we temporarily increase the cache size.
 
     NSUInteger originalObjectCacheLimit = databaseConnection.objectCacheLimit;
     databaseConnection.objectCacheLimit = [people count];
@@ -209,6 +226,8 @@ One of the nice things about YapDatabase is that it gives you fine grained contr
     databaseConnection.objectCacheLimit = originalObjectCacheLimit;
 }];
 ```
+
+Keep in mind that there is a trade-off here concerning speed vs memory consumption. If you have a really really big array, and you're developing for a platform with very limited resources (such as a watch), you may want to set an upper-limit on the size of the cache. 
 
 ***
 
