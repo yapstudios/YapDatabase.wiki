@@ -528,7 +528,7 @@ For example, if you were modeling the Album object for YapDatabase, you could ch
 Instead you have several other options to get the list of songs for a given album. One option is simply to query the relationship extension, and ask it to enumerate all the edges that are pointing to the Album:
 
 ```objective-c
-[databaseTransaction readWithBlock:^(YapDatabaseReadTransaction *transaction){
+[databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
     
     // Get the album
     Album *album = [transaction objectForKey:albumId inCollection:@"albums"];
@@ -573,7 +573,7 @@ If the answer is NO (either because they're not needed, or because you already h
 In order to optimize database access, the YapDatabaseRelationship extension performs its node deletion processing just before the commit. That is, after all the code in your transaction block has finished. For example:
 
 ```objective-c
-[databaseTransaction readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
+[databaseConnection readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
     
     Player *player = [transaction objectForKey:playerId inCollection:@"players"];
     NSString *avatarId = player.avatarKey;
@@ -590,7 +590,7 @@ In order to optimize database access, the YapDatabaseRelationship extension perf
     // of this transaction, after our code has run.
 }];
 
-[databaseTransaction readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
+[databaseConnection readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
 
     BOOL iSee = [transaction hasObjectForKey:avatarId inCollection:@"avatars"];
     // iSee == NO
@@ -603,7 +603,7 @@ This optimization allows the extension to optimize cache access, and also allows
 However, you can manually invoke the 'flush' method to force the extension to run all its processing code. This may be useful when testing to ensure everything is getting deleted properly.
 
 ```objective-c
-[databaseTransaction readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
+[databaseConnection readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
     
     Player *player = [transaction objectForKey:playerId inCollection:@"players"];
     NSString *avatarId = player.avatarKey;
@@ -624,7 +624,7 @@ However, you can manually invoke the 'flush' method to force the extension to ru
 One other thing to note about delayed graph processing: It allows to you create edges to nodes that don't exist yet. For example:
 
 ```objective-c
-[databaseTransaction readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
+[databaseConnection readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
     
     // Add the player to the database
     [transaction setObject:player forKey:player.playerId inCollection:@"players"];
