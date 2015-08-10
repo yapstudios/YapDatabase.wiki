@@ -1,5 +1,23 @@
 YapDatabase version history
 
+### 2.7 (2015-10-8)
+
+- Upgraded to use CocoaLumberjack 2.x
+
+- Added support for memory mapped I/O.
+
+- Added support for backing up a sqlite file
+<br/>Commit [79aa43a41cfaa8f295cc09815f5bd76913f16500](https://github.com/yapstudios/YapDatabase/commit/79aa43a41cfaa8f295cc09815f5bd76913f16500).
+
+- **API Change**: Added "YapDatabaseReadTransaction *transaction" to parameter list for YapDatabaseView & YapDatabaseFilteredView blocks.
+<br/>_This allows for more flexibility when implementing your grouping/sorting/filtering blocks. That is, you can now use other objects (in the database), or even other extensions to assist you in the implementation logic._
+<br/>Commit [f3c977d3d62c0ade5de43c2520baafac8baf5a4f](https://github.com/yapstudios/YapDatabase/commit/f3c977d3d62c0ade5de43c2520baafac8baf5a4f).
+
+- Added support for sqlite3_db_release_memory
+<br/>_Allows for further memory reduction on demand, or in response to low-memory notifications on iOS._
+
+- [Issue #195](https://github.com/yapstudios/YapDatabase/issues/195) - YapDatabaseLoggingTechniqueDisabled problem
+
 ### 2.6.5 (2015-6-27)
 
 - **NEW extension**: YapDatabaseRTreeIndex
