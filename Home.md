@@ -77,6 +77,10 @@
     <td>Optimize your queries and find your item(s) faster.</td>
   </tr>
   <tr>
+    <td>[[R Tree Index]]</td>
+    <td>Fast Geospatial Queries</td>
+  </tr>
+  <tr>
     <td>[[Full Text Search]]</td>
     <td>Blazing fast search using SQLite's FTS module.</td>
   </tr>
