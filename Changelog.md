@@ -1,6 +1,6 @@
 YapDatabase version history
 
-### 2.7 (2015-10-8)
+### 2.7 (2015-8-10)
 
 - Upgraded to use CocoaLumberjack 2.x
 
