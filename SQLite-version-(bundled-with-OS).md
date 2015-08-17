@@ -8,8 +8,6 @@ NSLog(@"SQLite version = %@", yapdbInstance.sqliteVersion);
 
 Wondering what SQLite features are available? That depends what version of sqlite you use at runtime. You can use the version of SQLite that comes pre-installed with the OS. Or you can explicitly include your own version of sqlite (in order to ensure a particular feature-set). This decision is largely based on what OS versions you're targeting.
 
-_Note: Feel free to add additional data points to the tables below. It's a wiki !_
-
 iOS Version   | SQLite Version
 ------------- | -------------
 2.2   | 3.4.0
@@ -30,3 +28,6 @@ Mac OS X Version   | SQLite Version
 10.9    | 3.7.13
 10.10   | 3.8.5
 10.10.3 | 3.8.5
+
+
+_**Feel free to add additional data points to the tables. It's a wiki !**_
