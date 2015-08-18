@@ -8,3 +8,4 @@ Listing your app is optional.
 * [ChatSecure](https://github.com/chatsecure/chatsecure-ios) -  free and open source encrypted chat client that supports OTR encryption over XMPP.
 * [Courier](https://github.com/guardianproject/securereader_ios/issues) - Secure Tor-enabled RSS reader
 * [Silent Text](https://www.silentcircle.com/) - Secure text messaging
+* [Brownie Points](http://browniepoints.com) - harnessing the power of popular games to motivate kids to reach Above Grade Level in math.
