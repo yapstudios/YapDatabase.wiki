@@ -30,7 +30,7 @@ For a deeper understanding of the extensions architecture, see the [Extensions](
 
 ## Creating secondary indexes
 
-The secondary index extension works by creating one or more indexes within SQLite. But one of the nice things about secondary indexes in YapDatabase is that you can create these indexes on only a subset of your data. So if you have a million items in your database, but only a thousand employee objects, you could create a secondary index on employee.salary, and only incur the overhead of an index with 1,000 entries.
+The secondary index extension works by creating one or more indexes within SQLite. But one of the nice things about secondary indexes in YapDatabase is that you can create these indexes on only a subset of your data. So if you have a million items in your database, but only a thousand employee objects, you could create a secondary index on employee.salary & employee.department, and only incur the overhead of an index with 1,000 entries.
 
 The first step in creating a secondary index is to identify the properties you'd like to index. These translate into column names and column types.
 
