@@ -52,8 +52,8 @@ YapDatabaseSecondaryIndexWithObjectBlock block = ^(NSMutableDictionary *dict, NS
     {
         Employee *employee = (Employee *)object;
         
-        [dict setObject:employee.department forKey:@"department"];
-        [dict setObject:@(employee.salary) forKey:@"salary"];
+        dict[@"department"] = employee.department;
+        dict[@"salary"] = @(employee.salary);
     }
     else
     {
@@ -165,4 +165,3 @@ The examples so far have demonstrated enumerating over just the matching keys. B
     }];
 }];
 ```
-
