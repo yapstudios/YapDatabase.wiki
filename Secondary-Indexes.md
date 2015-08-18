@@ -1,6 +1,6 @@
 _There's an extension for that._
 
-A key/value database, in and of itself, is not all that flexible. There are times when you need to find items based on criteria other than the key. And there are times when you may need to perform calculations across a number of items, such as a 'sum' or 'avg'. That's where secondary indexes come in. A secondary index gives you access to the SQL tools you're used to, allowing you to create indexes on important properties, and to query those indexes to find the item(s) you need.
+A key/value database, in and of itself, is not all that flexible. There are times when you need to find items based on criteria other than the key. And there are times when you may need to perform calculations across a number of items, such as a 'sum' or 'avg'. That's where secondary indexes come in. A secondary index gives you access to the SQL tools you're used to. This allows you to create indexes on important properties, and then query those indexes to find the item(s) you need, or perform aggregate calculations.
 
 ## Extension options
 
