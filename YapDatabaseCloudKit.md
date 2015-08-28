@@ -128,8 +128,8 @@ This all sounds very abstract, so let's jump ahead a few steps and show some cod
 
 ```objective-c
 YapDatabaseCloudKitRecordHandler *recordHandler = [YapDatabaseCloudKitRecordHandler withObjectBlock:
-    ^(CKRecord *__autoreleasing *inOutRecordPtr, YDBCKRecordInfo *recordInfo,
-      NSString *collection, NSString *key, id object)
+    ^(YapDatabaseReadTransaction *transaction, CKRecord *__autoreleasing *inOutRecordPtr,
+      YDBCKRecordInfo *recordInfo, NSString *collection, NSString *key, id object)
 {
     // We're only syncing todo items (for now)
     if (![object isKindOfClass:[MyTodo class]])
@@ -365,11 +365,11 @@ But there are even more options. These public & private databases discussed exis
 YapDatabaseCloudKit supports all these CloudKit databases. And it supports using multiple CloudKit databases simultaneously. It does so via the 'databaseIdentifier'. This is simply a string that you provide in order to identify the proper CloudKit database associated with a CKRecord. Let's take another look at the recordHandlerBlock signature:
 
 ```objective-c
-^(CKRecord *__autoreleasing *inOutRecordPtr, YDBCKRecordInfo *recordInfo,
-  NSString *collection, NSString *key, id object)
+^(YapDatabaseReadTransaction *transaction, CKRecord *__autoreleasing *inOutRecordPtr,
+  YDBCKRecordInfo *recordInfo, NSString *collection, NSString *key, id object)
 ```
 
-The first parameter is the CKRecord, which you need to set / update. And the second parameter is a YDBCKRecordInfo:
+The second parameter is the CKRecord, which you need to set / update. And the third parameter is a YDBCKRecordInfo:
 
 ```objective-c
 @interface YDBCKRecordInfo : NSObject
@@ -417,8 +417,8 @@ databaseIdentifierBlock = ^CKDatabase* (NSString *databaseIdentifier){
 You pass the databaseIdentifierBlock to YapDatabaseCloudKit via its init method. And then you specify the databaseIdentifier from within the recordHandlerBlock like so:
 
 ```objective-c
-^(CKRecord *__autoreleasing *inOutRecordPtr, YDBCKRecordInfo *recordInfo,
-  NSString *collection, NSString *key, id object)
+^(YapDatabaseReadTransaction *transaction, CKRecord *__autoreleasing *inOutRecordPtr,
+  YDBCKRecordInfo *recordInfo, NSString *collection, NSString *key, id object)
 {
     // ...
 
