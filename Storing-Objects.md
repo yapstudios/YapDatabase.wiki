@@ -183,6 +183,7 @@ Here are some examples of why you might want to do so:
 Truth be told, YapDatabase doesn't care how you go about serializing/deserializing your objects. Just so long as you get the job done. After all, they're _your_ objects, so you should have complete control over them. In fact, you could even use other open source projects to help you. For example:
 
 * [MantleFramework](https://github.com/MantleFramework/Mantle)
+* [AutoCoding](https://github.com/nicklockwood/AutoCoding)
 * [FastCoding](https://github.com/nicklockwood/FastCoding)
 
 As you can see, the flexibility of YapDatabase opens the door to many possibilities. So you can pick what makes the most sense for your app.
