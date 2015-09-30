@@ -20,7 +20,7 @@ _For more detail, see the [[Performance Primer]] article._
 
 Essentially, each YapDatabaseConnection has an internal serial queue. All transactions on the connection must go through the connection's serial queue. This includes both read-only transactions and read-write transactions. It also includes async transactions.
 
-This means that connections are thread-safe. That is, you can use safely use a single connection in multiple threads. But do not mistake thread-safety for concurrency. Thread-safe != concurrency.
+This means that connections are thread-safe. That is, you can safely use a single connection in multiple threads. But do not mistake thread-safety for concurrency. Thread-safe != concurrency.
 
 A read-write transaction on connectionA will block read-only transactions on connectionA until the read-write transaction completes. (Even if its an asyncReadWrite transaction.)
 
