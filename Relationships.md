@@ -40,20 +40,19 @@ Every edge has a name. This is simply a string that you define, which can be any
 Every edge also has a property called the 'nodeDeleteRules'. This is a bitmask, which you can specify using the following constants:
 
 ```objective-c
-enum {
-	// notify only
-	YDB_NotifyIfSourceDeleted      = 1 << 0,
-	YDB_NotifyIfDestinationDeleted = 1 << 1,
-	
-	// one-to-one
-	YDB_DeleteSourceIfDestinationDeleted = 1 << 2,
-	YDB_DeleteDestinationIfSourceDeleted = 1 << 3,
-	
-	// one-to-many & many-to-many
-	YDB_DeleteSourceIfAllDestinationsDeleted = 1 << 4,
-	YDB_DeleteDestinationIfAllSourcesDeleted = 1 << 5,
+typedef NS_OPTIONS(uint16_t, YDB_NodeDeleteRules) {
+    // notify only
+    YDB_NotifyIfSourceDeleted      = 1 << 0,
+    YDB_NotifyIfDestinationDeleted = 1 << 1,
+    
+    // one-to-one
+    YDB_DeleteSourceIfDestinationDeleted = 1 << 2,
+    YDB_DeleteDestinationIfSourceDeleted = 1 << 3,
+    
+    // one-to-many & many-to-many
+    YDB_DeleteSourceIfAllDestinationsDeleted = 1 << 4,
+    YDB_DeleteDestinationIfAllSourcesDeleted = 1 << 5,
 };
-typedef int YDB_NodeDeleteRules;
 ```
 
 Note that because it is a bitmask, you can combine multiple rules together. But not all rule combinations are legal (because they don't make logical sense, as you'll see shortly).
