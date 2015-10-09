@@ -1,5 +1,17 @@
 YapDatabase version history
 
+### 2.7.2 (2015-8-28)
+
+- Added touchRowForKey:inCollection: method to YapDatabaseTransaction, along with corresponding hook for extensions.
+
+- **API Change**: YapDatabaseCloudKit.recordHandler now includes a YapDatabaseReadTransaction parameter.
+
+### 2.7.1 (2015-8-19)
+
+- Added support for aggregate functions (avg, max, min, sum, etc) to YapDatabaseQuery & YapDatabaseSecondaryIndex.
+
+- Added support for BLOB & NUMERIC types to YapDatabaseSecondaryIndex.
+
 ### 2.7 (2015-8-10)
 
 - Upgraded to use CocoaLumberjack 2.x
