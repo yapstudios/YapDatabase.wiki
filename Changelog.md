@@ -1,5 +1,11 @@
 YapDatabase version history
 
+### 2.7.3 (2015-10-9)
+
+- **API Change**: Significant rewrite of YapDatabaseHooks extension.
+
+- All extensions now support YapDatabaseBlockInvoke (bit-mask) which allows for fine-grained control over when (under what circumstances) the block/handler should be invoked.
+
 ### 2.7.2 (2015-8-28)
 
 - Added touchRowForKey:inCollection: method to YapDatabaseTransaction, along with corresponding hook for extensions.
