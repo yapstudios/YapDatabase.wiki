@@ -69,7 +69,7 @@ As mentioned above, there are 3 questions you need to answer when creating a vie
 Let's start with block number 1. **The "grouping" block:**
 
 ```objective-c
-groupingBlock = ^NSString *(NSString *collection, NSString *key, id object, id metadata){
+groupingBlock = ^NSString *(YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key, id object, id metadata){
 
     // The parameters to the block come from a row in the database.
     // You can inspect the parameters, and determine if the row is included in the view.
@@ -91,7 +91,7 @@ Otherwise your grouping block returns a group, which can be any string you want.
 This is where block number 2 comes in. **The "sorting" block:**
 
 ```objective-c
-sortingBlock = ^NSComparisonResult (NSString *group, NSString *collection1, NSString *key1, id obj1, id meta1,
+sortingBlock = ^NSComparisonResult (YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, id obj1, id meta1,
                                                      NSString *collection2, NSString *key2, id obj2, id meta2){
 
     // The "group" parameter comes from your grouping block.
@@ -154,7 +154,7 @@ You already know about the groupingBlock. And you know about the sortingBlock. B
 It all has to do with optimizations. Let's take another look at that sorting block:
 
 ```objective-c
-sortingBlock = ^(NSString *group, NSString *collection1, NSString *key1, id obj1, id meta1,
+sortingBlock = ^(YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, id obj1, id meta1,
                                   NSString *collection2, NSString *key2, id obj2, id meta2){
 
     if ([group isEqualToString:@"books"])
@@ -169,7 +169,7 @@ You'll notice that the sorting block doesn't inspect the metadata. Sorting is en
 In this case, the answer is YES. But we can fix that. We can simply change the parameters to our sorting block, and thus we can inform the view that metadata doesn't impact sorting:
 
 ```objective-c
-sortingBlock = ^(NSString *group, NSString *collection1, NSString *key1, id obj1,
+sortingBlock = ^(YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, id obj1,
                                   NSString *collection2, NSString *key2, id obj2){
 
     if ([group isEqualToString:@"books"])
@@ -182,19 +182,19 @@ sortingBlock = ^(NSString *group, NSString *collection1, NSString *key1, id obj1
 And voilà! The view can now make various optimizations since it knows that metadata doesn't affect the sort order. In fact, you could make the exact same change to the grouping block. And this brings us to the different types of blocks that you can use. They are defined in [YapDatabaseViewTypes.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Views/YapDatabaseViewTypes.h) as follows:
 
 ```objective-c
-typedef NSString* (^YapDatabaseViewGroupingWithKeyBlock)(NSString *collection, NSString *key);
-typedef NSString* (^YapDatabaseViewGroupingWithObjectBlock)(NSString *collection, NSString *key, id object);
-typedef NSString* (^YapDatabaseViewGroupingWithMetadataBlock)(NSString *collection, NSString *key, id metadata);
-typedef NSString* (^YapDatabaseViewGroupingWithRowBlock)(NSString *collection, NSString *key, id object, id metadata);
+typedef NSString* (^YapDatabaseViewGroupingWithKeyBlock)(YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key);
+typedef NSString* (^YapDatabaseViewGroupingWithObjectBlock)(YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key, id object);
+typedef NSString* (^YapDatabaseViewGroupingWithMetadataBlock)(YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key, id metadata);
+typedef NSString* (^YapDatabaseViewGroupingWithRowBlock)(YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key, id object, id metadata);
 
 typedef NSComparisonResult (^YapDatabaseViewSortingWithKeyBlock) \
-                 (NSString *group, NSString *collection1, NSString *key1, NSString *collection2, NSString *key2);
+                 (YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, NSString *collection2, NSString *key2);
 typedef NSComparisonResult (^YapDatabaseViewSortingWithObjectBlock) \
-                 (NSString *group, NSString *collection1, NSString *key1, id object1, NSString *collection2, NSString *key2, id object2);
+                 (YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, id object1, NSString *collection2, NSString *key2, id object2);
 typedef NSComparisonResult (^YapDatabaseViewSortingWithMetadataBlock) \
-                 (NSString *group, NSString *collection1, NSString *key1, id metadata, NSString *collection2, NSString *key2, id metadata2);
+                 (YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, id metadata, NSString *collection2, NSString *key2, id metadata2);
 typedef NSComparisonResult (^YapDatabaseViewSortingWithRowBlock) \
-                 (NSString *group, NSString *collection1, NSString *key1, id object1, id metadata1, NSString *collection2, NSString *key2, id object2, id metadata2);
+                 (YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, id object1, id metadata1, NSString *collection2, NSString *key2, id object2, id metadata2);
 ```
 
 As you can see there are a number of options. The type parameters are also defined in [YapDatabaseViewTypes.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Views/YapDatabaseViewTypes.h):
@@ -229,7 +229,7 @@ YapDatabaseViewBlockType sortingBlockType;
 YapDatabaseViewSortingWithObjectBlock sortingBlock;
 
 groupingBlockType = YapDatabaseViewBlockTypeWithObject;
-groupingBlock = ^NSString *(NSString *collection, NSString *key, id object){
+groupingBlock = ^NSString *(YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key, id object){
 
     if ([object isKindOfClass:[BNBook class]])
         return @"books";
@@ -240,7 +240,7 @@ groupingBlock = ^NSString *(NSString *collection, NSString *key, id object){
 };
 
 sortingBlockType = YapDatabaseViewBlockTypeWithObject;
-sortingBlock = ^(NSString *group, NSString *collection1, NSString *key1, id obj1,
+sortingBlock = ^(YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, id obj1,
                                   NSString *collection2, NSString *key2, id obj2){
 
     if ([group isEqualToString:@"books"])
@@ -685,7 +685,7 @@ YapDatabaseViewBlockType sortingBlockType;
 YapDatabaseViewSortingWithObjectBlock sortingBlock;
 
 groupingBlockType = YapDatabaseViewBlockTypeWithObject;
-groupingBlock = ^NSString *(NSString *collection, NSString *key, id object){
+groupingBlock = ^NSString *(YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key, id object){
 
     if ([object isKindOfClass:[Post class]])
         return @"posts_all";
@@ -694,7 +694,7 @@ groupingBlock = ^NSString *(NSString *collection, NSString *key, id object){
 };
 
 sortingBlockType = YapDatabaseViewBlockTypeWithObject;
-sortingBlock = ^(NSString *group, NSString *collection1, NSString *key1, id obj1,
+sortingBlock = ^(YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, id obj1,
                                   NSString *collection2, NSString *key2, id obj2){
 
     return [(Post *)obj1 comparePostsByTimestamp:(Post *)obj2];
