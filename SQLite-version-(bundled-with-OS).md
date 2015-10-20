@@ -28,6 +28,7 @@ Mac OS X Version   | SQLite Version
 10.9    | 3.7.13
 10.10   | 3.8.5
 10.10.3 | 3.8.5
+10.11   | 3.8.10.2
 
 
 _**Feel free to add additional data points to the tables. It's a wiki !**_
