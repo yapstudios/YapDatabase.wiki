@@ -1,5 +1,15 @@
 YapDatabase version history
 
+### 2.7.4 (2015-11-3)
+
+- Added nullability annotations for Swift
+
+- Added Carthage support
+
+- **API Change**: The modulemap for the framework has been modified so that each extension is now in its own explicit submodule. This means you'll need to explicitly import extensions: ```@import YapDatabase.YapDatabaseView;```
+
+- Added more configuration options for SQLCipher
+
 ### 2.7.3 (2015-10-9)
 
 - **API Change**: Significant rewrite of YapDatabaseHooks extension.
