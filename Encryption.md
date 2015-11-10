@@ -58,7 +58,7 @@ However it is important to understand exactly what is and what is NOT encrypted:
 - Full Text Search would not be encrypted.<br/>
   So any string you pull out for YapDatabaseFullTextSearch would be in plaintext.
 
-All these caveats is why we stress that the technique is only applicable to specific use cases. But if that's the case, then setup is quite easy:
+All these caveats is why we stress that the technique is only applicable to very specific use cases. (When in doubt, go with SQLCipher.) But if want to use this technique, then setup is quite easy:
 
 ```objective-c
 YapDatabaseSerializer serializer = ^(NSString *collection, NSString *key, id object){
