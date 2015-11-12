@@ -1,5 +1,11 @@
 YapDatabase version history
 
+### 2.7.5 (2015-11-12)
+
+- Fixes for CocoaPods & Carthage
+
+- Added internal sqlite VFS "shim" in order to simplify code and reduce responsibility for extensions
+
 ### 2.7.4 (2015-11-3)
 
 - Added nullability annotations for Swift
