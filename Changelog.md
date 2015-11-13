@@ -1,6 +1,6 @@
 YapDatabase version history
 
-### 2.7.5 (2015-11-13)
+### 2.7.6 (2015-11-13)
 
 - Critical bug fix for [Issue #245](https://github.com/yapstudios/YapDatabase/issues/245) - potential deadlock in YapDatabaseConnection
 <br/>_Bug was introduced in 2.7.5_
