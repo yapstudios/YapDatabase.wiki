@@ -4,13 +4,13 @@ A key/value database, in and of itself, is not all that flexible. There are time
 
 ## Extension options
 
-There are multiple extensions that come with YapDatabase. It's important to understand what's available so that you can pick the best extension for the job.
+There are multiple extensions that come with YapDatabase. It's important to understand what's available so that you can pick the best extension for the job. In particular, there is some overlap in functionality between each of these extensions:
 
+- Secondary Indexes
 - [Views](https://github.com/yaptv/YapDatabase/wiki/Views)
 - [Full Text Search](https://github.com/yaptv/YapDatabase/wiki/Full-Text-Search)
-- Secondary Indexes
 
-There is some overlap in functionality between each of these extensions. For example, you could use a secondary index to index strings, and then perform searches on them. This is fine and well if you're searching for exact matches. But if you're doing google style searching for terms and such, then the full text search extension is better suited to your needs.
+For example, you could use a secondary index to index strings, and then perform searches on them. This is fine if you're searching for full & exact matches. But if you're doing google style searching for terms and such, then the FullTextSearch extension is better suited to your needs.
 
 In a similar manner, there is overlap between views and secondary indexes. And this is important to understand:
 
@@ -19,6 +19,9 @@ In a similar manner, there is overlap between views and secondary indexes. And t
 - A secondary index gives you one or more indexes in SQLite, which can then be queried directly to find or enumerate matching items.
 
 Your specific use cases will dictate which extension is a better match for your needs. Keep in mind that you can use both extensions simultaneously. In fact, you can have multiple views and multiple secondary indexes. So you can make these decisions on a per-need basis.
+
+A word to the wise:<br/>
+Many people who are new to YapDatabase (but familiar with SQL) are quick to start using secondary indexes for just about everything. **If you're wanting to use YapDatabase as a data source for a tableView / collectionView, then you should likely be using [Views](https://github.com/yaptv/YapDatabase/wiki/Views).** I know it's a new concept, and the wiki page is long (tl;dr)... but using YapDatabase without understanding Views is like riding a bike without knowing how to shift gears. So take a moment to learn about Views. I promise that YapDatabase is going to seem much more powerful & flexible once you learn how Views work.
 
 ## Understanding extensions
 
