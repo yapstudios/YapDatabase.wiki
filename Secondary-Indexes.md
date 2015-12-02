@@ -21,7 +21,7 @@ In a similar manner, there is overlap between views and secondary indexes. And t
 Your specific use cases will dictate which extension is a better match for your needs. Keep in mind that you can use both extensions simultaneously. In fact, you can have multiple views and multiple secondary indexes. So you can make these decisions on a per-need basis.
 
 A word to the wise:<br/>
-Many people who are new to YapDatabase (but familiar with SQL) are quick to start using secondary indexes for just about everything. **If you're wanting to use YapDatabase as a data source for a tableView / collectionView, then you should likely be using [Views](https://github.com/yaptv/YapDatabase/wiki/Views).** I know it's a new concept, and the wiki page is long (tl;dr)... but using YapDatabase without understanding Views is like riding a bike without knowing how to shift gears. So take a moment to learn about Views. I promise that YapDatabase is going to seem much more powerful & flexible once you learn how Views work.
+**If you're wanting to use YapDatabase as a datasource for a tableView/collectionView, then you should likely be using [Views](https://github.com/yaptv/YapDatabase/wiki/Views).** Many people who are new to YapDatabase (but familiar with SQL) are quick to start using secondary indexes for just about everything. But Views were explicitly designed to help you drive a tableView/collectionView. In fact, they even help you drive animations! I know it's a new concept, and the wiki page is long (tl;dr)... but using YapDatabase without understanding Views is like riding a bike without knowing how to shift gears. So take a moment to learn about Views. I promise that YapDatabase is going to seem much more powerful & flexible once you learn how Views work.
 
 ## Understanding extensions
 
@@ -38,7 +38,9 @@ The secondary index extension works by creating one or more indexes within SQLit
 The first step in creating a secondary index is to identify the properties you'd like to index. These translate into column names and column types.
 
 ```objective-c
-YapDatabaseSecondaryIndexSetup *setup = [ [YapDatabaseSecondaryIndexSetup alloc] init];
+#import "YapDatabaseSecondaryIndex.h"
+
+YapDatabaseSecondaryIndexSetup *setup = [[YapDatabaseSecondaryIndexSetup alloc] init];
 [setup addColumn:@"department" withType:YapDatabaseSecondaryIndexTypeText];
 [setup addColumn:@"salary" withType:YapDatabaseSecondaryIndexTypeReal];
 ```
@@ -48,9 +50,10 @@ The column types are used to specify what type of data is being indexed. And the
 The next step is to create a block which will extract the index information for a given row in the database.
 
 ```objective-c
-YapDatabaseSecondaryIndexBlockType blockType = YapDatabaseSecondaryIndexBlockTypeWithObject;
-YapDatabaseSecondaryIndexWithObjectBlock block = ^(NSMutableDictionary *dict, NSString *collection, NSString *key, id object){
-
+YapDatabaseSecondaryIndexHandler *handler =
+  [YapDatabaseSecondaryIndexHandler withObjectBlock:
+  ^(NSMutableDictionary *dict, NSString *collection, NSString *key, id object)
+{
     if ([object isKindOfClass:[Employee class]])
     {
         Employee *employee = (Employee *)object;
@@ -74,7 +77,7 @@ Next we create the secondary index instance by feeding it all the configuration 
 
 ```objective-c
 YapDatabaseSecondaryIndex *secondaryIndex =
-    [[YapDatabaseSecondaryIndex alloc] initWithSetup:setup block:block blockType:blockType];
+    [[YapDatabaseSecondaryIndex alloc] initWithSetup:setup handler:handler];
 ```
 
 And lastly we need to plug the extension into the database system.
