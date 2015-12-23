@@ -15,8 +15,8 @@ One of the powerful features of the YapDatabase architecture is that connections
         Answer *a = [complexMath solveProblem:p];
         
         // Now save the answer to the database.
-        // The databaseConnection is thread-safe so this is safe,
-        // even though other threads my be using it simultaneously.
+        // The databaseConnection is thread-safe, so this is safe,
+        // even though other threads may be using it simultaneously.
         [databaseConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
             
             [transaction setObject:a forKey:key inCollection:@"answers"];
