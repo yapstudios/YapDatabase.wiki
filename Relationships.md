@@ -158,7 +158,7 @@ Fortunately this kind of stuff is really easy to accomplish with YapDatabase. Yo
 ```objective-c
 @interface Player : NSObject <NSCopying>
 // ...
-@property (nonatomic, strong) NSString *avatarFilePath;
+@property (nonatomic, strong) NSURL *avatarFileURL;
 // ...
 @end
 ```
@@ -182,7 +182,7 @@ In this situation, the "parent" object "owns" the file, and the file should be d
 
 So you could create the edge like this:
 <pre>
-(player) ----------> (avatarFilePath)
+(player) ----------> (avatarFileURL)
           @"avatar",[YDB_DeleteDestinationIfSourceDeleted]
 </pre>
 This is conceptually similar to a relationship between two objects in the database. Except the relationship extension has some extra code that handles files too, and it simply performs a file deletion (rather than an object deletion) at the appropriate time.
@@ -195,11 +195,11 @@ So if the player object (source) is deleted, then the avatar file (destination) 
 As you'd expect, this works exactly the same as a reference counting relationship between 2 objects in the database. (Like example 4 above.) But in this situation, one of the nodes is a file.
 
 <pre>
-(city) --------------> (stateFlagFilePath)
+(city) --------------> (stateFlagFileURL)
          @"stateFlag"[YDB_DeleteDestinationIfAllSourcesDeleted]
-(city) --------------> (stateFlagFilePath)
+(city) --------------> (stateFlagFileURL)
          @"stateFlag"[YDB_DeleteDestinationIfAllSourcesDeleted]
-(city) --------------> (stateFlagFilePath)
+(city) --------------> (stateFlagFileURL)
          @"stateFlag"[YDB_DeleteDestinationIfAllSourcesDeleted]
 </pre>
 This allows you to share a file between a bunch of different objects in the database. And if all the objects that reference the file get deleted, then the database automatically deletes the file for you.
