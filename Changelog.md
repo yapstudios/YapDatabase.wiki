@@ -1,5 +1,11 @@
 YapDatabase version history
 
+### 2.7.7 (2015-12-5)
+
+- Added tvOS support to podspec
+
+- [Issue #246](https://github.com/yapstudios/YapDatabase/issues/246) - YapDatabaseCloudKit performance improvements
+
 ### 2.7.6 (2015-11-13)
 
 - Critical bug fix for [Issue #245](https://github.com/yapstudios/YapDatabase/issues/245) - potential deadlock in YapDatabaseConnection
