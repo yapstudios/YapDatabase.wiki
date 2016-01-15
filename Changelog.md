@@ -1,5 +1,23 @@
 YapDatabase version history
 
+### 2.8 (2016-8-12)
+
+- **NEW extension**: [YapDatabaseConnectionProxy](https://github.com/yapstudios/YapDatabase/blob/master/YapDatabase/Extensions/ConnectionProxy/YapDatabaseConnectionProxy.h)
+
+- **API Change**: YapDatabaseRelationship now uses NSURL to reference destination files. It previously used a string-based filePath, which proved especially brittle on iOS/Simulator, as the app's home folder is regularly moved by the operating system (which would break all non-relative filePath's, which is what the relationship extension wanted to store). The new system enforces NSURL, and takes advantage of NSURL's bookmark system to ensure that file references remain valid even if the filePath changes.
+
+- YapDatabaseHooks extension now supports "touch" events.
+
+- New podspec layout allows installation of specific extensions. I.e. you can optionally choose to install just the "core", and then pick-and-choose which extensions (if any) you want installed alongside it. (By default, every extension is installed, just as before.)
+
+- [Issue #252](https://github.com/yapstudios/YapDatabase/issues/252) - deadlock detection for executing a transaction within a transaction
+
+- [Issue #255](https://github.com/yapstudios/YapDatabase/issues/255) - enumeration within enumeration bug
+
+- [Issue #256](https://github.com/yapstudios/YapDatabase/issues/256) - Bug in Filtered View
+
+- [Issue #216](https://github.com/yapstudios/YapDatabase/issues/216) - YapDatabaseHooks causes bug in YapDatabaseFilteredView
+
 ### 2.7.7 (2015-12-5)
 
 - Added tvOS support to podspec
