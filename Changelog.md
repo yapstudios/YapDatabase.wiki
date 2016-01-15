@@ -2,7 +2,7 @@ YapDatabase version history
 
 ### 2.8.1 (2016-8-14)
 
-- module.modulemap was missing new ConnectionProxy extension
+- modulemap was missing new ConnectionProxy extension
 
 ### 2.8 (2016-8-12)
 
