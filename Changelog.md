@@ -1,5 +1,19 @@
 YapDatabase version history
 
+### 2.8.2 (unreleased)
+
+- **API Change**: YapDatabaseSecondaryIndexHandler now has a transaction parameter.
+
+- Improved default URL serialization for YapDatabaseRelationship.
+<br/>_If the file doesn't exist, the serializer will find a parent directory that does exist, generate a bookmark for that, and then serialize the bookmark along with the relative path of the non-existent file. This allows for proper serialization of files that don't yet exist (file created after database edge)._
+<br/>Commit [716b0ed14d0b47b7af0d44e3e77838c177c3e812](https://github.com/yapstudios/YapDatabase/commit/716b0ed14d0b47b7af0d44e3e77838c177c3e812).
+
+- several nullability annotation fixes
+
+- [Issue #266](https://github.com/yapstudios/YapDatabase/issues/266) - Bug in repopulateTables in YapDatabaseCloudKitTransaction
+
+- [Issue #270](https://github.com/yapstudios/YapDatabase/pull/270) - use mutableCopy for assign deletedRecordIDs
+
 ### 2.8.1 (2016-8-14)
 
 - modulemap was missing new ConnectionProxy extension
