@@ -1,6 +1,6 @@
 YapDatabase version history
 
-### 2.8.2 (unreleased)
+### 2.8.2 (2016-2-3)
 
 - **API Change**: YapDatabaseSecondaryIndexHandler now has a transaction parameter.
 
