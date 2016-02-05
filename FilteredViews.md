@@ -30,35 +30,40 @@ There are 2 things you need to create a YapDatabaseFilteredView instance:
 
 Before you can register the FilteredView, you must first register its parent view. This may seem obvious. But if you happen to forget, or you misspell the parent view name, or code gets executed out of its intended order, then the register method will return NO.
 
-Next, you need the filter block. You should already be familiar with initializing a standard view. And a filtered view is very similar. Here's an example:
+Next, you need to setup the filter block. You should already be familiar with initializing a standard view. And a filtered view is very similar. Here's an example:
 
 ```objective-c
-YapDatabaseViewBlockType filteringBlockType;
-YapDatabaseViewFilteringBlock filteringBlock;
-
-filteringBlockType = YapDatabaseViewBlockTypeWithObject;
-filteringBlock = ^BOOL (NSString *group, NSString *collection, NSString *key, id object)
+YapDatabaseViewFiltering *filtering = [YapDatabaseViewFiltering withObjectBlock:
+    ^BOOL (YapDatabaseReadTransaction *transaction, NSString *group,
+           NSString *collection, NSString *key, id object)
 {
 	return [(PhoneCall *)object isMissed];
-};
+}];
 
 YapDatabaseFilteredView *filteredView =
-  [[YapDatabaseFilteredView alloc] initWithParentViewName:@"allCalls"
-                                           filteringBlock:filteringBlock
-                                       filteringBlockType:filteringBlockType];
+  [[YapDatabaseFilteredView alloc] initWithParentViewName:@"view-object"
+                                                filtering:filtering
+                                               versionTag:@"0"];
 ```
 
-Just like with a standard view, there is flexibility in the block type. The various block types are defined in [YapDatabaseViewFilteredTypes](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/FilteredViews/YapDatabaseFilteredViewTypes.h):
+Just like with a standard view, there is flexibility in the block type. The various block types are defined in [YapDatabaseFilteredViewTypes](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/FilteredViews/YapDatabaseFilteredViewTypes.h):
 
 ```objective-c
-typedef BOOL (^YapDatabaseViewFilteringWithKeyBlock)     \
-                                        (NSString *group, NSString *collection, NSString *key);
-typedef BOOL (^YapDatabaseViewFilteringWithObjectBlock)  \
-                                        (NSString *group, NSString *collection, NSString *key, id object);
-typedef BOOL (^YapDatabaseViewFilteringWithMetadataBlock)\
-                                        (NSString *group, NSString *collection, NSString *key, id metadata);
-typedef BOOL (^YapDatabaseViewFilteringWithRowBlock)     \
-                                        (NSString *group, NSString *collection, NSString *key, id object, id metadata);
+typedef BOOL (^YapDatabaseViewFilteringWithKeyBlock)
+                (YapDatabaseReadTransaction *transaction, NSString *group,
+                   NSString *collection, NSString *key);
+
+typedef BOOL (^YapDatabaseViewFilteringWithObjectBlock)
+                (YapDatabaseReadTransaction *transaction, NSString *group,
+                   NSString *collection, NSString *key, id object);
+
+typedef BOOL (^YapDatabaseViewFilteringWithMetadataBlock)
+                (YapDatabaseReadTransaction *transaction, NSString *group,
+                   NSString *collection, NSString *key, id metadata);
+
+typedef BOOL (^YapDatabaseViewFilteringWithRowBlock)
+                (YapDatabaseReadTransaction *transaction, NSString *group,
+                   NSString *collection, NSString *key, id object, id metadata);
 ```
 
 After you're created the FilteredView instance, you register it with the database (just like any other extension).
@@ -74,9 +79,8 @@ For more information about extension registration, see the [extensions](https://
 You can update the filteringBlock at any time:
 
 ```objective-c
-- (void)setFilteringBlock:(YapDatabaseViewFilteringBlock)filteringBlock
-       filteringBlockType:(YapDatabaseViewBlockType)filteringBlockType
-               versionTag:(NSString *)tag;
+- (void)setFiltering:(YapDatabaseViewFiltering *)filtering
+          versionTag:(NSString *)tag;
 ```
 
 The best part about this is that the FilteredView automatically calculates the appropriate changeset between the previous filter and the results of the new filter. Meaning that you can apply a new filter, and then easily animate the changes in your tableView / collectionView. (That is, the FilteredView will provide you with the minimum changeset detailing which items were added, and which were removed.)
