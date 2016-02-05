@@ -31,6 +31,10 @@
     <td>Configuring the built-in cache.</td>
   </tr>
   <tr>
+    <td>[[Metadata]]</td>
+    <td>Understanding metadata support.</td>
+  </tr>
+  <tr>
     <td>[[Performance Primer]]</td>
     <td>Understanding the basics to avoid commit pitfalls, and to achieve great performance.</td>
   </tr>
