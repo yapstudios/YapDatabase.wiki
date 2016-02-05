@@ -52,7 +52,8 @@ Here's a quick overview of the set/update API's (from [YapDatabaseReadWriteTrans
 
 ```objective-c
 /**
- * Invokes setObject:forKey:inCollection:withMetadata:, and passes a nil value for the metadata parameter.
+ * Invokes setObject:forKey:inCollection:withMetadata:,
+ * and passes a nil value for the metadata parameter.
 **/
 - (void)setObject:(nullable id)object
            forKey:(NSString *)key
@@ -62,8 +63,8 @@ Here's a quick overview of the set/update API's (from [YapDatabaseReadWriteTrans
  * If you call this method with a nil object, then it will delete the row.
  * (Equivalent to calling removeObjectForKey:inCollection:)
  * 
- * Otherwise, this method inserts/updates the row, and sets BOTH the object & metadata columns to
- * the given values.
+ * Otherwise, this method inserts/updates the row,
+ * and sets BOTH the object & metadata columns to the given values.
 **/
 - (void)setObject:(nullable id)object
            forKey:(NSString *)key
@@ -71,7 +72,8 @@ Here's a quick overview of the set/update API's (from [YapDatabaseReadWriteTrans
      withMetadata:(nullable id)metadata;
 
 /**
- * If a row with the given collection/key already exists, then this method updates ONLY the object value.
+ * If a row with the given collection/key already exists,
+ * then this method updates ONLY the object value.
  * The metadata value for the row isn't touched. (It remains whatever it was before.)
  * 
  * Again, it's not possible to have a nil object for a row.
@@ -82,7 +84,8 @@ Here's a quick overview of the set/update API's (from [YapDatabaseReadWriteTrans
          inCollection:(nullable NSString *)collection;
 
 /**
- * If a row with the given collection/key already exists, then this method updates ONLY the metadata value.
+ * If a row with the given collection/key already exists,
+ * then this method updates ONLY the metadata value.
  * The object value for the row isn't touched. (It remains whatever it was before.)
 **/
 - (void)replaceMetadata:(nullable id)metadata
