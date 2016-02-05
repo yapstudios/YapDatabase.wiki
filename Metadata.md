@@ -31,7 +31,7 @@ Since each row has an extra metadata column, you're free to store whatever you l
 
 Again, there's absolutely no requirement that you store this information within the metadata column. You could just as easily add these properties directly to the object itself. It all has to do with your existing architecture. You might be dealing with existing legacy classes, and its a pain to change them. Or perhaps you're getting your objects from a 3rd-party framework, and it's not really possible/desirable to change them. And when this happens, metadata comes to your rescue.
 
-###API
+###Core API
 
 Metadata is a first class citizen, and is supported by all extensions. But let's start with the basics. You've probably seen a lot of code examples that look like this:
 
@@ -93,7 +93,34 @@ Here's a quick overview of the set/update API's (from [YapDatabaseReadWriteTrans
            inCollection:(nullable NSString *)collection;
 ```
 
-And metadata is fully supported in all extensions as well. For example, here's an excerpt from [YapDatabaseViewTypes](https://github.com/yapstudios/YapDatabase/blob/master/YapDatabase/Extensions/Views/YapDatabaseViewTypes.h):
+You can also customize how your metadata objects are serialized & deserialized. This is because YapDatabase has separate serializer/deserializer properties for objects vs metadata:
+
+From [YapDatabase.h](https://github.com/yapstudios/YapDatabase/blob/master/YapDatabase/YapDatabase.h)
+```objective-c
+@property (nonatomic, strong, readonly) YapDatabaseSerializer objectSerializer;
+@property (nonatomic, strong, readonly) YapDatabaseDeserializer objectDeserializer;
+
+@property (nonatomic, strong, readonly) YapDatabaseSerializer metadataSerializer;
+@property (nonatomic, strong, readonly) YapDatabaseDeserializer metadataDeserializer;
+```
+
+You'll find various init methods that allow you to set the the metadata options separate from the object options.
+
+Similarly, there are separate caches for objects vs metadata:
+
+From [YapDatabaseConnection.h](https://github.com/yapstudios/YapDatabase/blob/master/YapDatabase/YapDatabaseConnection.h)
+```objective-c
+@property (atomic, assign, readwrite) BOOL objectCacheEnabled;
+@property (atomic, assign, readwrite) NSUInteger objectCacheLimit;
+
+@property (atomic, assign, readwrite) BOOL metadataCacheEnabled;
+@property (atomic, assign, readwrite) NSUInteger metadataCacheLimit;
+```
+
+This gives you the flexibility to achieve your performance goals. For example, you might access the metadata of an object often in order to check to see if its expired. Thus, you may wish to crank up the metadataCacheLimit in order to speed up these enumerations.
+
+###Extensions API
+Metadata is fully supported in all extensions as well. For example, here's an excerpt from [YapDatabaseViewTypes](https://github.com/yapstudios/YapDatabase/blob/master/YapDatabase/Extensions/Views/YapDatabaseViewTypes.h):
 
 ```objective-c
 @interface YapDatabaseViewGrouping : NSObject
