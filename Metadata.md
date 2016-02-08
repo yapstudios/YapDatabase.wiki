@@ -29,7 +29,15 @@ There's just one problem. You also want to store the date the object was downloa
 
 Since each row has an extra metadata column, you're free to store whatever you like right next to the object within the database. So you might simply store the download timestamp. Or maybe you get more advanced, and you store both the download timestamp & the eTag (to make refreshes even faster)!
 
-Again, there's absolutely no requirement that you store this information within the metadata column. You could just as easily add these properties directly to the object itself. It all has to do with your existing architecture. You might be dealing with existing legacy classes, and its a pain to change them. Or perhaps you're getting your objects from a 3rd-party framework, and it's not really possible/desirable to change them. And when this happens, metadata comes to your rescue.
+Again, there's absolutely no requirement that you store this information within the metadata column. You could just as easily add these properties directly to the object itself. It all has to do with your existing architecture.
+
+Some other examples of when metadata might be really useful:
+
+- You're dealing with existing legacy classes, and it's a pain to change them.
+- You're getting your objects from a 3rd-party framework, and it's not really possible/desirable to change them.
+- It's just not possible to change the objects. (E.g. you're storing raw images in the object column)
+
+And when this happens, metadata comes to your rescue.
 
 ###Core API
 
