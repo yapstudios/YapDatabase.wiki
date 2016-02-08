@@ -373,7 +373,7 @@ For the full API, please see [YapDatabaseViewTransaction.h](https://github.com/y
 <a name="animating_updates_in_tableviews_collectionviews"/>
 ## Animating updates in TableViews & CollectionViews
 
-YapDatabase simplifies many aspects of database development. It provides a simple Objective-C API. It has a straight-forward concurrency model that is a pleasure to use. And it provides a number of other great features such as built-in caching & views.
+YapDatabase simplifies many aspects of database development. It provides a simple API. It has a straight-forward concurrency model that is a pleasure to use. And it provides a number of other great features such as built-in caching & views.
 
 But sometimes the database itself isn't the difficult aspect of development. Sometimes it's updating the UI and keeping it in-sync with the underlying data model.
 
@@ -382,7 +382,7 @@ This is where YapDatabase really shines. Views were designed to be the data sour
 Here's an overview:
 
 - You create a view to filter, group & sort your data, however you might want to display it in the UI.
-- The rest of the app doesn't have to know anything about your view. It simply updates the data in the database as needed.
+- The rest of the app doesn't have to know anything about your view. It simply updates the data in the database as needed. (_This is important, as your UI changes won't affect your backend code._)
 - The view translates any changes that are made (per transaction) into a list of changes that are easily passed to a tableView or collectionView for animations.
 
 There are 2 features of YapDatabase that make all this possible (and make it dead simple to keep the user interface in-sync with the data layer).
@@ -422,7 +422,7 @@ The architecture was designed to make it easy to use YapDatabase without having 
 <a name="yapdatabasemodifiednotification"/>
 #### YapDatabaseModifiedNotification
 
-Everytime a read-write transaction makes modifications to the database, a YapDatabaseModifiedNotification is posted to the main thread. This notification is designed to help you keep the UI in-sync with the database. It contains all the juicy details on what changes were made to the database. In fact, there are API's that allow you to use the notification to find out if certain keys were changed. But views make the notification even sweeter.
+**Everytime a read-write transaction makes modifications to the database, a YapDatabaseModifiedNotification is posted to the main thread.** This notification is designed to help you keep the UI in-sync with the database. It contains all the juicy details on what changes were made to the database. In fact, there are API's that allow you to use the notification to find out if certain keys were changed. But views make the notification even sweeter.
 
 Using a YapDatabaseModifiedNotification, you can ask the view for an exact list of changes, from the perspective of the view. For example, "index 5 moved to index 2" or "index 12 was deleted".
 
@@ -442,7 +442,7 @@ If you're familiar with Core Data and NSFetchedResultsController, this is very s
     // The view may have a whole bunch of groups.
     // In this example, our view sorts items in a bookstore by selling rank.
     // Each book is grouped by its genre within the bookstore.
-    // We only want to display a subset of genres (not every single genre)
+    // We only want to display a subset of genres (not every single genre).
     
     NSArray *groups = @[ @"fantasy", @"sci-fi", @"horror"];
     mappings = [[YapDatabaseViewMappings alloc] initWithGroups:groups view:@"salesRank"];
@@ -595,18 +595,16 @@ The database persists various metadata about the extensions that you register. S
 
 When you run the app a second time, the database system knows the view is being re-registered, and it doesn't have to do much. That is, the database system knows the view is already up-to-date, so it doesn't have to do much besides the basic extension registration process.
 
-But this begs the question: If I change the groupingBlock and/or sortingBlock, how do I tell the view that I've changed the blocks so it will automatically re-populate itself?
+But this begs the question: If I change the groupingBlock and/or sortingBlock, how do I tell the view that I've changed them so it will automatically re-populate itself?
 
 **If you make changes to the groupingBlock and/or sortingBlock, then just change the versionTag, and the view will automatically re-populate itself.**
 
 ```objective-c
 NSString *versionTag = @"2"; // Increment me when you change the groupingBlock and/or sortingBlock
 YapDatabaseView *databaseView =
-    [[YapDatabaseView alloc] initWithGroupingBlock:groupingBlock_UPDATED
-                                 groupingBlockType:groupingBlockType
-                                      sortingBlock:sortingBlock_UPDATED
-                                  sortingBlockType:sortingBlockType
-                                        versionTag:versionTag]; // <-- versioning your view
+    [[YapDatabaseView alloc] initWithGrouping:grouping
+                                      sorting:sorting
+                                   versionTag:versionTag]; // <-- versioning your view
 ```
 
 The view persists the versionTag in the database. So if you change it, then the view will notice the change during the registration process. And then it will automatically flush its tables, and repopulate itself.
@@ -616,11 +614,11 @@ The view persists the versionTag in the database. So if you change it, then the 
 Note also that because the versionTag is a string, you can do clever things with it. For example, your sortingBlock might be locale specific. (E.g. [NSString localizedCompare]) But what if the user changes their language, and relaunches our app?
 
 ```objective-c
-int groupingBlockVersion = 1;
-int sortingBlockVersion = 1;
+int groupingVersion = 1;
+int sortingVersion = 1;
 NSString *locale = [[NSLocale currentLocale] localeIdentifier];
 
-NSString *versionTag = [NSString stringWithFormat:@"%d-%d-%@", groupingBlockVersion, sortingBlockVersion, locale];
+NSString *versionTag = [NSString stringWithFormat:@"%d-%d-%@", groupingVersion, sortingVersion, locale];
 ```
 
 And so if you relaunch the app, and it finds itself in a different locale, the view will automatically regroup / resort itself.
