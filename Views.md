@@ -683,40 +683,31 @@ And so, after the read-write transaction above, you can fetch a post like this:
 Next we'll create a YapDatabaseView instance with code that looks something like this:
 
 ```objective-c
-YapDatabaseViewBlockType groupingBlockType;
-YapDatabaseViewGroupingWithObjectBlock groupingBlock;
-
-YapDatabaseViewBlockType sortingBlockType;
-YapDatabaseViewSortingWithObjectBlock sortingBlock;
-
-groupingBlockType = YapDatabaseViewBlockTypeWithObject;
-groupingBlock = ^NSString *(YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key, id object){
-
+YapDatabaseViewGrouping *grouping = [YapDatabaseViewGrouping withObjectBlock:
+    ^NSString *(YapDatabaseReadTransaction *transaction,
+                NSString *collection, NSString *key, id object)
+{
     if ([object isKindOfClass:[Post class]])
         return @"posts_all";
 
     return nil; // exclude from view
 };
 
-sortingBlockType = YapDatabaseViewBlockTypeWithObject;
-sortingBlock = ^(YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, id obj1,
-                                  NSString *collection2, NSString *key2, id obj2){
 
+YapDatabaseViewSorting *sorting =
+    ^(YapDatabaseReadTransaction *transaction, NSString *group,
+      NSString *collection1, NSString *key1, id obj1,
+      NSString *collection2, NSString *key2, id obj2)
+{
     return [(Post *)obj1 comparePostsByTimestamp:(Post *)obj2];
 };
 
-YapDatabaseView *databaseView =
-    [[YapDatabaseView alloc] initWithGroupingBlock:groupingBlock
-                                 groupingBlockType:groupingBlockType
-                                      sortingBlock:sortingBlock
-                                  sortingBlockType:sortingBlockType
-                                        versionTag:@"theDuckSaysQuack"];
-```
+YapDatabaseView *view =
+    [[YapDatabaseView alloc] initWithGrouping:grouping
+                                      sorting:sorting
+                                   versionTag:@"theDuckSaysQuack"];
 
-And then we register it, like so:
-
-```objective-c
-[database registerExtension:databaseView withName:@"all"];
+[database registerExtension:view withName:@"all"];
 ```
 
 Invoking the synchronous `registerExtension:withName` method (as we did above) is the equivalent of executing a readWriteTransaction. (There are also async versions of the method.)
