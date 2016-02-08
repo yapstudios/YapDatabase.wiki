@@ -255,11 +255,13 @@ So if your images are big, it would be preferable to do something like this:
 ```objective-c
 @property MyUser : NSObject <NSCoding>
 // ...
-@property (nonatomic) NSString* avatarFilePath;
+@property (nonatomic) NSURL* avatarURL;
 @end
 ```
 
-And again, you can use the [YapDatabaseRelationship](https://github.com/yaptv/YapDatabase/wiki/Relationships) extension to ensure that the avatar file automatically deleted from the filesystem if you ever delete the associated user. (Yes, YapDatabaseRelationship supports creating a relationship between an object in the database and a file on disk.)
+And again, you can use the [YapDatabaseRelationship](https://github.com/yaptv/YapDatabase/wiki/Relationships) extension to ensure that the avatar file is automatically deleted from the filesystem if you ever delete the associated user. (Yes, YapDatabaseRelationship supports creating a relationship between an object in the database and a file on disk.)
+
+_PS - If you're storing NSURL's in your objects, don't forget to encode them properly. Apple recommends using their "bookmark data" system. If you want something even better, you can just copy the technique used in YapDatabaseRelationshipOptions.defaultFileURLSerializer._
 
 There is one last thing that is possibly worth mentioning. From Apple's docs (for [UIImage](https://developer.apple.com/library/ios/documentation/UIKit/Reference/UIImage_Class/)):
 
