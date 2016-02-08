@@ -48,7 +48,7 @@ A view provides the same functionality. In fact, **the term "view" is meant to d
 
 When you create a view you start by answering the 3 questions above. But you don't do so with an esoteric SQL query string. It's even easier. You simply provide a block of code.
 
-_Code ?!? Like I can use regular old objective-c code ?!?_
+_Code ?!? Like I can use regular objective-c/swift code ?!?_
 
 Yup. For example, the sorting block is kinda like writing a compare method. It's both easy and powerful because you have access to any code you need. (So if you've ever wanted to sort strings using Apple's localized string compare methods, then you're in luck.) More on this in a moment.
 
@@ -69,8 +69,10 @@ As mentioned above, there are 3 questions you need to answer when creating a vie
 Let's start with block number 1. **The "grouping" block:**
 
 ```objective-c
-groupingBlock = ^NSString *(YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key, id object, id metadata){
-
+YapDatabaseViewGrouping *grouping = [YapDatabaseViewGrouping withRowBlock:
+    ^NSString *(YapDatabaseReadTransaction *transaction,
+                NSString *collection, NSString *key, id object, id metadata)
+{
     // The parameters to the block come from a row in the database.
     // You can inspect the parameters, and determine if the row is included in the view.
     // And if so, you can decide which "group" it belongs to.
@@ -91,9 +93,11 @@ Otherwise your grouping block returns a group, which can be any string you want.
 This is where block number 2 comes in. **The "sorting" block:**
 
 ```objective-c
-sortingBlock = ^NSComparisonResult (YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, id obj1, id meta1,
-                                                     NSString *collection2, NSString *key2, id obj2, id meta2){
-
+YapDatabaseViewSorting *sorting = [YapDatabaseViewSorting withRowBlock:
+    ^(YapDatabaseReadTransaction *transaction, NSString *group,
+      NSString *collection1, NSString *key1, id obj1, id meta1
+      NSString *collection2, NSString *key2, id obj2, id meta2)
+{
     // The "group" parameter comes from your grouping block.
     // The other parameters are from 2 different rows,
     // both of which are part of the given "group".
@@ -136,100 +140,92 @@ Notice also that there is a difference between a collection (in the regular data
 <a name="initialization_tips"/>
 ## Initialization Tips
 
-Now let's take a look at the init method for YapDatabaseView.
+Let's take a closer look at the various init methods for YapDatabaseViewGrouping.
 
 ```objective-c
-@interface YapDatabaseView : YapDatabaseExtension
+@interface YapDatabaseViewGrouping : NSObject
 
-- (id)initWithGroupingBlock:(YapDatabaseViewGroupingBlock)groupingBlock
-          groupingBlockType:(YapDatabaseViewBlockType)groupingBlockType
-               sortingBlock:(YapDatabaseViewSortingBlock)sortingBlock
-           sortingBlockType:(YapDatabaseViewBlockType)sortingBlockType;
+typedef NSString* _Nullable (^YapDatabaseViewGroupingWithKeyBlock)
+             (YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key);
+
+typedef NSString* _Nullable (^YapDatabaseViewGroupingWithObjectBlock)
+             (YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key, id object);
+
+typedef NSString* _Nullable (^YapDatabaseViewGroupingWithMetadataBlock)
+             (YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key, _Nullable id metadata);
+
+typedef NSString* _Nullable (^YapDatabaseViewGroupingWithRowBlock)
+             (YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key, id object, _Nullable id metadata);
+
++ (instancetype)withKeyBlock:(YapDatabaseViewGroupingWithKeyBlock)block;
++ (instancetype)withObjectBlock:(YapDatabaseViewGroupingWithObjectBlock)block;
++ (instancetype)withMetadataBlock:(YapDatabaseViewGroupingWithMetadataBlock)block;
++ (instancetype)withRowBlock:(YapDatabaseViewGroupingWithRowBlock)block;
 
 // ...
 ```
 
-You already know about the groupingBlock. And you know about the sortingBlock. But what are those types?
+We already saw ```[YapDatabaseViewGrouping withRowBlock:]``` used above. But what are those other methods?
 
-It all has to do with optimizations. Let's take another look at that sorting block:
+It all has to do with optimizations. Let's take another look at our previous grouping implementation:
 
 ```objective-c
-sortingBlock = ^(YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, id obj1, id meta1,
-                                  NSString *collection2, NSString *key2, id obj2, id meta2){
+YapDatabaseViewGrouping *grouping = [YapDatabaseViewGrouping withRowBlock:
+    ^NSString *(YapDatabaseReadTransaction *transaction,
+                NSString *collection, NSString *key, id object, id metadata)
+{
+    // The parameters to the block come from a row in the database.
+    // You can inspect the parameters, and determine if the row is included in the view.
+    // And if so, you can decide which "group" it belongs to.
 
-    if ([group isEqualToString:@"books"])
-        return [obj1 compareBookByTitleThenAuthor:obj2];
-    else
-        return [obj1 compareMagazineByMonthThenTitle:obj2];
+    if ([object isKindOfClass:[BNBook class]])
+        return @"books";
+    if ([object isKindOfClass:[BNMagazine class]])
+        return @"magazines";
+
+    return nil; // exclude from view
 };
 ```
 
-You'll notice that the sorting block doesn't inspect the metadata. Sorting is entirely dependent on the object. So what happens if we make a change to the metadata for a particular row, but we don't change the object? Will the view have to go through the trouble of re-checking the index of the item within the view, and invoking our sorting block needlessly?
+You'll notice that the block doesn't inspect the metadata. Sorting is entirely dependent on the object. So what happens if we make a change to the metadata for a particular row, but we don't change the object? Will the view have to go through the trouble of re-checking the index of the item within the view, and invoking our sorting block needlessly?
 
-In this case, the answer is YES. But we can fix that. We can simply change the parameters to our sorting block, and thus we can inform the view that metadata doesn't impact sorting:
+In this case, the answer is YES. But we can fix that. We can simply change our grouping init method to inform the view that metadata doesn't impact sorting:
 
 ```objective-c
-sortingBlock = ^(YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, id obj1,
-                                  NSString *collection2, NSString *key2, id obj2){
+YapDatabaseViewGrouping *grouping = [YapDatabaseViewGrouping withObjectBlock:
+    ^NSString *(YapDatabaseReadTransaction *transaction,
+                NSString *collection, NSString *key, id object)
+{
+    // The parameters to the block come from a row in the database.
+    // You can inspect the parameters, and determine if the row is included in the view.
+    // And if so, you can decide which "group" it belongs to.
 
-    if ([group isEqualToString:@"books"])
-        return [obj1 compareBookByTitleThenAuthor:obj2];
-    else
-        return [obj1 compareMagazineByMonthThenTitle:obj2];
+    if ([object isKindOfClass:[BNBook class]])
+        return @"books";
+    if ([object isKindOfClass:[BNMagazine class]])
+        return @"magazines";
+
+    return nil; // exclude from view
 };
 ```
 
-And voilà! The view can now make various optimizations since it knows that metadata doesn't affect the sort order. In fact, you could make the exact same change to the grouping block. And this brings us to the different types of blocks that you can use. They are defined in [YapDatabaseViewTypes.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Views/YapDatabaseViewTypes.h) as follows:
+And voilà! The view can now make various optimizations since it knows that metadata doesn't affect the grouping of a row. In fact, you could make the exact same change to the sorting.
 
-```objective-c
-typedef NSString* (^YapDatabaseViewGroupingWithKeyBlock)(YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key);
-typedef NSString* (^YapDatabaseViewGroupingWithObjectBlock)(YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key, id object);
-typedef NSString* (^YapDatabaseViewGroupingWithMetadataBlock)(YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key, id metadata);
-typedef NSString* (^YapDatabaseViewGroupingWithRowBlock)(YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key, id object, id metadata);
-
-typedef NSComparisonResult (^YapDatabaseViewSortingWithKeyBlock) \
-                 (YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, NSString *collection2, NSString *key2);
-typedef NSComparisonResult (^YapDatabaseViewSortingWithObjectBlock) \
-                 (YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, id object1, NSString *collection2, NSString *key2, id object2);
-typedef NSComparisonResult (^YapDatabaseViewSortingWithMetadataBlock) \
-                 (YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, id metadata, NSString *collection2, NSString *key2, id metadata2);
-typedef NSComparisonResult (^YapDatabaseViewSortingWithRowBlock) \
-                 (YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, id object1, id metadata1, NSString *collection2, NSString *key2, id object2, id metadata2);
-```
-
-As you can see there are a number of options. The type parameters are also defined in [YapDatabaseViewTypes.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Views/YapDatabaseViewTypes.h):
-
-```objective-c
-typedef enum {
-    YapDatabaseViewBlockTypeWithKey,
-    YapDatabaseViewBlockTypeWithObject,
-    YapDatabaseViewBlockTypeWithMetadata,
-    YapDatabaseViewBlockTypeWithRow
-} YapDatabaseViewBlockType;
-```
-
-Simply pass the type enum that matches the block you're passing.
-
-> _Why can't the view simply inspect the block I pass and infer the type?_
-
-Sadly, there is no public API to extract the number or type of parameters for a given block. This is unfortunate. Especially because the tools exist to do similar tasks for objective-c methods.
-
-However, even if this were fixed, there would still be complications between YapDatabaseViewBlockTypeWithObject vs YapDatabaseViewBlockTypeWithMetadata, as these two blocks have the same number and type of parameters.
+**Simply use the init method that requires the minimum amount of information that you need, and YapDatabaseView will automatically optimize when it runs your blocks.**
 
 <a name="full_init_example"/>
 ## Full init example
 
-We have everything we need to code the full initialization process.
+We now have everything we need to code the full initialization process.
 
 ```objective-c
-YapDatabaseViewBlockType groupingBlockType;
-YapDatabaseViewGroupingWithObjectBlock groupingBlock;
-
-YapDatabaseViewBlockType sortingBlockType;
-YapDatabaseViewSortingWithObjectBlock sortingBlock;
-
-groupingBlockType = YapDatabaseViewBlockTypeWithObject;
-groupingBlock = ^NSString *(YapDatabaseReadTransaction *transaction, NSString *collection, NSString *key, id object){
+YapDatabaseViewGrouping *grouping = [YapDatabaseViewGrouping withRowBlock:
+    ^NSString *(YapDatabaseReadTransaction *transaction,
+                NSString *collection, NSString *key, id object, id metadata)
+{
+    // The parameters to the block come from a row in the database.
+    // You can inspect the parameters, and determine if the row is included in the view.
+    // And if so, you can decide which "group" it belongs to.
 
     if ([object isKindOfClass:[BNBook class]])
         return @"books";
@@ -239,9 +235,17 @@ groupingBlock = ^NSString *(YapDatabaseReadTransaction *transaction, NSString *c
     return nil; // exclude from view
 };
 
-sortingBlockType = YapDatabaseViewBlockTypeWithObject;
-sortingBlock = ^(YapDatabaseReadTransaction *transaction, NSString *group, NSString *collection1, NSString *key1, id obj1,
-                                  NSString *collection2, NSString *key2, id obj2){
+YapDatabaseViewSorting *sorting = [YapDatabaseViewSorting withObjectBlock:
+    ^(YapDatabaseReadTransaction *transaction, NSString *group,
+      NSString *collection1, NSString *key1, id obj1
+      NSString *collection2, NSString *key2, id obj2)
+{
+    // The "group" parameter comes from your grouping block.
+    // The other parameters are from 2 different rows,
+    // both of which are part of the given "group".
+    // 
+    // Simply compare the 2 rows however you want,
+    // and return a NSComparisonResult, just like a compare method.
 
     if ([group isEqualToString:@"books"])
         return [obj1 compareBookByTitleThenAuthor:obj2];
@@ -250,10 +254,8 @@ sortingBlock = ^(YapDatabaseReadTransaction *transaction, NSString *group, NSStr
 };
 
 YapDatabaseView *databaseView =
-    [[YapDatabaseView alloc] initWithGroupingBlock:groupingBlock
-                                 groupingBlockType:groupingBlockType
-                                      sortingBlock:sortingBlock
-                                  sortingBlockType:sortingBlockType];
+    [[YapDatabaseView alloc] initWithGrouping:grouping
+                                      sorting:sorting];
 ```
 
 Now that we have a view instance, it's time to plug it into the database system.
@@ -263,9 +265,9 @@ Now that we have a view instance, it's time to plug it into the database system.
 
 A view is an extension to YapDatabase. In fact, it is one of several standard extensions that ship with YapDatabase. You are even free to create your own.
 
-Extensions are completely optional. You can use zero of them, or multiples of them. You can even create multiple views.
+Extensions are completely optional. You can use zero of them, or a ton of them. You can even create multiple views.
 
-For example, you might use one view to order books based on a standard sorting scheme. While another view is used exclusively for sorting the best sellers in order of popularity. So a particular book might show up in both views.
+For example, you might use one view to order books based on a standard sorting scheme (e.g. by genre and then by title). While another view is used exclusively for sorting the best sellers in order of popularity. So a particular book might show up in both views.
 
 The next step after creating an instance of a view (as we did above), is to "register" it with the database. Once registered, the extension becomes a part of the database, and it can automatically update itself. Plus we can query it to get information.
 
@@ -299,22 +301,27 @@ This is what your code looks like before you start using extensions:
 ```objective-c
 [databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
     // without extensions:
-    [transaction setObject:myObject forKey:@"abc123" inCollection:@"example"];
+    [transaction setObject:book forKey:book.isbn inCollection:@"books"];
 }];
 ```
 And this is what your code looks like after you start using extensions:
 ```objective-c
 [databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
     // with extensions:
-    [transaction setObject:myObject forKey:@"abc123" inCollection:@"example"];
-    // nothing else to do...
-    // the extensions are automatically notified of the change,
-    // and automatically updated.
+    [transaction setObject:book forKey:book.isbn inCollection:@"books"];
+    
+    // And... nothing else to do !
+    // The registered extensions are automatically notified of the change,
+    // and automatically update themselves.
 }];
 ```
 As you can see, there are no differences. So if you already have a bunch of code, you don't have to worry about making a ton of changes throughout your application.
 
 Extensions work seamlessly behind the scenes. Once an instance of an extension is plugged into the database, it takes part in the transactions. So you can query an extension directly for information. Plus an extension is inherently part of a readwrite transaction, without you having to do anything special. Any time you make changes to the database, all active extensions are automatically notified of the change you made. This is how views can automatically update themselves. When you invoke ``setObject:forKey:inCollection:``, the view is automatically invoked with the change so that it may update itself.
+
+_But how can a view update itself?_
+
+Well, when you initialized the view, you provided blocks of code. Thus the view already has the code it needs to run whenever you modify the database! So if you insert a new object, it can run your grouping and sorting blocks to figure out where the item fits within the view. And if you modify an object, it can run your grouping and sorting blocks to figure out if the item's position within the view changed. In other words, by providing those 2 simple blocks, you gave it all the information it needs to perform its job automatically.
 
 This also means that **all transaction rules that apply to the database also apply to a view**. As you already know, a read-only transaction gives you a snapshot-in-time of the database. From within the transaction, the database is immutable, and won't change even if another connection is making changes. The same rules apply to a view. Similarly, you know that a read-write transaction is atomic. Again, this applies to views as well. Changes that you make affect the database and views in one atomic operation.
 
