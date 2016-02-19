@@ -171,7 +171,6 @@ The real beauty of this technique comes when you combine it with YapDatabase. Be
 - every object you read from YapDatabase is always returned immutable
 
 ```objective-c
-
 // We just slightly tweak the default serializer
 // in order to ensure that objects coming out of the database are immutable.
 YapDatabaseDeserializer deserializer = ^(NSString *collection, NSString *key, NSData *data){
@@ -205,3 +204,65 @@ database = [[YapDatabase alloc] initWithPath:databasePath
 But wait, there's more !!!
 
 If you use this technique for every object you put into the database, then you can take advantage of a neat performance optimization. This is described in more detail in the [Object Policy](https://github.com/yapstudios/YapDatabase/wiki/Object-Policy) wiki page. But the summary is this: You can tell YapDatabase that every object is immutable, and therefore share-able between threads/connections. And it will automatically optimize how it goes about updating internal caches. Which can result in a significant decrease in disk IO !
+
+#### Tracking Changes
+
+_If we can monitor an object to enforce immutability, can we track which properties have been modified?_
+
+Yup! We sure can!
+
+```objective-c
+@property (nonatomic, readonly) NSSet *changedProperties;
+@property (nonatomic, readonly) BOOL hasChangedProperties;
+
+- (void)clearChangedProperties;
+```
+
+And again, this gets even sweeter when you combine it with YapDatabase. Because you can configure YapDatabase to automatically invoke ```clearChangedProperties``` at the appropriate time.
+
+```objective-c
+// We just slightly tweak the default serializer
+// in order to ensure that objects coming out of the database are immutable.
+YapDatabaseDeserializer deserializer = ^(NSString *collection, NSString *key, NSData *data){
+
+    id object = [NSKeyedUnarchiver unarchiveObjectWithData:data];
+    if ([object isKindOfClass:[MyDatabaseObject class]])
+    {
+        [(MyDatabaseObject *)object makeImmutable];
+    }
+    return object;
+};
+
+// We make sure that all objects going into the database get made immutable.
+YapDatabasePreSanitizer preSanitizer = ^(NSString *collection, NSString *key, id object){
+
+    if ([object isKindOfClass:[MyDatabaseObject class]])
+    {
+        [object makeImmutable];
+    }
+    return object;
+};
+
+// We make sure to clear changedProperties after the item has gone through the database & extensions
+YapDatabasePostSanitizer postSanitizer = ^(NSString *collection, NSString *key, id object){
+
+    if ([object isKindOfClass:[MyDatabaseObject class]])
+    {
+        [object clearChangedProperties];
+    }
+};
+
+database = [[YapDatabase alloc] initWithPath:databasePath
+                                  serializer:nil
+                                deserializer:deserializer
+                                preSanitizer:preSanitizer
+                               postSanitizer:postSanitizer
+                                     options:nil];
+```
+
+You'll notice there are separate pre & post sanitizers. Here's how it works:
+
+- The ```preSanitizer``` is invoked immediately at the beginning of ```setObject:forKey:inCollection:```. So it's able to modify the object before it gets serialized, and before its passed to all the registered extensions.
+- The ```postSanitizer``` is invoke at the very end of ```setObject:forKey:inCollection:```. So this is AFTER the object has been passed to all the registered extensions.
+
+In other words, your extension will be able to query the object to see exactly which properties have been changed. And this can be very handy. In fact, the [YapDatabaseCloudKit](https://github.com/yapstudios/YapDatabase/wiki/YapDatabaseCloudKit) uses this technique to optimize exactly which properties it chooses to send to the cloud!
