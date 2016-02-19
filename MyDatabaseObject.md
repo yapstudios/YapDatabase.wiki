@@ -75,6 +75,78 @@ And here's how easy it is to use:
 
 If you're wondering how this works, you're welcome to look at the code in [MyDatabaseObject.m](https://github.com/yapstudios/YapDatabase/blob/master/Examples/MyDatabaseObjectExample/MyDatabaseObject.m). It's actually pretty easy to do using standard KVO techniques.
 
+The only things to look out for are:
+- if you have custom setters, then you'll need to properly perform KVO calls
+- mutable ivars, which are strongly discouraged
+
+Let's take a look at these problems, and how we can solve them.
+
+```objective-c
+#import "MyDatabaseObject.h"
+
+@interface Car : MyDatabaseObject
+@property (nonatomic, copy, readwrite) NSString *make;
+@property (nonatomic, copy, readwrite) NSString *model;
+@property (nonatomic, assign, readwrite) NSUInteger speed;
+@property (nonatomic, strong, readwrite) NSMutableArray *passengers; // Naughty programmer !
+@end
+
+@implementation Car
+@synthesize make;
+@synthesize model;
+@synthesize speed;
+@synthesize passengers;
+
+- (void)setSpeed:(NSInteger)newSpeed
+{
+    speed = MIN(newSpeed, MAX_SPEED); // Oops, missing KVO stuff !
+}
+@end
+```
+
+Luckily the solutions are very straight-forward:
+- Use immutable properties whenever possible. It's good defensive programming anyway, especially in a concurrent system.
+- Add KVO method calls of ```willChangeValueForKey:``` & ```didChangeValueForKey:```
+
+```objective-c
+#import "MyDatabaseObject.h"
+
+@interface Car : MyDatabaseObject
+@property (nonatomic, copy, readwrite) NSString *make;
+@property (nonatomic, copy, readwrite) NSString *model;
+@property (nonatomic, assign, readwrite) NSUInteger speed;
+@property (nonatomic, strong, readwrite) NSArray *passengers; // make immutable
+
+- (void)addPassenger:(NSString *)newPassenger; // add convenience methods instead
+@end
+
+@implementation Car
+@synthesize make;
+@synthesize model;
+@synthesize speed;
+@synthesize passengers;
+
+- (void)setSpeed:(NSInteger)newSpeed
+{
+    [self willChangeValueForKey:@"speed"];
+    speed = MIN(newSpeed, MAX_SPEED);
+    [self didChangeValueForKey:@"speed"];
+}
+
+- (void)addPassenger:(NSString *)newPassenger
+{
+    if (newPassenger == nil) return;
+
+    [self willChangeValueForKey:@"passengers"];
+    if (passengers)
+        passengers = [passengers arrayByAddingObject:newPassenger];
+    else
+        passengers = @[ newPassenger ];
+    [self didChangeValueForKey:@"passengers"];
+}
+@end
+```
+
 The class is configurable too. For example, you may have properties which are simply used for caching:
 ```objective-c
 @property (nonatomic, strong, readwrite) UIImage *avatarImage;
