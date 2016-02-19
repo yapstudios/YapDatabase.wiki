@@ -263,6 +263,6 @@ database = [[YapDatabase alloc] initWithPath:databasePath
 You'll notice there are separate pre & post sanitizers. Here's how it works:
 
 - The ```preSanitizer``` is invoked immediately at the beginning of ```setObject:forKey:inCollection:```. So it's able to modify the object before it gets serialized, and before its passed to all the registered extensions.
-- The ```postSanitizer``` is invoke at the very end of ```setObject:forKey:inCollection:```. So this is AFTER the object has been passed to all the registered extensions.
+- The ```postSanitizer``` is invoked at the very end of ```setObject:forKey:inCollection:```. So this is AFTER the object has been passed to all the registered extensions.
 
 In other words, your extension will be able to query the object to see exactly which properties have been changed. And this can be very handy. In fact, the [YapDatabaseCloudKit](https://github.com/yapstudios/YapDatabase/wiki/YapDatabaseCloudKit) uses this technique to optimize exactly which properties it chooses to send to the cloud!
