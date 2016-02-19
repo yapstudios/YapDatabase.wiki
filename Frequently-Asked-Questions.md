@@ -5,6 +5,7 @@ The standard FAQ page. As you submit 'em, this page keeps getting bigger...
 -   [Why SQLite?](#why_sqlite)
 -   [Should I store images in YapDatabase?](#storing_images)
 -   [How do I deal with asyncRegisterExtension?](#asyncRegisterExtension)
+-   [Is registering a YapDatabaseView expensive?](#registering_view)
 
 <p>&nbsp;</p>
 
@@ -409,19 +410,43 @@ So you can setup a completionBlock to get executed once the extension is ready. 
 
 (Keep in mind that when an extension is registered, it also emits a YapDatabaseModifiedNotification. Thus, the recommended solution above simply uses the existing notification handler that's already in place.)
 
-Also, you can optionally pass your own YapDatabaseConnection to use for the registration process. Doing so means that the registration method will perform an asyncReadWrite operation on the given connection. You can take advantage of this fact to do something like this:
+****
+<a name="registering_view"/>
+### Is registering a YapDatabaseView expensive?
+
+The thinking behind this question usually goes something like this:
+
+_Since a view has to enumerate every object in the database in order to populate itself, isn't this really expensive? What if I have a trillion rows in my database?_
+
+The first thing to keep in mind is a comparison with any other database. For example, say you were directly using sqlite, and you had a database table with 100,000 rows. Then you decided to add an index to this table. What would sqlite (or any database for that matter) have to do? It would obviously have to enumerate every single row in the table in order to create that index.
+
+The good news is that you only have to take this hit once. That is, once the index is created, it gets automatically updated as the table is updated.
+
+YapDatabaseView is similar, but with even more flexibility.
+
+The very first time a YapDatabaseView is created, it will have to enumerate the objects in the database, in order to populate its internal tables. But once this has completed for the first time, the view has written its data to the database, and thus doesn't have to do this every time. That is, on subsequent app launches, the view is immediately ready because its data is already there in the database. (YapDatabaseView writes its information to a separate table within the sqlite database.) And, as you probably already know, YapDatabaseView participates in read-write transactions (automatically, behind the scenes) and automatically updates its table as you insert/update/remove objects in the database.
+
+You'll notice this correlates very closely with an index in any other database. There's an up-front cost to create the thing. And, once created, it can quietly update itself alongside the database.
+
+But YapDatabaseView also has tools to limit the number of objects that it must enumerate. For example, say you have a database with 100,000 objects. But you're trying to create a view that only includes objects from 1 or 2 collections. These collections may represent a subset of the whole database. Say 10% of it. You can configure YapDatabaseView to filter everything but this subset of collections:
 
 ```objective-c
-YapDatabaseConnection *customDatabaseConnection = [database newConnection];
+NSSet *whitelist = [NSSet setWithObjects:@"lions", @"tigers", @"bears", nil];
 
-[database registerExtension:myExtension
-                   withName:@"name"
-                 connection:customDatabaseConnection
-            completionQueue:null
-            completionBlock:null];
+YapDatabaseViewOptions *options = [[YapDatabaseViewOptions alloc] init];
+options.allowedCollections = [[YapWhitelistBlacklist alloc] initWithWhitelist:whitelist];
 
-[customDatabaseConnection asyncReadWithBlock:^(YapDatabaseReadTransaction *transaction){
-    
-    // That thing I want to do as soon as 'myExtension' is ready.
-}];
+YapDatabaseView *ext = [[YapDatabaseView alloc] initWithGrouping:grouping
+                                                         sorting:sorting
+                                                      versionTag:versionTag
+                                                         options:options];
 ```
+
+And now, when YapDatabaseView enumerates the database to populate itself, it will only enumerate those few collections. And thus drastically reducing the initial overhead!
+
+In addition to this, it will simply ignore inserts/updates/deletes of objects outside this set of allowed collections, and thus further reducing the overhead of having the View extension plugged into the database system.
+
+_PS: If you take a look at [YapWhitelistBlacklist](https://github.com/yapstudios/YapDatabase/blob/master/YapDatabase/Utilities/YapWhitelistBlacklist.h), you'll notice you can create these things based on a whitelist, blacklist, or even a block that can dynamically decide if a collection is allowed or not. So these things are pretty flexible._
+
+In addition to this, keep in mind that registering a view (or registering any extension for that matter) is the equivalent of performing a read-write transaction. And you're strongly encouraged to register your extensions asynchronously. Thus the overhead of setting up your views is no different than an asyncReadWrite transaction. That is, it's relegated to a background thread that won't block your UI. In fact, there's even an FAQ question regarding [dealing with asyncRegisterExtension](#asyncRegisterExtension).
+
