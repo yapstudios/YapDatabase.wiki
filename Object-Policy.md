@@ -12,7 +12,7 @@ Consider the following common scenario:
     
     // Access IMMessage on main thread (via uiConnection)
     [uiConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
-        message = [ [transaction ext:@"view"] objectAtIndex:indexPath.row inGroup:conversationId];
+        message = [[transaction ext:@"view"] objectAtIndexPath:indexPath withMappings:mappings];
     }];
     
     // configure and return cell...
@@ -26,7 +26,7 @@ Consider the following common scenario:
         IMMessage *message = [transaction objectForKey:messageId inCollection:@"messages"];
         
         // As per the recommended best practice, we copy the object before modifying it.
-        message = [message copy];
+        message = [message mutableCopy];
         message.delivered = YES;
 
         [transaction setObject:message forKey:messageId inCollection:@"messages"];
@@ -104,7 +104,7 @@ You may have noticed in the example above that the code is copying objects befor
 
 That is, other threads/connections have promised to never directly modify an object received from the database. Instead they promise to first make copies, and then modify the copy before writing it back to the database. Thus the updated object, once saved to the database, is thread-safe. 
 
-If this promise is kept _(or if YapDatabase has cool tools to enforce this promise)_, then YapDatabase can give itself an additional performance boost by directly passing the updated object to other connections. No copies, and no re-reading from disk if the object was already in the connection's cache. Thus multiple connections can share the single instance of this object.
+If this promise is kept _(or better yet, if there are cool tools to enforce this promise)_, then YapDatabase can give itself an additional performance boost by directly passing the updated object to other connections. No copies, and no re-reading from disk if the object was already in the connection's cache. Thus multiple connections can share a single instance of this object. Reduced disk IO & reduced memory footprint!
 
 This is how YapDatabasePolicyShare works.
 
@@ -163,151 +163,17 @@ For a simple example, assume all objects you put into the database are NSString'
 You'll notice that we're actually storing an NSMutableString. We could use the sanitizer to ensure that all string objects we store into the database are immutable. This ensures that we won't later forget about thread-safety, and start casting and mutating the string.
 
 ```objective-c
-YapDatabaseSanitizer sanitizer = NULL;
-#if DEBUG
-sanitizer = ^(NSString *collection, NSString *key, id object){
+YapDatabaseSanitizer sanitizer = ^(NSString *collection, NSString *key, id object){
     
     if ([object isKindOfClass:[NSString class]])
-        return [object copy]; // NSMutableString => copy, NSString => retain
+        return [object copy]; // ensure NSString (immutable), not NSMutableString
     else
         return object;
 };
-#endif
 ```
 
-You'll notice that we only enabled the sanitizer for DEBUG builds. This is because we really only need this for debugging purposes. In production we can turn it off, confident that any mutation attempts would have failed during testing.
+Of course, this was a simple example. In real life, you will likely be storing your own custom objects. And it may be overkill to have separate mutable vs immutable versions! Not to mention the extra work involved. All we really want to do is mark an object as immutable.
 
-Of course, this was a simple example. In real life, you will likely be storing your own custom objects. And it may be overkill to have separate mutable vs immutable versions! Not to mention the extra work involved. All we really want to do is mark an object as immutable. And again, we really only need this for debugging purposes.
+Luckily, **there are tricks you can use to mark mark your custom objects as immutable !**<br/>
 
-Luckily, **there is a template class you can use to mark your custom objects as immutable.**<br/>
-
-You can find the code in the [Examples/MyDatabaseObjectExample](https://github.com/yapstudios/YapDatabase/tree/master/Examples/MyDatabaseObjectExample) folder.
-
-The base class is called [MyDatabaseObject](https://github.com/yapstudios/YapDatabase/blob/master/Examples/MyDatabaseObjectExample/MyDatabaseObject.h). You're welcome to copy it into your projects, rename it, and modify it however you'd like to suite your needs.
- 
-Let's go over the class here, how it works, and its API.
-
-**MyDatabaseObject.h**
-```objective-c
-#import <Foundation/Foundation.h>
-
-
-@interface MyDatabaseObject : NSObject <NSCopying>
-
-@property (nonatomic, readonly) BOOL isImmutable;
-
-- (void)makeImmutable;
-
-- (NSException *)immutableExceptionForKey:(NSString *)key;
-
-+ (NSMutableSet *)immutableProperties;
-
-@end
-```
-
-The template class works rather simply. It observes changes to itself via KVO, and throws an exception if modifications are attempted on an object which has been marked immutable. For example:
-
-```objective-c
-#import "MyDatabaseObject.h"
-
-@interface Car : MyDatabaseObject
-@property (nonatomic, copy, readwrite) NSString *make;
-@property (nonatomic, copy, readwrite) NSString *model;
-@end
-
-@implementation Car
-@synthesize make;
-@synthesize model;
-@end
-
-@implementation AppDelegate
-
-- (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
-{
-    Car *car = [[Car alloc] init];
-    car.make = @"Tesla";
-    car.model = @"Model S";
-
-    [car makeImmutable];
-
-    car.make = @"Ford"; // Throws exception: Attempting to mutate immutable object...
-}
-```
-
-So, using this base class, we can easily mark all of our objects as immutable when they go into the database. We can do this via the sanitizer. And we can similarly mark the objects as immutable when they're coming out of the database via the deserializer. And we can do all this conditionally, only for DEBUG builds.
-
-```objective-c
-YapDatabaseDeserializer deserializer;
-YapDatabaseSanitizer sanitizer;
-
-#if DEBUG
-deserializer = ^(NSString *collection, NSString *key, NSData *data){
-
-    id object = [NSKeyedUnarchiver unarchiveObjectWithData:data];
-    if ([object isKindOfClass:[MyDatabaseObject class]])
-        [object makeImmutable];
-
-    return object;
-};
-	
-sanitizer = ^(NSString *collection, NSString *key, id object){
-
-    if ([object isKindOfClass:[MyDatabaseObject class]])
-        [object makeImmutable];
-
-    return object;
-};
-#elif
-
-deserializer = NULL; // Use default deserializer (NSCoding)
-sanitizer = NULL; // Don't use a sanitizer	
-#endif
-```
-
-As noted in the comments of the template class, if you have custom setters then you'll need to add checks for immutability. This handles mostly every case except one: mutable ivars.
-
-For example:
-
-```objective-c
-#import "MyDatabaseObject.h"
-
-@interface Car : MyDatabaseObject
-@property (nonatomic, copy, readwrite) NSString *make;
-@property (nonatomic, copy, readwrite) NSString *model;
-@property (nonatomic, strong, readwrite) NSMutableArray *passengers; // danger...
-@end
-
-@implementation Car
-@synthesize make;
-@synthesize model;
-@synthesize passengers;
-@end
-
-@implementation AppDelegate
-
-- (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
-{
-    Car *car = [[Car alloc] init];
-    car.make = @"Tesla";
-    car.model = @"Model S";
-    car.passengers = [NSMutableArray arrayWithObjects:@"Harry", @"Hermione", nil];
-
-    [car makeImmutable];
-
-    [car.passengers addObject:@"Ron"]; // No exception!
-}
-```
-
-The solution is straight-forward: use immutable properties when possible. It's good defensive programming anyway, especially in a concurrent system.
-
-_Note: A copy operation on an immutable object just returns 'self'. That is, it doesn't actually copy any bytes._
-
-```objective-c
-#import "MyDatabaseObject.h"
-
-@interface Car : MyDatabaseObject
-@property (nonatomic, copy, readwrite) NSString *make;
-@property (nonatomic, copy, readwrite) NSString *model;
-@property (nonatomic, copy, readwrite) NSArray *passengers; // Fixed to be Thread-Safe
-@end
-```
+To find out how, check out the [MyDatabaseObject](https://github.com/yapstudios/YapDatabase/wiki/MyDatabaseObject) wiki page.
