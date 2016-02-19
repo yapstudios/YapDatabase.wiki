@@ -73,3 +73,63 @@ And here's how easy it is to use:
 }
 ```
 
+If you're wondering how this works, you're welcome to look at the code in [MyDatabaseObject.m](https://github.com/yapstudios/YapDatabase/blob/master/Examples/MyDatabaseObjectExample/MyDatabaseObject.m). It's actually pretty easy to do using standard KVO techniques.
+
+The class is configurable too. For example, you may have properties which are simply used for caching:
+```objective-c
+@property (nonatomic, strong, readwrite) UIImage *avatarImage;
+@property (nonatomic, strong, readwrite) UIImage *cachedTransformedAvatarImage;
+```
+
+In this example, you store the user's plain avatar image. However, your code transforms the avatar in various ways for display in the UI. So to reduce overhead, you'd like to cache these transformed images in the user object. Thus the ```cachedTransformedAvatarImage``` property doesn't actually mutate the user object. It's just a temp cache.
+
+No problem. In your subclass you just override a single method like so:
+```objective-c
++ (NSMutableSet *)monitoredProperties
+{
+    NSMutableSet *monitoredProperties = [super monitoredProperties];
+    [monitoredProperties removeObject:@"cachedTransformedAvatarImage"];
+    return monitoredProperties;
+}
+```
+
+The real beauty of this technique comes when you combine it with YapDatabase. Because you can use various hooks within YapDatabase to ensure:
+
+- every object you put into YapDatabase automatically gets made immutable
+- every object you read from YapDatabase is always returned immutable
+
+```objective-c
+
+// We just slightly tweak the default serializer
+// in order to ensure that objects coming out of the database are immutable.
+YapDatabaseDeserializer deserializer = ^(NSString *collection, NSString *key, NSData *data){
+
+    id object = [NSKeyedUnarchiver unarchiveObjectWithData:data];
+    if ([object isKindOfClass:[MyDatabaseObject class]])
+    {
+        [(MyDatabaseObject *)object makeImmutable];
+    }
+    return object;
+};
+
+// And we make sure that all objects going into the database get made immutable.
+YapDatabasePreSanitizer preSanitizer = ^(NSString *collection, NSString *key, id object){
+
+    if ([object isKindOfClass:[MyDatabaseObject class]])
+    {
+        [object makeImmutable];
+    }
+    return object;
+};
+
+database = [[YapDatabase alloc] initWithPath:databasePath
+                                  serializer:nil
+                                deserializer:deserializer
+                                preSanitizer:preSanitizer
+                               postSanitizer:nil
+                                     options:nil];
+```
+
+But wait, there's more !!!
+
+If you use this technique for every object you put into the database, then you can take advantage of a neat performance optimization. This is described in more detail in the [Object Policy](https://github.com/yapstudios/YapDatabase/wiki/Object-Policy) wiki page. But the summary is this: You can tell YapDatabase that every object is immutable, and therefore share-able between threads/connections. And it will automatically optimize how it goes about updating internal caches. Which can result in a significant decrease in disk IO !
