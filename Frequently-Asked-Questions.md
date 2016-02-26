@@ -266,7 +266,7 @@ _PS - If you're storing NSURL's in your objects, don't forget to encode them pro
 
 There is one last thing that is possibly worth mentioning. From Apple's docs (for [UIImage](https://developer.apple.com/library/ios/documentation/UIKit/Reference/UIImage_Class/)):
 
-    "In low-memory situations, image data may be purged from a UIImage object to free up memory on the system. This purging behavior affects only the image data stored internally by the UIImage object and not the object itself. When you attempt to draw an image whose data has been purged, the image object automatically reloads the data from its original file."
+> "In low-memory situations, image data may be purged from a UIImage object to free up memory on the system. This purging behavior affects only the image data stored internally by the UIImage object and not the object itself. When you attempt to draw an image whose data has been purged, the image object automatically reloads the data from its original file."
 
 This auto-purging technique will only work for images loaded directly from a file on disk (not from an image in the database). This is because, if you load an image from the database, you're going to essentially be creating an image from data-in-memory. Which forces UIImage to retain its image data in low-memory situations, as it has no direct filesystem path to reload from.
 
