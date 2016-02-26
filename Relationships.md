@@ -444,7 +444,7 @@ Let's look at some example code (taken from Example #3 above):
 
 @synthesize avatarID;
 
-- (NSArray<YapDatabaseRelationshipEdge *> *)yapDatabaseRelationshipEdges
+- (nullable NSArray<YapDatabaseRelationshipEdge *> *)yapDatabaseRelationshipEdges
 {
     if (avatarID == nil) return nil;
 
