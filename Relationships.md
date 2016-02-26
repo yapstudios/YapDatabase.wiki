@@ -5,7 +5,7 @@ The YapDatabaseRelationship extension allows you to create a "relationship" betw
 -   [Graph concepts](#graph_concepts)
   - [Example 1: Parent -> child relationship (one-to-one)](#parent_child_relationship)
   - [Example 2: Parent -> children relationships (one-to-many)](#parent_children_relationships)
-  - [Example 3: Parent -> child relationship + Notify](#parent_child_relationship_notify)
+  - [Example 3: Parent -> child relationship + Notify (weak)](#parent_child_relationship_notify)
   - [Example 4: Reference counting relationship](#reference_counting_relationship)
 - [Relationships with files](#relationships_with_files)
   - [Example 1: Parent -> file (one-to-one)](#parent_file_relationship)
@@ -14,6 +14,7 @@ The YapDatabaseRelationship extension allows you to create a "relationship" betw
   - [Manual edge creation](#manual_edge_creation)
   - [YapDatabaseRelationshipNode protocol](#yapdatabaserelationshipnode_protocol)
   - [Pros & Cons](#pros_cons)
+- [Notify](#notify)
 - [Querying for edges](#querying_for_edges)
 - [Differences with Core Data](#differences_with_core_data)
 - [Graph Processing](#graph_processing)
@@ -32,8 +33,8 @@ YapDatabaseRelationship allows you to specify the edges, along with a rule to sp
 
 The edges are directional, however the associated delete rules are bidirectional. Thus you can create the edge in either direction, and setup the delete rules to match whatever you need.
 
-In terms of edge direction, the edge starts from the "source" node. (nodeA in the example above)
-And the object at the other end of the edge is called the "destination" node. (nodeB in the example above)
+In terms of edge direction, the edge starts from the "source" node (nodeA in the example above).
+And the object at the other end of the edge is called the "destination" node (nodeB in the example above).
 
 Every edge has a name. This is simply a string that you define, which can be anything you want (except nil). The name is useful when searching the graph for particular edges. And it also comes into play when you create one-to-many, or many-to-many relationships.
 
@@ -69,7 +70,7 @@ So you could create the edge like this:
 (player) ----------> (avatar)
           @"avatar",[YDB_DeleteDestinationIfSourceDeleted]
 </pre>
-The sourceNode is the "player" object, and the destination node is the "avatar" object. The edge name is "avatar", and the edge nodeDeleteRules specify that if the player object (source) is deleted, then the avatar object (destination) should be automatically deleted.
+The sourceNode is the "player" object, and the destination node is the "avatar" object. The edge name is "avatar", and the edge nodeDeleteRules specify that if the player object (source) is deleted, then the avatar object (destination) should be automatically deleted as well.
 
 If it is more convenient for you, you could easily create the same edge in reverse, and get the exact same effect:
 <pre>
@@ -92,6 +93,9 @@ So you could create the edges like this:
 (contact) ----------> (phoneNumber3)
            @"number"[YDB_DeleteDestinationIfSourceDeleted]
 </pre>
+
+So basically, creating a "one-to-many" relationship is easy. You just create an edge for each relationship.
+
 And again, you could alternatively do the inverse:
 <pre>
 (phoneNumber1) ----------> (contact)
@@ -103,16 +107,18 @@ And again, you could alternatively do the inverse:
 </pre>
 
 <a name="parent_child_relationship_notify"/>
-### Example 3: Parent -> child relationship + Notify
+### Example 3: Parent -> child relationship + Notify (weak)
 
-Revisiting the first example (parent -> child relationship), what happens if we delete the "avatar"? We know if we delete the "player", then the "avatar" gets automatically deleted. But what about the reverse? This might be important if there is a person.avatarKey property, and we want to nilify that property if the avatar is deleted.
+In the first example (player -> avatar), we setup an edge that would automatically delete the "avatar" if the "player" was deleted. But what happens if we delete the "avatar"? This might be important if there is a person.avatarKey property, and we want automatically set this property to nil if the avatar is deleted.
+
+This is typically referred to as a "weak" relationship. And we can do something similar using the YapDatabaseRelationship extension.
 <pre>
 (player) ----------> (avatar)
           @"avatar",[YDB_DeleteDestinationIfSourceDeleted | YDB_NotifyIfDestinationDeleted]
 </pre>          
-This is an example of combining rules to meet your needs. Thus if the avatar is deleted, a "notify" method is invoked on the player object which allows you to set the person.avatarKey property to nil.
+This is an example of combining rules to meet your needs. Here we've specified that if the player is deleted, the avatar should automatically be deleted as well. (Same as before.) But if only the avatar is deleted, a "notify" method is invoked on the player object which allows us to set the player.avatarKey property to nil.
 
-The "Notify" section will describe the notify method, how it works, and how to implement it.
+The [Notify](#notify) section describes the notify method, how it works, and how to implement it.
 
 <a name="reference_counting_relationship"/>
 ### Example 4: Reference counting relationship
@@ -139,39 +145,26 @@ Now let's say that property1 gets deleted (maybe because it was sold, and thus n
 
 Not all your data will be stored in the database. You'll likely choose to store some of your data directly on the file system. And there are very good reasons to do so.
 
-The most common example is images. Apple has some highly optimized routines for reading images directly from the file system. And they even implement some memory management optimizations in UIImage:
-
-> In low-memory situations, image data may be purged from a UIImage object to free up memory on the system. This purging behavior affects only the image data stored internally by the UIImage object and not the object itself. When you attempt to draw an image whose data has been purged, the image object automatically reloads the data from its original file.
-
-The key thing to understand here is that these optimizations only apply to images being read from the file system. If your image data is coming from the database, then the raw image bytes are implicitly backed by NSData (in-memory), and thus cannot be automatically purged by Apple in low memory situations.
-
-But wait, there's more...
-
-Storing large files into the database isn't recommended. The recommendations for Core Data generally state:
+Generally speaking, storing large files into the database isn't recommended. Apple's own recommendations for Core Data generally state:
 
 > If fileSize > 1mb, then store the file on disk and reference the filePath from your database object
 
-And these recommendations basically come directly from sqlite. Because the sqlite database stores its data in pages. Which means storing a really big file into the database will require breaking it up into a bunch of pages, and then writing these pages to the disk. The pages might end up a bit scattered... And, long story short, it's pretty much guaranteed you're going to get better performance from directly using the file system. Both in terms of writing the image, and reading it back.
+And these recommendations basically come directly from sqlite, because the sqlite database stores its data in pages. Which means storing a really big file into the database will require breaking it up into a bunch of pages, and then writing these pages to the database file. The pages might end up a bit scattered... And, long story short, it's pretty much guaranteed you're going to get better performance from directly using the file system. Both in terms of writing the file, and reading it back.
 
-Fortunately this kind of stuff is really easy to accomplish with YapDatabase. You need only use a filePath property in your objects:
+The most common example use-case is images. Once images reach a certain size, you're going to get better performance from storing these images directly on the filesystem versus storing them in the database.
 
-```objective-c
-@interface Player : NSObject <NSCopying>
-// ...
-@property (nonatomic, strong) NSURL *avatarFileURL;
-// ...
-@end
-```
+_For more detailed information on this topic (and statistics!), see the [FAQ: Should I store images in YapDatabase?](https://github.com/yapstudios/YapDatabase/wiki/Frequently-Asked-Questions#storing_images)._
 
-So in this example we're representing all the information about a Player in our database object. But the player's avatar may be a rather big image. So we store that directly on the file system, and reference the path within the player object.
+Fortunately this kind of stuff is really easy to accomplish with YapDatabase. Because you can create an edge from an object-in-the-database to a file-on-the-filesystem ! You need only use a fileURL property in your objects:
 
-There are other performance benefits to this design you should notice. If the Player object directly stores the large image itself, then every-time we load a player object, we're also forcing the database to read the entire avatar image from disk. Not only that, but we're also storing this large avatar in memory. Even if we didn't want/need the avatar. So our design above is a lot faster in a number of ways.
+<pre>
+(object in the database) ----------> (file on the filesystem)
+          @"avatar",[YDB_DeleteDestinationIfSourceDeleted]
+</pre>
 
-And the YapDatabaseRelationship extension can assist you with this architecture too. Because the relationship extension can be used to automatically delete the file for you when needed!
+For example, we may represent all the information about a Player in our database object. But the player's avatar may be a rather big image. So we store that directly on the file system, and reference it's location within the player object.
 
-_How exactly?_
-
-You can create an edge from an object (in the database) to a specific file on the filesystem. And then you can configure nodeDeleteRules that specify that the file should be deleted when the object(s) is/are deleted.
+The YapDatabaseRelationship extension supports this architecture, and can be used to automatically delete the external file for you automatically!
 
 Let's look at a few examples:
 
@@ -182,12 +175,12 @@ In this situation, the "parent" object "owns" the file, and the file should be d
 
 So you could create the edge like this:
 <pre>
-(player) ----------> (avatarFileURL)
+(player) ----------> (avatar image stored on the filesystem)
           @"avatar",[YDB_DeleteDestinationIfSourceDeleted]
 </pre>
-This is conceptually similar to a relationship between two objects in the database. Except the relationship extension has some extra code that handles files too, and it simply performs a file deletion (rather than an object deletion) at the appropriate time.
+You'll notice this looks no different than a relationship between two objects in the database. And that's by design. Internally, the relationship extension has some extra code to handle files, and it simply performs a file deletion (rather than an object deletion) at the appropriate time.
 
-So if the player object (source) is deleted, then the avatar file (destination) will be automatically deleted.
+So if the player object (source) is deleted, then the avatar file (destination) will be automatically deleted as well.
 
 <a name="reference_counting_a_file"/>
 ### Example 2: Reference counting a file
@@ -195,17 +188,17 @@ So if the player object (source) is deleted, then the avatar file (destination) 
 As you'd expect, this works exactly the same as a reference counting relationship between 2 objects in the database. (Like example 4 above.) But in this situation, one of the nodes is a file.
 
 <pre>
-(city) --------------> (stateFlagFileURL)
+(city) --------------> (stateFlag image on the filesystem)
          @"stateFlag"[YDB_DeleteDestinationIfAllSourcesDeleted]
-(city) --------------> (stateFlagFileURL)
+(city) --------------> (stateFlag image on the filesystem)
          @"stateFlag"[YDB_DeleteDestinationIfAllSourcesDeleted]
-(city) --------------> (stateFlagFileURL)
+(city) --------------> (stateFlag image on the filesystem)
          @"stateFlag"[YDB_DeleteDestinationIfAllSourcesDeleted]
 </pre>
 This allows you to share a file between a bunch of different objects in the database. And if all the objects that reference the file get deleted, then the database automatically deletes the file for you.
 
 
-Please Note: The relationship extension does NOT monitor the file system. So you CANNOT, for example, use a nodeDeleteRule that specifies that if the file gets deleted, then the corresponding database object gets deleted. This won't work. If you need such functionality, then you'll need to write it yourself. Most likely, you're the one deleting the file(s) anyways. And if not... this kind of functionality isn't really feasible anyway, because the file deletion is occurring outside the scope of a transaction, and thus there would be edge cases regardless.
+IMPORTANT: **The relationship extension does NOT monitor the filesystem.** So you CANNOT, for example, use a nodeDeleteRule that specifies that if the file gets deleted, then the corresponding database object gets deleted. This won't work. If you need such functionality, then you'll need to write it yourself. Most likely, you're the one deleting the file(s) anyway. And if not... this kind of functionality isn't really feasible, because the file deletion is occurring outside the scope of a transaction, and thus there would be edge cases regardless.
 
 <a name="edge_creation"/>
 ## Edge creation
@@ -347,7 +340,7 @@ The YapDatabaseRelationshipNode protocol builds atop this standard pattern. It a
 @end
 ```
 
-The extension handles invoking the 'yapDatabaseRelationshipEdges' method automatically. That is, if the object implements this method, then the extension will automatically invoke it when the object is first inserted into the database, and anytime the object is updated in the database. (When you invoke 'setObject:forKey:inCollection' or 'replaceObject:forKey:inCollection:'.)
+The extension will invoke the 'yapDatabaseRelationshipEdges' method automatically. That is, if the object implements this method, then the extension will automatically invoke it when the object is first inserted into the database, and anytime the object is updated in the database. (I.E. When you invoke 'setObject:forKey:inCollection' or 'replaceObject:forKey:inCollection:'.)
 
 (It is also recommended that you explicitly mark the object class as conforming to the YapDatabaseRelationshipNode protocol.)
 
@@ -431,6 +424,67 @@ If using the YapDatabaseRelationshipNode protocol, you needn't do much. In fact,
 ```
 
 And when deleting the old edge (song->oldArtist), it will automatically run the nodeDeleteRules as if the source was deleted. Meaning it will "do the right thing" and delete the oldArtist if there were no other songs pointing to it.
+
+<a name="notify"/>
+## Notify
+
+The YapDatabaseRelationshipNode protocol defines an optional method for being notified of a deleted edge:
+
+```objective-c
+- (nullable id)yapDatabaseRelationshipEdgeDeleted:(YapDatabaseRelationshipEdge *)edge
+                                       withReason:(YDB_NotifyReason)reason;
+```
+
+This is designed to work with the ```YDB_NotifyIfSourceDeleted``` & ```YDB_NotifyIfDestinationDeleted``` flags, and can be used to implement weak relationships. (I.E. setting a property to nil when the item it references is deleted.)
+
+Let's look at some example code (taken from Example #3 above):
+
+```objective-c
+@implementation Player
+
+@synthesize avatarID;
+
+- (NSArray<YapDatabaseRelationshipEdge *> *)yapDatabaseRelationshipEdges
+{
+    if (avatarID == nil) return nil;
+
+    YapDatabaseRelationshipEdge *edge = // (player) --> (avatar)
+      [YapDatabaseRelationshipEdge edgeWithName:@"avatar"
+                                 destinationKey:avatarID
+                                     collection:@"avatars"
+                                nodeDeleteRules:YDB_DeleteDestinationIfSourceDeleted | YDB_NotifyIfDestinationDeleted];
+    
+    // YDB_DeleteDestinationIfSourceDeleted:
+    //   automatically delete the avatar if the player is deleted
+    // YDB_NotifyIfDestinationDeleted
+    //   automatically invoke "notify method" (below) if only avatar is deleted
+
+    return @[ edge ];
+}
+
+- (nullable id)yapDatabaseRelationshipEdgeDeleted:(YapDatabaseRelationshipEdge *)edge
+                                       withReason:(YDB_NotifyReason)reason
+{
+    if ([edge.name isEqualToString:@"avatar"])
+    {
+        // The "avatar" has been deleted.
+        // Let's set the avatarID property to nil.
+        
+        id copy = [self copy];
+        id.avatarID = nil;
+
+        return copy;
+    }
+
+    return nil;
+}
+
+@end
+```
+
+If you return an object from the ```yapDatabaseRelationshipEdgeDeleted:withReason:``` method, then the returned object automatically replaces the previous object in the database. Specifically, the code invokes ```replaceObject:forKey:inCollection:```. I.E. the object is replaced, but any existing metadata remains as is.
+
+If you return nil, then your previous object remains as-is in the database.
 
 <a name="querying_for_edges"/>
 ## Querying for edges
