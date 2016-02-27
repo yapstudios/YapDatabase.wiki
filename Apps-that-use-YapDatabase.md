@@ -3,6 +3,7 @@ There are now many apps that are using YapDatabase. The list below is a small su
 Feel free to add your app to the list. (Free marketing !!)<br/>
 Listing your app is optional.
 
+* [Lumen](http://lumen-app.com) - Analog-style semi-modular video synthesizer for Mac
 * [iBurn](https://github.com/burning-man-earth/iburn-ios) - offline map and guide for the Burning Man art festival.
 * [Signal](https://github.com/WhisperSystems/Signal-iOS) - Free, world-wide, private messaging and phone calls for iPhone.
 * [ChatSecure](https://github.com/chatsecure/chatsecure-ios) -  free and open source encrypted chat client that supports OTR encryption over XMPP.
