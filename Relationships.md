@@ -109,7 +109,7 @@ And again, you could alternatively do the inverse:
 <a name="parent_child_relationship_notify"/>
 ### Example 3: Parent -> child relationship + Notify (weak)
 
-In the first example (player -> avatar), we setup an edge that would automatically delete the "avatar" if the "player" was deleted. But what happens if we delete the "avatar"? This might be important if there is a person.avatarKey property, and we want automatically set this property to nil if the avatar is deleted.
+In the first example (player -> avatar), we setup an edge that would automatically delete the "avatar" if the "player" was deleted. But what happens if we delete the "avatar"? This might be important if there is a person.avatarKey property, and we want to automatically set this property to nil if the avatar is deleted.
 
 This is typically referred to as a "weak" relationship. And we can do something similar using the YapDatabaseRelationship extension.
 <pre>
