@@ -471,7 +471,7 @@ Let's look at some example code (taken from Example #3 above):
         // Let's set the avatarID property to nil.
         
         id copy = [self copy];
-        id.avatarID = nil;
+        copy.avatarID = nil;
 
         return copy;
     }
