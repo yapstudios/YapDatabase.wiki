@@ -24,11 +24,11 @@ YapDatabase version history
 
 - [Issue #270](https://github.com/yapstudios/YapDatabase/pull/270) - use mutableCopy for assign deletedRecordIDs
 
-### 2.8.1 (2016-8-14)
+### 2.8.1 (2016-1-14)
 
 - modulemap was missing new ConnectionProxy extension
 
-### 2.8 (2016-8-12)
+### 2.8 (2016-1-12)
 
 - **NEW extension**: [YapDatabaseConnectionProxy](https://github.com/yapstudios/YapDatabase/blob/master/YapDatabase/Extensions/ConnectionProxy/YapDatabaseConnectionProxy.h)
 
