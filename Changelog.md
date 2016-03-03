@@ -1,5 +1,15 @@
 YapDatabase version history
 
+### 2.8.3 (2016-3-3)
+
+- [Issue #277](https://github.com/yapstudios/YapDatabase/issues/277) - Silence a shadowed variable declaration warning
+
+- [Issue #278](https://github.com/yapstudios/YapDatabase/issues/278) - compiler isn't warning about improper parameter type
+
+- [Issue #288](https://github.com/yapstudios/YapDatabase/issues/288) - YapDatabaseHooks extension doesn't seem to be respecting the allowedCollections property when specified
+
+- [Issue #289](https://github.com/yapstudios/YapDatabase/issues/289) - Incorrect nullability annotation & incomplete documentation for YapDatabaseRelationshipNode protocol's yapDatabaseRelationshipEdgeDeleted method
+
 ### 2.8.2 (2016-2-3)
 
 - **API Change**: YapDatabaseSecondaryIndexHandler now has a transaction parameter.
