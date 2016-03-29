@@ -52,7 +52,7 @@ The next step is to create a block which will extract the index information for 
 ```objective-c
 YapDatabaseSecondaryIndexHandler *handler =
   [YapDatabaseSecondaryIndexHandler withObjectBlock:
-  ^(NSMutableDictionary *dict, NSString *collection, NSString *key, id object)
+  ^(YapDatabaseReadTransaction *transaction, NSMutableDictionary *dict, NSString *collection, NSString *key, id object)
 {
     if ([object isKindOfClass:[Employee class]])
     {
