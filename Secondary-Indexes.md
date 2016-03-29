@@ -66,7 +66,7 @@ YapDatabaseSecondaryIndexHandler *handler =
         // Don't need to index this item.
         // So we simply don't add anything to the dict.
     }
-};
+}];
 ```
 
 The first parameter to the block is a mutable dictionary. Just add the proper fields into the dictionary. In the example above, employee.department is a string. This matches the department column and type we specified. And employee.salary is a float or double. This matches the salary column and type we specified. (Of course we wrap it in NSNumber to stuff it in the dictionary.)
