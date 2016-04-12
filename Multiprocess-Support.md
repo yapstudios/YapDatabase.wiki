@@ -32,3 +32,9 @@ If your app extension accesses the database in a read-only fashion, then you can
 #### Additional Limitations
 
 Non-persistent YapDatabaseView's may not be an option. Again, this is only a restriction if multiple processes are modifying the database. If only a single process modifies the database, then that process (and only that process) can safely use non-persistent views.
+
+#### YapDatabaseModifiedExternallyNotification
+
+If multiple processes may be modifying the database, you'll likely want to setup the **YapDatabaseCrossProcessNotification** extension. This extension allows you to be notified when the database has been updated in another process. It will then post a **YapDatabaseModifiedExternallyNotification** to the main thread.
+
+You should treat this notification similar to a YapDatabaseMofifiedNotification. E.g. you'd invoke ```[databaseConnection beginLongLivedReadTransaction]``` in order to jump to the latest commit in the database.
