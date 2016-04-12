@@ -1,5 +1,19 @@
 YapDatabase version history
 
+### 2.9 (2016-4-12)
+
+- Multiple performance improvements
+
+- **NEW feature**: YapDatabase now has [Multiprocess Support](https://github.com/yapstudios/YapDatabase/wiki/Multiprocess-Support).
+
+- **NEW extension**: [YapDatabaseActionManager](https://github.com/yapstudios/YapDatabase/blob/master/YapDatabase/Extensions/ActionManager/YapDatabaseActionManager.h)
+
+- [Issue #294](https://github.com/yapstudios/YapDatabase/issues/294) - Logging w/ NSLog fails
+
+- [Issue #304](https://github.com/yapstudios/YapDatabase/issues/304) - metadataPostSanitizer crash
+
+- [Issue #307](https://github.com/yapstudios/YapDatabase/issues/307) - Memory corruption
+
 ### 2.8.3 (2016-3-3)
 
 - [Issue #277](https://github.com/yapstudios/YapDatabase/issues/277) - Silence a shadowed variable declaration warning
