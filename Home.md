@@ -100,6 +100,10 @@
     <td><a href="https://github.com/yapstudios/YapDatabase/wiki/YapDatabaseCloudKit">CloudKit</a></td>
     <td>Easily add CloudKit syncing to your app.</td>
   </tr>
+  <tr>
+    <td><a href="https://github.com/yapstudios/YapDatabase/wiki/Multiprocess-Support">Multiprocess Support</a></td>
+    <td>Share a database with an iOS App Extension.</td>
+  </tr>
 </table>
 
 ## Advanced
