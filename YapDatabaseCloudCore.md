@@ -190,3 +190,79 @@ The graph will deduce:
 Further, you do NOT need to worry about dependencies between commits. (For example, if objectA was created in commit #4, and objectB was created in commit #5, and objectB references objectA...) This is a non-issue in YapDatabaseCloudCore, because each commit gets its own graph. And the graph for commit #4 MUST complete in its entirety before the graph for commit #5 can start.
 
 (In the future, there will be advanced alternative systems without this constraint. But this is how it currently functions, and this functionality will remain available in the future.)
+
+<a name="Pipelines"></a>
+#### Pipelines
+
+A pipeline is simply an array of graphs. The pipeline ensures that graph4 (representing all operations from commit #4) completes before graph5 (representing all operations from commit #5) is started.
+
+Every pipeline has a delegate (that's you), which must implement a single method:
+
+```objective-c
+@protocol YapDatabaseCloudCorePipelineDelegate
+@required
+
+- (void)startOperation:(YapDatabaseCloudCoreOperation *)operation
+           forPipeline:(YapDatabaseCloudCorePipeline *)pipeline;
+
+@end
+```
+So all you have to do is execute the operation when it's handed to you via this delegate method. (_The pipeline & graph ensure that it's safe to execute the operation before it's handed to you._)
+
+And since the pipeline supports executing operations in parallel, you can configure the pipeline with a 'maxConcurrentOperationCount'
+
+```objective-c
+/**
+ * This value is the maximum number of operations that will be
+ * assigned to the delegate at any one time.
+ * 
+ * The pipeline keeps track of operations that have been assigned to
+ * the delegate (via startOperation:forPipeline:), and will delay
+ * assigning any more operations once the maxConcurrentOperationCount
+ * has been reached.
+ * 
+ * Once an operation is completed (or skipped), the pipeline will
+ * automatically resume.
+ * 
+ * Of course, the delegate is welcome to perform its own concurrency
+ * restriction. For example, via
+ * NSURLSessionConfiguration.HTTPMaximumConnectionsPerHost.
+ * In which case it may simply set this to a high enough value that
+ * it won't interfere with its own implementation.
+ * 
+ * This value may be changed at anytime.
+ *
+ * The default value is 8.
+**/
+@property (atomic, assign, readwrite) NSInteger maxConcurrentOperationCount;
+```
+
+Most applications will simply use a single pipeline (the default pipeline). However, YapDatabaseCloudCore supports multiple pipelines, which opens up some interesting possibilities.
+
+For example, let's say that we're making a recipe app. Which means that we're syncing Recipe objects and Photos (that the user takes of the prepared recipe).
+
+Uploading a recipe is quick, as the recipe object/file is rather small. However, uploading a photo of the recipe is going to take a lot longer. Since we want to store full-size photos, this means we're uploading several megabyte files. This isn't a problem, but it may have an effect on our syncing.
+
+For example, imagine the user performs the following actions (in this order):
+
+- adds a photo to a recipe
+- creates a new recipe (appetizer)
+- creates a new recipe (cookies)
+
+This results in 3 new operations:
+
+- upload photo (8 megabytes) (graph #1)
+- upload new recipe (appetizer) (graph #2)
+- upload new recipe (cookies) (graph #3)
+
+Which means the recipes won't hit the server until after the photo has been uploaded. Maybe this is what you want. But what if it's not? What if you want the large photos to not block the recipe objects?
+
+The solution is to move the photos to a different pipeline.
+
+Here's how it works:
+
+- Every operation must be assigned to exactly one pipeline.
+- Every pipeline operates independently.
+- Operations cannot have cross-pipeline dependencies.
+
+So if you moved all photo operations to their own pipeline, then the upload of these large files won't block the upload of changes to recipe objects.
