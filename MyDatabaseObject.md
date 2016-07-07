@@ -19,7 +19,7 @@ As we review the neat little tricks this class contains, keep in mind that you'r
 
 Immutable classes are great! You can pass them around between threads, and never worry about stepping on toes. This is why Apple's Foundation classes often have both immutable & mutable variants. _(NSString & NSMutableString, NSArray & NSMutableArray, NSDictionary & NSMutableDictionary ...)_ Being able to take an object, and make an immutable copy is incredibly useful. (P.S. calling ```copy``` on an immutable object generally returns ```self```. So it's no more expensive than a ```retain```.)
 
-However, how often do you make both immutable & mutable variants for your own classes ?!? The answer for most people is never. And why not? Probably because it would be a big pain in the rear! Not only that, but it could quick complicate your ability to subclass your model objects. (Think about subclassing MyCar when MyMutableCar is already a subclass...)
+However, how often do you make both immutable & mutable variants for your own classes ?!? The answer for most people is never. And why not? Probably because it would be a big pain in the rear! Not only that, but it could quickly complicate your ability to subclass your model objects. (Think about subclassing MyCar when MyMutableCar is already a subclass...)
 
 Luckily we can use KVO tricks to enforce immutability when we want it. Here's the API:
 
