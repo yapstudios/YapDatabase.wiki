@@ -128,3 +128,65 @@ And so the API allows you to directly queue a YDBCloudCoreOperation whenever you
 - (BOOL)addOperation:(YapDatabaseCloudCoreOperation *)operation;
 ...
 ```
+
+<a name="Operation_Order"></a>
+## Operation Order
+
+When syncing objects to a file-based cloud service provider, one of the most difficult tasks is properly ordering all the operations.
+
+Your local database (such as YapDatabase) supports atomic transactions. This means you can change multiple objects simultaneously, and save them all to the database in one single atomic transaction. Your cloud service provider, however, likely does NOT support atomic transactions involving multiple files. 
+
+This can make things complicated when our objects:
+
+- have references to other objects
+- and those references are expected to be valid
+
+For example, a new PurchaseOrder object may point to a new Customer object. With a local database, we can store both the new PurchaseOrder object and new Customer object within the same atomic transaction. But when pushing these objects to the cloud, we can only push one at a time. So, in this case, we'd like to push the Customer object first, and then the PurchaseOrder.
+
+YapDatabaseCloudCore solves these problems using 3 technologies:
+
+- Operation dependencies
+- Graphs
+- Pipelines
+
+<a name="Operation_Dependencies"></a>
+#### Operation Dependencies
+
+Every operation can be assigned a set of dependencies. That is, you can specify that operationB depends on operationA. 
+
+```objective-c
+NSString *pathA = @"/files/topSecret.txt.key";
+NSString *pathB = @"/files/topSecret.txt.encrypted";
+
+opA = [YapDatabaseCloudCoreFileOperation
+                     uploadWithCloudPath:pathA];
+opB = [YapDatabaseCloudCoreFileOperation
+                     uploadWithCloudPath:pathB];
+
+[opB addDependency:opA.uuid];
+```
+
+The system will then ensure that opB is not started until opA has completed.
+
+<a name="Graphs"></a>
+#### Graphs
+
+Every database commit may generate zero or more YDBCloudCoreOperations. If one or more operations are created, then a YapDatabaseCloudCoreGraph instance is created to manage all the operations (for the commit). The graph will take into account each operation's dependencies (and priorities), and it will conceptually create a graph of the operations.
+
+For example, say the following operations are created:
+
+- opA (priority=100, dependencies={})
+- opB (priority=0, dependencies={})
+- opC (priority=0, dependencies={opB})
+- opD (priority=0, dependencies={opB})
+
+The graph will deduce:
+
+- opA should be executed first, as it has no dependencies and the highest priority
+- opB can be executed next. opB does NOT need to wait for opA to finish. So opB can be executed in parallel (while opA is still in flight).
+- opC & opD cannot be started until opB completes.
+- opC & opD can be executed in any order, and can execute in parallel.
+
+Further, you do NOT need to worry about dependencies between commits. (For example, if objectA was created in commit #4, and objectB was created in commit #5, and objectB references objectA...) This is a non-issue in YapDatabaseCloudCore, because each commit gets its own graph. And the graph for commit #4 MUST complete in its entirety before the graph for commit #5 can start.
+
+(In the future, there will be advanced alternative systems without this constraint. But this is how it currently functions, and this functionality will remain available in the future.)
