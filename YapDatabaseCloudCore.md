@@ -55,3 +55,59 @@ Think about it like this: In a magical ideal world, the user's device would alwa
 Long story short: You cannot simply perform the REST operation at the moment you need to, because you cannot guarantee it will succeed. Instead you need to record information about the REST operation that needs to be performed, wait for it to succeed (resolving conflicts as neccessary), and then delete the recorded operation. And YapDatabaseCloudCoreOperation is what helps you perform this task.
 
 There's a lot more to be said about operations (dependencies, priorities, graphs, pipelines, etc). But let's start with the basics.
+
+<a name="HandlerBlock"></a>
+#### HandlerBlock
+
+The handlerBlock is one mechanism that can be used to create operations. (There are others.) That is, as you make changes to your own custom data model objects, you can use the handlerBlock to tell YapDatabaseCloudCore about the REST operations that need to be performed. Here's the general idea:
+
+  - You update an object in the database via the normal `setObject:forKey:inCollection` method
+  - Since YapDatabaseCloudCore is an extension, it's automatically notified that you modified an object
+  - YapDatabaseCloudCore then invokes your handlerBlock, passes you the modified object, and asks you to create any needed operations.
+  - Afterwards, the extension will automatically process the operation(s) you created, save them to the database, and notify you when they're ready to be executed.
+
+This all sounds very abstract, so let's jump ahead a few steps and show some code. Then we'll go over the code and fill in all the details.
+
+```objective-c
+YapDatabaseCloudCoreHandler *handler =
+  [YapDatabaseCloudCoreHandler withObjectBlock:
+  ^(YapDatabaseReadTransaction *transaction,
+    NSMutableArray *operations,
+    NSString *collection, NSString *key, id object)
+{
+	// We're only syncing todo items (for now)
+	if (![object isKindOfClass:[MyTodo class]])
+	{
+		// We don't sync this type of object.
+		return;
+	}
+	
+	MyTodo *todo = (MyTodo *)object;
+	
+	if (!todo.hasChangedCloudProperties)
+	{
+		// Nothing changed that affects the cloud file.
+		return;
+	}
+	
+	NSString *path = todo.cloudPath;
+	YapDatabaseCloudCoreRecordOperation *operation =
+	  [YapDatabaseCloudCoreRecordOperation uploadWithCloudPath:path];
+	operation.originalValues = todo.originalCloudValues;
+	operation.updatedValues = todo.updatedCloudValues;
+	operation.persistentUserInfo = @{ @"todoID": todo.uuid };
+
+	[operations addObject:operation];
+}];
+```
+The handlerBlock is where you hand-off operations to YapDatabaseCloudCore. If this was english, and not code, the handlerBlock would be the following conversation:
+
+  - Hey, I noticed that you just modified that Todo item.
+  - Are there any corresponding REST operations that need to be performed?
+  - If so, just fill them out, hand them to me, and I'll take care of storing them, sorting them, and letting you know when its safe to perform them.
+
+If you inspected the code carefully, you probably have a rather important question at this point:
+
+*How do I know which properties were changed on an object, within the context of the handlerBlock ?*
+
+It is your responsibility to provide this functionality. But rather than throwing this over the fence at you, I will at least provide sample code that you can integrate into your project in order to easily achieve this functionality: [MyDatabaseObject class](https://github.com/yapstudios/YapDatabase/wiki/MyDatabaseObject). This is a base class that you can use to make things incredibly easy for you. But, of course, you're under no obligation to use it. As you might recall from the [Storing Objects](https://github.com/yapstudios/YapDatabase/wiki/Storing-Objects) wiki page, YapDatabase doesn't care what kind of objects you use. As long as you can serialize & deserialize the object, YapDatabase will happily store it for you. In other words, MyDatabaseObject is just one possible solution. You're welcome to substitute your own.
