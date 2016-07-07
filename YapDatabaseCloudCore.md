@@ -111,3 +111,20 @@ If you inspected the code carefully, you probably have a rather important questi
 *How do I know which properties were changed on an object, within the context of the handlerBlock ?*
 
 It is your responsibility to provide this functionality. But rather than throwing this over the fence at you, I will at least provide sample code that you can integrate into your project in order to easily achieve this functionality: [MyDatabaseObject class](https://github.com/yapstudios/YapDatabase/wiki/MyDatabaseObject). This is a base class that you can use to make things incredibly easy for you. But, of course, you're under no obligation to use it. As you might recall from the [Storing Objects](https://github.com/yapstudios/YapDatabase/wiki/Storing-Objects) wiki page, YapDatabase doesn't care what kind of objects you use. As long as you can serialize & deserialize the object, YapDatabase will happily store it for you. In other words, MyDatabaseObject is just one possible solution. You're welcome to substitute your own.
+
+<a name="Alternative_to_handlerBlock"></a>
+#### Alternative to HandlerBlock
+
+_Do I have to use the handlerBlock? In my situation it would be easier if I could just straight hand you a YDBCloudCoreOperation myself._
+
+That's supported too !
+
+I mentioned the handlerBlock first because that's usually the simplest system for generating operations. But it's not always feasible or optimal. There are situations in which you may be storing objects you didn't design. Or delicate multi-step operations. Or perhaps there are some weird migration issues you need to handle. Or you just have some development cycle tasks that you need to "once-off" and be done.
+
+And so the API allows you to directly queue a YDBCloudCoreOperation whenever you want:
+
+```objective-c
+@interface YapDatabaseCloudCoreTransaction
+- (BOOL)addOperation:(YapDatabaseCloudCoreOperation *)operation;
+...
+```
