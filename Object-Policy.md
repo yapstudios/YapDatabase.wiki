@@ -174,6 +174,6 @@ YapDatabaseSanitizer sanitizer = ^(NSString *collection, NSString *key, id objec
 
 Of course, this was a simple example. In real life, you will likely be storing your own custom objects. And it may be overkill to have separate mutable vs immutable versions! Not to mention the extra work involved. All we really want to do is mark an object as immutable.
 
-Luckily, **there are tricks you can use to mark mark your custom objects as immutable !**<br/>
+Luckily, **there are tricks you can use to mark your custom objects as immutable !**<br/>
 
 To find out how, check out the [MyDatabaseObject](https://github.com/yapstudios/YapDatabase/wiki/MyDatabaseObject) wiki page.
