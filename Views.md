@@ -788,7 +788,7 @@ Notice that post4 was added to the "database" table, and the "view_all" table wa
 <a name="mappings"/>
 ## Mappings
 
-The YapDatabaseViewMappings class assists in "mapping" from a 'group-in-a-view' to 'section-in-a-table'. You might think of it as the glue between your tableView/collectionView and the YapDatabaseView instance. In truth its a lot more powerful than glue, and provides a bunch of useful features including:
+The YapDatabaseViewMappings class assists in "mapping" from a 'group-in-a-view' to 'section-in-a-table'. You might think of it as the glue between your tableView/collectionView and the YapDatabaseView instance. In truth it's a lot more powerful than glue, and provides a bunch of useful features including:
 
 * Dynamic vs Static sections
 * Range Options
