@@ -24,6 +24,7 @@ iOS Version   | SQLite Version
 9.0   | 3.8.8
 9.3.1 | 3.8.10.2
 10.0 beta 2| 3.13.0
+10.0 GM| 3.14.0
 
 Mac OS X Version   | SQLite Version
 ------------- | -------------
@@ -31,6 +32,6 @@ Mac OS X Version   | SQLite Version
 10.10   | 3.8.5
 10.10.3 | 3.8.5
 10.11   | 3.8.10.2
-
+10.12   | 3.14.0
 
 _**Feel free to add additional data points to the tables. It's a wiki !**_
