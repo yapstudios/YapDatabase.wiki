@@ -10,4 +10,5 @@ Listing your app is optional.
 * [Courier](https://github.com/guardianproject/securereader_ios/issues) - Secure Tor-enabled RSS reader
 * [Silent Text](https://www.silentcircle.com/) - Secure text messaging
 * [Brownie Points](http://browniepoints.com) - harnessing the power of popular games to motivate kids to reach Above Grade Level in math.
+* [Telegram](https://github.com/overtake/telegram) - Telegram chat client
 * [Receipt Saver](http://www.moonlightapps.com/en-us/ourapps/receiptsaver.aspx) - [Receipt Saver](https://itunes.apple.com/us/app/receipt-saver/id931150003?mt=8) is an easy to use app which lets you store all your receipts, bills and warranties in one place on your iPhone or iPad.
