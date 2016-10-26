@@ -92,10 +92,8 @@ Every operation can be assigned a set of dependencies. That is, you can specify 
 NSString *pathA = @"/files/topSecret.txt.key";
 NSString *pathB = @"/files/topSecret.txt.encrypted";
 
-opA = [YapDatabaseCloudCoreFileOperation
-                     uploadWithCloudPath:pathA];
-opB = [YapDatabaseCloudCoreFileOperation
-                     uploadWithCloudPath:pathB];
+opA = [FooBarCloudOperation uploadWithCloudPath:pathA];
+opB = [FooBarCloudOperation uploadWithCloudPath:pathB];
 
 [opB addDependency:opA.uuid];
 ```
