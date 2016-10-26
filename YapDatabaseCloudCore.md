@@ -56,78 +56,12 @@ Long story short: You cannot simply perform the REST operation at the moment you
 
 There's a lot more to be said about operations (dependencies, priorities, graphs, pipelines, etc). But let's start with the basics.
 
-<a name="HandlerBlock"></a>
-#### HandlerBlock
+<a name="YapDatabaseCloudCoreOperation"></a>
+#### YapDatabaseCloudCoreOperation
 
-The handlerBlock is one mechanism that can be used to create operations. (There are others.) That is, as you make changes to your own custom data model objects, you can use the handlerBlock to tell YapDatabaseCloudCore about the REST operations that need to be performed. Here's the general idea:
+YapDatabaseCloudCoreOperation is a bare-bones class that provides the very minimal functionality required by the YapDatabaseCloudCore extension. As such, you're encouraged to subclass it. And then you're free to add your own properties. Whatever you need to facilitate the REST operations and your sync logic.
 
-  - You update an object in the database via the normal `setObject:forKey:inCollection` method
-  - Since YapDatabaseCloudCore is an extension, it's automatically notified that you modified an object
-  - YapDatabaseCloudCore then invokes your handlerBlock, passes you the modified object, and asks you to create any needed operations.
-  - Afterwards, the extension will automatically process the operation(s) you created, save them to the database, and notify you when they're ready to be executed.
-
-This all sounds very abstract, so let's jump ahead a few steps and show some code. Then we'll go over the code and fill in all the details.
-
-```objective-c
-YapDatabaseCloudCoreHandler *handler =
-  [YapDatabaseCloudCoreHandler withObjectBlock:
-  ^(YapDatabaseReadTransaction *transaction,
-    NSMutableArray *operations,
-    NSString *collection, NSString *key, id object)
-{
-	// We're only syncing todo items (for now)
-	if (![object isKindOfClass:[MyTodo class]])
-	{
-		// We don't sync this type of object.
-		return;
-	}
-	
-	MyTodo *todo = (MyTodo *)object;
-	
-	if (!todo.hasChangedCloudProperties)
-	{
-		// Nothing changed that affects the cloud file.
-		return;
-	}
-	
-	NSString *path = todo.cloudPath;
-	YapDatabaseCloudCoreRecordOperation *operation =
-	  [YapDatabaseCloudCoreRecordOperation uploadWithCloudPath:path];
-	operation.originalValues = todo.originalCloudValues;
-	operation.updatedValues = todo.updatedCloudValues;
-	operation.persistentUserInfo = @{ @"todoID": todo.uuid };
-
-	[operations addObject:operation];
-}];
-```
-The handlerBlock is where you hand-off operations to YapDatabaseCloudCore. If this was english, and not code, the handlerBlock would be the following conversation:
-
-  - Hey, I noticed that you just modified that Todo item.
-  - Are there any corresponding REST operations that need to be performed?
-  - If so, just fill them out, hand them to me, and I'll take care of storing them, sorting them, and letting you know when its safe to perform them.
-
-If you inspected the code carefully, you probably have a rather important question at this point:
-
-*How do I know which properties were changed on an object, within the context of the handlerBlock ?*
-
-It is your responsibility to provide this functionality. But rather than throwing this over the fence at you, I will at least provide sample code that you can integrate into your project in order to easily achieve this functionality: [MyDatabaseObject class](https://github.com/yapstudios/YapDatabase/wiki/MyDatabaseObject). This is a base class that you can use to make things incredibly easy for you. But, of course, you're under no obligation to use it. As you might recall from the [Storing Objects](https://github.com/yapstudios/YapDatabase/wiki/Storing-Objects) wiki page, YapDatabase doesn't care what kind of objects you use. As long as you can serialize & deserialize the object, YapDatabase will happily store it for you. In other words, MyDatabaseObject is just one possible solution. You're welcome to substitute your own.
-
-<a name="Alternative_to_handlerBlock"></a>
-#### Alternative to HandlerBlock
-
-_Do I have to use the handlerBlock? In my situation it would be easier if I could just straight hand you a YDBCloudCoreOperation myself._
-
-That's supported too !
-
-I mentioned the handlerBlock first because that's usually the simplest system for generating operations. But it's not always feasible or optimal. There are situations in which you may be storing objects you didn't design. Or delicate multi-step operations. Or perhaps there are some weird migration issues you need to handle. Or you just have some development cycle tasks that you need to "once-off" and be done.
-
-And so the API allows you to directly queue a YDBCloudCoreOperation whenever you want:
-
-```objective-c
-@interface YapDatabaseCloudCoreTransaction
-- (BOOL)addOperation:(YapDatabaseCloudCoreOperation *)operation;
-...
-```
+Just don't forget to properly support NSCoding & NSCopying in your subclass.
 
 <a name="Operation_Order"></a>
 ## Operation Order
