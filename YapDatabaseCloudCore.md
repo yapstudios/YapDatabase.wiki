@@ -103,7 +103,7 @@ The system will then ensure that opB is not started until opA has completed.
 <a name="Graphs"></a>
 #### Graphs
 
-Every database commit may generate zero or more YDBCloudCoreOperations. If one or more operations are created, then a YapDatabaseCloudCoreGraph instance is created to manage all the operations (for the commit). The graph will take into account each operation's dependencies (and priorities), and it will conceptually create a graph of the operations.
+Every database commit may generate zero or more operations. If one or more operations are created, then a YapDatabaseCloudCoreGraph instance is created to manage all the operations (for the commit). The graph will take into account each operation's dependencies (and priorities), and it will conceptually create a graph of the operations.
 
 For example, say the following operations are created:
 
