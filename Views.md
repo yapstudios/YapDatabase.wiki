@@ -31,6 +31,7 @@ Relax. YapDatabase has you covered.
   -   [Reverse](#reverse)
 
 <a name="what_are_views"/>
+
 ## What are views?
 
 Imagine you want to display your data in a table. How would you go about it? You would start by answering the following questions:
@@ -59,6 +60,7 @@ You set it up once and you're done. **Any modifications to the database are auto
 If you're familiar with Core Data, then you can also think of a view like a NSFetchedResultsController. And in fact a view also has a notification mechanism that tells you when something changed, and exactly what indexes were added, deleted, moved, etc. Which makes it a breeze to animate changes to your tableView / collectionView.
 
 <a name="initializing_a_view"/>
+
 ## Initializing a view
 
 As mentioned above, there are 3 questions you need to answer when creating a view. These translate into 2 separate blocks of code that answer these questions:
@@ -115,6 +117,7 @@ YapDatabaseViewSorting *sorting = [YapDatabaseViewSorting withRowBlock:
 With the sorting block, the view can easily compare a new or updated row with existing rows in the same group. And thus the view will efficiently update itself whenever need be.
 
 <a name="understanding_views"/>
+
 ## Understanding Views
 
 As you can see, it's fairly straightforward to create the blocks a view needs. But you might still be a little confused about views. _How do they work? What are they doing internally?_
@@ -138,6 +141,7 @@ But if you think about a view like the dictionary above, you get the overall ide
 Notice also that there is a difference between a collection (in the regular database) and a group (in the view). From the example above, the group named "books" actually consists of items from multiple collections ("fiction", "fantasy", "mystery", etc). Just as a SQL query can pull items from anywhere in the database, so too can a view group and sort items however it wants. 
 
 <a name="initialization_tips"/>
+
 ## Initialization Tips
 
 Let's take a closer look at the various init methods for YapDatabaseViewGrouping.
@@ -214,6 +218,7 @@ And voilà! The view can now make various optimizations since it knows that meta
 **Simply use the init method that requires the minimum amount of information that you need, and YapDatabaseView will automatically optimize when it runs your blocks.**
 
 <a name="full_init_example"/>
+
 ## Full init example
 
 We now have everything we need to code the full initialization process.
@@ -286,6 +291,7 @@ As mentioned above, you might actually use multiple view instances. To do this y
 ```
 
 <a name="view_attributes"/>
+
 ## View attributes
 
 All extensions, including views, share 3 core attributes:
@@ -330,6 +336,7 @@ Finally, **views can be persistent**. They store the groups and the sorted array
 _Note: A view can also be configured to be non-persistent, meaning it will only store its information in memory. You can configure this via the `isPersistent` property of [YapDatabaseViewOptions](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Views/YapDatabaseViewOptions.h). A non-persistent view is handy for situations where your view is temporary, and it doesn't makes sense to write it to the disk._
 
 <a name="accessing_a_view"/>
+
 ## Accessing a view
 
 Once registered, **a view can be accessed from within any transaction by simply using the registered name**.
@@ -371,6 +378,7 @@ As you may imagine, there's a large API for working with views. Here's a small s
 For the full API, please see [YapDatabaseViewTransaction.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/Views/YapDatabaseViewTransaction.h)
 
 <a name="animating_updates_in_tableviews_collectionviews"/>
+
 ## Animating updates in TableViews & CollectionViews
 
 YapDatabase simplifies many aspects of database development. It provides a simple API. It has a straight-forward concurrency model that is a pleasure to use. And it provides a number of other great features such as built-in caching & views.
@@ -393,6 +401,7 @@ There are 2 features of YapDatabase that make all this possible (and make it dea
 Each of these technologies has its own wiki article. For more information, you are encouraged to read the corresponding articles, linked above. For this article, we're just going to give an overview of the technologies as they apply to views.
 
 <a name="long_lived_read_transactions"/>
+
 #### Long-Lived Read Transactions
 
 From an abstract perspective, it's easy to think in terms of transactions. We execute a read-write transaction and make some changes to the database. And after the transaction is complete we know that future transactions will see the changes. But the problem is, we don't always think in terms of transactions. This is especially true on the main thread. Consider the following code:
@@ -420,6 +429,7 @@ A read-only transaction represents an immutable snapshot-in-time of the database
 The architecture was designed to make it easy to use YapDatabase without having to worry about asynchronous read-write issues. Your main thread can move from one steady-state to another. And the code-block above will work just fine, without worrying about transaction issues.
 
 <a name="yapdatabasemodifiednotification"/>
+
 #### YapDatabaseModifiedNotification
 
 **Everytime a read-write transaction makes modifications to the database, a YapDatabaseModifiedNotification is posted to the main thread.** This notification is designed to help you keep the UI in-sync with the database. It contains all the juicy details on what changes were made to the database. In fact, there are API's that allow you to use the notification to find out if certain keys were changed. But views make the notification even sweeter.
@@ -429,6 +439,7 @@ Using a YapDatabaseModifiedNotification, you can ask the view for an exact list 
 If you're familiar with Core Data and NSFetchedResultsController, this is very similar.
 
 <a name="full_animation_example"/>
+
 #### Full animation example
 
 ```objective-c
@@ -581,6 +592,7 @@ If you're familiar with Core Data and NSFetchedResultsController, this is very s
 ```
 
 <a name="re_configuring_a_view"/>
+
 ## Re-Configuring a view
 
 > What if I later need to change my groupingBlock and/or sortingBlock? Is that possible?
@@ -624,6 +636,7 @@ NSString *versionTag = [NSString stringWithFormat:@"%d-%d-%@", groupingVersion, 
 And so if you relaunch the app, and it finds itself in a different locale, the view will automatically regroup / resort itself.
 
 <a name="on_the_fly_views"/>
+
 ## On-the-fly views
 
 This is explained in much more detail in the [Extensions](https://github.com/yaptv/YapDatabase/wiki/Extensions) article. But it's worth briefly mentioning here:
@@ -633,6 +646,7 @@ This is explained in much more detail in the [Extensions](https://github.com/yap
 This applies to views as well. (Since a view is an extension.) So perhaps you have a rarely used viewController. And this RarelyUsedViewController depends on a specific YapDatabaseView instance. But RarelyUsedViewController is the only thing in your app that uses the specific YapDatabaseView... You might consider bringing the YapDatabaseView up on-the-fly. And then dropping it when the RarelyUsedViewController gets deallocated. Not a problem at all.
 
 <a name="a_deeper_understanding"/>
+
 ## A Deeper Understanding
 
 In order to get a deeper understanding of how YapDatabaseView works, and how it integrates with YapDatabase's core architecture, I'm going to walk through a few operations, and reveal what the sqlite table actually looks like at each step.
@@ -786,6 +800,7 @@ Notice that post4 was added to the "database" table, and the "view_all" table wa
 
 
 <a name="mappings"/>
+
 ## Mappings
 
 The YapDatabaseViewMappings class assists in "mapping" from a 'group-in-a-view' to 'section-in-a-table'. You might think of it as the glue between your tableView/collectionView and the YapDatabaseView instance. In truth it's a lot more powerful than glue, and provides a bunch of useful features including:
@@ -799,6 +814,7 @@ The YapDatabaseViewMappings class assists in "mapping" from a 'group-in-a-view' 
 But we'll get to that in a moment. First let's go over what mappings are, and why they exist.
 
 <a name="understanding_mappings"/>
+
 #### Understanding Mappings
 
 The collection/key/value component of the database is unordered. You can think of it as similar to an **NSDictionary of NSDictionaries**:
@@ -881,6 +897,7 @@ NFMovie *goldeneye = [[transaction ext:@"myView"] objectAtRow:0 inSection:0 with
 And the mappings layer can perform a bunch of other tricks. Which are described below.
 
 <a name="managing_mappings"/>
+
 #### Managing Mappings
 
 You can create a YapDatabaseViewMappings instance using either a static list of groups, or a dynamic list.
@@ -1050,6 +1067,7 @@ But fear not. There's a shortcut to quickly update mappings if you don't need th
 ```
 
 <a name="dynamic_sections"/>
+
 #### Dynamic Sections
 
 If a section is empty, should it disappear from the tableView / collectionView? This is obviously a question for you to decide. Either way, mappings can help.
@@ -1137,6 +1155,7 @@ It's not exactly rocket science. But it gets annoying when you have to copy-and-
 There are a variety of other methods in YapDatabaseViewMappings that can assist you when using dynamic sections. See file [YapDatabaseViewMappings.h](https://github.com/yaptv/YapDatabase/blob/2.0/YapDatabase/Extensions/View/Utilities/YapDatabaseViewMappings.h) for more information.
 
 <a name="fixed_ranges"/>
+
 #### Fixed Ranges
 
 Fixed ranges are the equivalent of using a LIMIT & OFFSET in an SQL query. (Or using a limit and offset in a NSFetchedResultsController.)
@@ -1183,6 +1202,7 @@ That is, if a new best-seller gets inserted into the number 5 spot, then the row
 In other words, everything just works.
 
 <a name="flexible_ranges"/>
+
 #### Flexible Ranges
 
 A fixed range isn't always what you want. Sometimes you need something a little more flexible...
@@ -1271,6 +1291,7 @@ The range is pinned to the end, but it has an offset of 25. So if there are 100 
 Just as a flexible range can grow & shrink in length, its offset can grow and shrink. So a flexible range will keep the same items within its range by increasing the offset to 26. From a strict database perspective, this may seem a bit odd at first. But from a user interface perspective, its what you'd want to keep the UI consistent. The UI is displaying a certain subset of cells. We want it to continue displaying those cells even if items outside our range get added / deleted. In other words, the range stays put where you told it to be, which means the UI stays put where you told it to be.
 
 <a name="cell_drawing_dependencies"/>
+
 #### Cell Drawing Dependencies
 
 If you've ever encountered this problem before, this one will make you smile.
@@ -1343,6 +1364,7 @@ Then the user manually deletes the "Hi" message. When your [boiler plate update 
 - You done coding yet?? (8:01 PM) [timestamp header]
 
 <a name="reverse"/>
+
 #### Reverse
 
 If you need to display items from a view, but in the opposite order, then the reverse option can help.
