@@ -266,6 +266,7 @@ YapDatabaseView *databaseView =
 Now that we have a view instance, it's time to plug it into the database system.
 
 <a name="registering_a_view"/>
+
 ## Registering a view
 
 A view is an extension to YapDatabase. In fact, it is one of several standard extensions that ship with YapDatabase. You are even free to create your own.
