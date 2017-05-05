@@ -21,6 +21,7 @@ The YapDatabaseRelationship extension allows you to create a "relationship" betw
 - [Notes](#notes)
 
 <a name="graph_concepts"/>
+
 ## Graph concepts
 
 In common graph parlance, each object is called a node, and the line between the two nodes is called an edge.
@@ -61,6 +62,7 @@ Note that because it is a bitmask, you can combine multiple rules together. But 
 Let's look at a few examples:
 
 <a name="parent_child_relationship"/>
+
 ### Example 1: Parent -> child relationship (one-to-one)
 
 In this situation, the "parent" owns the "child", and the child object should be removed from the database if the parent is removed from the database. Usually the child object is a part of the parent, and only makes sense if the parent exists. For example, the parent object is a "Player", and the child object is an "Avatar".
@@ -80,6 +82,7 @@ If it is more convenient for you, you could easily create the same edge in rever
 It does not make any difference which way you do it. Whichever is easiest, or most convenient for you.
 
 <a name="parent_children_relationships"/>
+
 ### Example 2: Parent -> children relationships (one-to-many)
 
 This is really the exact same as the example above. You just create multiple edges. For example, the parent object is a "Contact", and the child objects are "PhoneNumber"s. Because a contact may have multiple phone numbers.
@@ -107,6 +110,7 @@ And again, you could alternatively do the inverse:
 </pre>
 
 <a name="parent_child_relationship_notify"/>
+
 ### Example 3: Parent -> child relationship + Notify (weak)
 
 In the first example (player -> avatar), we setup an edge that would automatically delete the "avatar" if the "player" was deleted. But what happens if we delete the "avatar"? This might be important if there is a person.avatarKey property, and we want to automatically set this property to nil if the avatar is deleted.
@@ -121,6 +125,7 @@ This is an example of combining rules to meet your needs. Here we've specified t
 The [Notify](#notify) section describes the notify method, how it works, and how to implement it.
 
 <a name="reference_counting_relationship"/>
+
 ### Example 4: Reference counting relationship
 
 There may be times when you place items in the database which have multiple parents. Here are a few examples:
@@ -141,6 +146,7 @@ These situations are easily handled with YapDatabaseRelationship, using a simple
 Now let's say that property1 gets deleted (maybe because it was sold, and thus no longer on the market). The extension will look at the edges in the database, and see if there are any others with the same name and destination node. In this case, it will find the edges from property2 & property3. And so the neighborhoodInfo will remain in the database, and only the first edge is deleted. But when property2 & property3 are eventually deleted (and if no other edges were added with the same name, pointing at the same neighborhoodInfo), then the neighborhoodInfo gets automatically deleted.
 
 <a name="relationships_with_files"/>
+
 ## Relationships with files
 
 Not all your data will be stored in the database. You'll likely choose to store some of your data directly on the file system. And there are very good reasons to do so.
@@ -169,6 +175,7 @@ The YapDatabaseRelationship extension supports this architecture, and can be use
 Let's look at a few examples:
 
 <a name="parent_file_relationship"/>
+
 ### Example 1: Parent -> file (one-to-one)
 
 In this situation, the "parent" object "owns" the file, and the file should be deleted from the file system if the parent is removed from the database. For example, the parent object is a "Player", and the file is an image associated with the player.
@@ -183,6 +190,7 @@ You'll notice this looks no different than a relationship between two objects in
 So if the player object (source) is deleted, then the avatar file (destination) will be automatically deleted as well.
 
 <a name="reference_counting_a_file"/>
+
 ### Example 2: Reference counting a file
 
 As you'd expect, this works exactly the same as a reference counting relationship between 2 objects in the database. (Like example 4 above.) But in this situation, one of the nodes is a file.
@@ -201,6 +209,7 @@ This allows you to share a file between a bunch of different objects in the data
 IMPORTANT: **The relationship extension does NOT monitor the filesystem.** So you CANNOT, for example, use a nodeDeleteRule that specifies that if the file gets deleted, then the corresponding database object gets deleted. This won't work. If you need such functionality, then you'll need to write it yourself. Most likely, you're the one deleting the file(s) anyway. And if not... this kind of functionality isn't really feasible, because the file deletion is occurring outside the scope of a transaction, and thus there would be edge cases regardless.
 
 <a name="edge_creation"/>
+
 ## Edge creation
 
 There are two ways in which you can create an edge:
@@ -211,6 +220,7 @@ There are two ways in which you can create an edge:
 Multiple ways exist for convenience. You can use either. In fact, you can use both at the same time. So perhaps it's easier to manually add edgeA, but easier to use the YapDatabaseRelationshipNode protocol for edgeB. No problem.
 
 <a name="manual_edge_creation"/>
+
 ### Manual edge creation
 
 There are methods to add & remove edges in YapDatabaseRelationshipTransaction:
@@ -271,6 +281,7 @@ For manual edge creation, you generally just add the edge at the same time you a
 ```
 
 <a name="yapdatabaserelationshipnode_protocol"/>
+
 ### YapDatabaseRelationshipNode protocol
 
 Many key/value stores don't have any notion of relationships. Everything in the database has an explicit identifier (collection/key tuple), so if you want to specify a relationship between two objects, it's a rather straight-forward exercise to add it to your data model. For example, consider this "relationship":
@@ -345,6 +356,7 @@ The extension will invoke the 'yapDatabaseRelationshipEdges' method automaticall
 (It is also recommended that you explicitly mark the object class as conforming to the YapDatabaseRelationshipNode protocol.)
 
 <a name="pros_cons"/>
+
 ### Pros & Cons
 
 > Two different ways to create an edge? Which do I choose? How do I decide?
@@ -426,6 +438,7 @@ If using the YapDatabaseRelationshipNode protocol, you needn't do much. In fact,
 And when deleting the old edge (song->oldArtist), it will automatically run the nodeDeleteRules as if the source was deleted. Meaning it will "do the right thing" and delete the oldArtist if there were no other songs pointing to it.
 
 <a name="notify"/>
+
 ## Notify
 
 The YapDatabaseRelationshipNode protocol defines an optional method for being notified of a deleted edge:
@@ -487,6 +500,7 @@ If you return an object from the ```yapDatabaseRelationshipEdgeDeleted:withReaso
 If you return nil, then your previous object remains as-is in the database.
 
 <a name="querying_for_edges"/>
+
 ## Querying for edges
 
 You can query the database to find particular edges using any combination of of the following:
@@ -518,6 +532,7 @@ NSMutableArray *numbers = [NSMutableArray array];
 See YapDatabaseRelationshipTransaction.h for more enumerate methods. There are also similar versions of these methods if you just want to grab the edge count.
 
 <a name="differences_with_core_data"/>
+
 ## Differences with Core Data
 
 Since many developers are familiar with Core Data, it's instructive to point out some of the differences. (We will not be describing all the differences between Core Data and YapDatabase. Only those differences that apply to relationships in Core Data versus relationships in YapDatabase.)
@@ -621,6 +636,7 @@ So if you're coming to YapDatabase with a strong background in Core Data, keep i
 If the answer is NO (either because they're not needed, or because you already have code to handle it), then an explicit relationship (graph edge) is likely unnecessary.
 
 <a name="graph_processing"/>
+
 ## Graph Processing
 
 In order to optimize database access, the YapDatabaseRelationship extension performs its node deletion processing just before the commit. That is, after all the code in your transaction block has finished. For example:
@@ -695,6 +711,7 @@ One other thing to note about delayed graph processing: It allows to you create 
 ```
 
 <a name="notes"/>
+
 ## Notes
 * You must register the relationship extension to use any of this functionality. This can be done once after creating the database:
 ```
