@@ -28,6 +28,7 @@ iOS Version   | SQLite Version
 10.0 beta 2| 3.13.0
 10.0 GM| 3.14.0
 10.2 | 3.14.0
+10.3.1 | 3.16.0
 
 Mac OS X Version   | SQLite Version
 ------------- | -------------
