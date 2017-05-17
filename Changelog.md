@@ -1,5 +1,9 @@
 YapDatabase version history
 
+### 2.9.1 (2016-4-28)
+
+- Fixed multiple podspec issues
+
 ### 2.9 (2016-4-12)
 
 - Multiple performance improvements
