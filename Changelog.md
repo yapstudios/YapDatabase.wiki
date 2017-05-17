@@ -1,5 +1,26 @@
 YapDatabase version history
 
+### 3.0 (2017-5-17)
+
+- **Requirements Change**: New minimum deployment targets:<br/>
+&nbsp;- macOS: 10.9<br/>
+&nbsp;- iOS: 8.0<br/>
+
+- **API Change**: YapDatabaseView has been converted into an abstract class, with 2 concrete subclasses: YapDatabaseAutoView & YapDatabaseManualView. YapDatabaseAutoView has the same functionality as the previous YapDatabaseView extension in v2.X. (So if you were using YapDatabaseView, just change the class type to YapDatabaseAutoView in your code.)
+
+- **Internal API Change**: (for extension developers)<br/>
+All of the 'handleX' methods have been renamed to 'didX'. E.g. 'handleInsertObject:' -> 'didInsertObject:'. See commit [aaf9941](https://github.com/yapstudios/YapDatabase/commit/aaf9941287abb3d7d48f280f295eb70c2d0a5a53) for more info.
+
+- **NEW extension**: [YapDatabaseManualView](https://github.com/yapstudios/YapDatabase/blob/master/YapDatabase/Extensions/ManualView/YapDatabaseManualViewTransaction.h)
+<br/>_This works just like an AutoView, but allows you to manually sort the objects. (As opposed to supplying a sorting block.) Useful if your user can drag items around to re-order them manually._
+
+- **NEW extension**: [YapDatabaseCloudCore](https://github.com/yapstudios/YapDatabase/wiki/YapDatabaseCloudCore)
+<br/>_The CloudCore extension provides an extensible base for handling many of the issues involved with syncing data between the client and server._
+
+- Now supports both CocoaLumberjack v2 or v3
+
+- [Issue #399](https://github.com/yapstudios/YapDatabase/pull/399) - Fixed several YapDatabaseRelationship extension bugs
+
 ### 2.9.3 (2016-9-8)
 
 - Replaced external 'Reachability' dependency with embedded 'YapReachability' class. This allows the ActionManager to run on tvOS & watchOS.
