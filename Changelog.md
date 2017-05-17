@@ -1,5 +1,11 @@
 YapDatabase version history
 
+### 2.9.3 (2016-9-8)
+
+- Replaced external 'Reachability' dependency with embedded 'YapReachability' class. This allows the ActionManager to run on tvOS & watchOS.
+
+- Fixed timing bugs in ActionManager extension
+
 ### 2.9.2 (2016-9-7)
 
 - Added support for watchOS
