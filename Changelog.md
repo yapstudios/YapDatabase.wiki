@@ -1,5 +1,13 @@
 YapDatabase version history
 
+### 2.9.2 (2016-9-7)
+
+- Added support for watchOS
+
+- [Issue #335](https://github.com/yapstudios/YapDatabase/pull/335) - Retain cycle in ActionManager extension
+
+- [Issue #345](https://github.com/yapstudios/YapDatabase/issues/345) - YapDatabaseCloudKit: Cast issue
+
 ### 2.9.1 (2016-4-28)
 
 - Fixed multiple podspec issues
