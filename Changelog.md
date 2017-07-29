@@ -1,5 +1,26 @@
 YapDatabase version history
 
+### 3.0.1 (2017-7-18)
+
+- **API Change**: It was discovered that registering extensions with your own custom YDBConnection was unsafe, and could lead to deadlock. ([Issue #371](https://github.com/yapstudios/YapDatabase/issues/371)) Upon analysis, it was determined that there was no safe way to fix the API, as it was simply [broken](https://github.com/yapstudios/YapDatabase/issues/371#issuecomment-316230292).
+  - A custom connection can no longer be passed to the registerExtension family of methods.
+  - To replace the previous functionality, the methods now allow you to pass an (optional) `YapDatabaseConnectionConfig` object.
+
+- **NEW method**: [YapDatabaseTransaction addCompletionQueue:completionBlock:]
+
+- **Performance improvements**: The checkpointing architecture was modified in response to detailed performance problems from several developers. The result should be smarter checkpointing, and an "aggressive" strategy that actually works.
+
+- [Issue #401](https://github.com/yapstudios/YapDatabase/pull/401) - Flushing beginImmediateTransactionStatement
+- [Issue #403](https://github.com/yapstudios/YapDatabase/pull/403) - Fix warnings
+- [Issue #404](https://github.com/yapstudios/YapDatabase/pull/404) - Fixed build errors and bad project references
+- [Issue #408](https://github.com/yapstudios/YapDatabase/pull/408) - Cross process notifications about all db events
+- [Issue #409](https://github.com/yapstudios/YapDatabase/pull/409) - FTS5 with bm25 ranking queries
+- [Issue #410](https://github.com/yapstudios/YapDatabase/pull/410) - Replace OSSpinLock with os_unfair_lock when building for macOS 10.12, iOS 10.0, watchOS 3.0 or tvOS 10.0.
+- [Issue #411](https://github.com/yapstudios/YapDatabase/pull/411) - Add prefix for NSDate category methods.
+- [Issue #412](https://github.com/yapstudios/YapDatabase/pull/412) - Add some explicit casts when implicitly converting types.
+- [Issue #413](https://github.com/yapstudios/YapDatabase/pull/413) - Fixed shadowing of local variables by renaming them.
+- [Issue #414](https://github.com/yapstudios/YapDatabase/pull/414) - Make -initWithReachabilityRef: retain the ref argument, fixing a Clang analyzer warning.
+
 ### 3.0 (2017-5-17)
 
 - **Requirements Change**: New minimum deployment targets:<br/>
