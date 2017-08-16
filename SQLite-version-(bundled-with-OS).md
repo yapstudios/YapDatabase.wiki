@@ -1,4 +1,4 @@
-####What version of SQLite does iOS / Mac OS X come with ?
+#### What version of SQLite does iOS / Mac OS X come with ?
 
 Wondering what version of SQLite you're using? With YapDatabase you can run this code:
 
