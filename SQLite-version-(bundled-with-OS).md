@@ -1,4 +1,4 @@
-#### What version of SQLite does iOS / Mac OS X come with ?
+#### What version of SQLite does iOS/macOS come with ?
 
 Wondering what version of SQLite you're using? With YapDatabase you can run this code:
 
@@ -31,12 +31,13 @@ iOS Version   | SQLite Version
 10.3.1 | 3.16.0
 11.0   | 3.19.3
 
-Mac OS X Version   | SQLite Version
+macOS Version   | SQLite Version
 ------------- | -------------
 10.9    | 3.7.13
 10.10   | 3.8.5
 10.10.3 | 3.8.5
 10.11   | 3.8.10.2
 10.12   | 3.14.0
+10.13   | 3.19.3
 
 _**Feel free to add additional data points to the tables. It's a wiki !**_
