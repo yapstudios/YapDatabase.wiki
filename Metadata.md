@@ -1,4 +1,4 @@
-###Understanding Metadata
+### Understanding Metadata
 
 YapDatabase supports storing both an 'object' & 'metadata' for every (collection, key) tuple.
 ```objective-c
@@ -17,7 +17,7 @@ In contrast to the 'object', metadata is completely optional. That is, if you at
 
 Some people have no use for metadata. Others rely heavily on it. Both are supported by YapDatabase, and your own usage is entirely a product of your application's needs.
 
-###Motivation
+### Motivation
 
 _So when would one use metadata? What is it good for?_
 
@@ -39,7 +39,7 @@ Some other examples of when metadata might be really useful:
 
 And when this happens, metadata comes to your rescue.
 
-###Core API
+### Core API
 
 Metadata is a first class citizen, and is supported by all extensions. But let's start with the basics. You've probably seen a lot of code examples that look like this:
 
@@ -127,7 +127,7 @@ From [YapDatabaseConnection.h](https://github.com/yapstudios/YapDatabase/blob/ma
 
 This gives you the flexibility to achieve your performance goals. For example, you might access the metadata of an object often in order to check to see if its expired. Thus, you may wish to crank up the metadataCacheLimit in order to speed up these enumerations.
 
-###Extensions API
+### Extensions API
 Metadata is fully supported in all extensions as well. For example, here's an excerpt from [YapDatabaseViewTypes](https://github.com/yapstudios/YapDatabase/blob/master/YapDatabase/Extensions/Views/YapDatabaseViewTypes.h):
 
 ```objective-c
