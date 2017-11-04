@@ -59,9 +59,15 @@ There's a lot more to be said about operations (dependencies, priorities, graphs
 <a name="YapDatabaseCloudCoreOperation"></a>
 #### YapDatabaseCloudCoreOperation
 
-YapDatabaseCloudCoreOperation is a bare-bones class that provides the very minimal functionality required by the YapDatabaseCloudCore extension. As such, you're encouraged to subclass it. And then you're free to add your own properties. Whatever you need to facilitate the REST operations and your sync logic.
+YapDatabaseCloudCoreOperation is a bare-bones class that provides the very minimal functionality required by the YapDatabaseCloudCore extension. As such, you're highly encouraged to subclass it, and add your own properties. Whatever you need to facilitate the REST operations and your sync logic.
 
-Just don't forget to properly support NSCoding & NSCopying in your subclass.
+When subclassing, ensure that you:
+1. properly implement the NSCoding protocol<br/>
+  _(so your custom properties get saved to the database)_
+2. properly implement the NSCopying protocol<br/>
+  _(because the system will make copies of your instances)_
+3. property subclass the `isEqualToOperation:`<br/>
+  _(because the system uses this method to see if a database write is required in various cases)_
 
 <a name="Operation_Order"></a>
 ## Operation Order
@@ -121,7 +127,7 @@ The graph will deduce:
 
 Further, you do NOT need to worry about dependencies between commits. (For example, if objectA was created in commit #4, and objectB was created in commit #5, and objectB references objectA...) This is a non-issue in YapDatabaseCloudCore, because each commit gets its own graph. And the graph for commit #4 MUST complete in its entirety before the graph for commit #5 can start.
 
-(In the future, there will be advanced alternative systems without this constraint. But this is how it currently functions, and this functionality will remain available in the future.)
+(In the future, there will be advanced alternative systems without this constraint. It is likely that the pipeline & graph classes will become pluggable. But this is how it currently functions, and similar functionality will remain available in the future.)
 
 <a name="Pipelines"></a>
 #### Pipelines
