@@ -6,7 +6,7 @@ But many modern NoSQL databases have an extra level (besides just the key):
 - CouchDb has database / id / document
 - Redis even has hashes
 
-YapDatabase follows suite and provides an extra "level" besides just the key. This extra "level" is called the collection. Thus:
+YapDatabase follows suit and provides an extra "level" besides just the key. This extra "level" is called the collection. Thus:
 
 {collection="languages", key="java"} doesn't collide with {collection="beverages", key="java"}.
 
