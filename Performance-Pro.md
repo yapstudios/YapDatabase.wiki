@@ -5,6 +5,7 @@ Ready to take your game to the next level? Read on.
 
 ***
 <a name="sharing_the_ui_databaseconnection"/>
+
 ### Sharing the UI databaseConnection
 
 In the [Performance Primer](https://github.com/yaptv/YapDatabase/wiki/Performance-Primer#connections--cost) article we learned:
@@ -187,6 +188,7 @@ Example code for a viewController:
 
 ***
 <a name="optimizing_batch_inserts"/>
+
 ### Optimizing batch inserts
 
 Say you have 10,000 items you want to insert into the database. Further, you have a YapDatabaseView that is going to be sorting these items. Understanding how the View interacts with the Cache can have a significant impact upon the total insertion time.
