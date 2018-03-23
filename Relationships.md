@@ -522,7 +522,7 @@ NSMutableArray *numbers = [NSMutableArray array];
     [[transaction ext:@"relationships"] enumerateEdgesWithName:@"number"
                                                      sourceKey:contactId
                                                     collection:@"contacts"
-                                                    usingBlock:(YapDatabaseRelationshipEdge *edge, BOOL *stop){
+                                                    usingBlock:^(YapDatabaseRelationshipEdge *edge, BOOL *stop){
         PhoneNumber *number = [transaction objectForKey:edge.destinationKey inCollection:edge.destinationCollection];
         [numbers addObject:number];
     }];
