@@ -23,6 +23,7 @@ YapDatabaseCloudKit is an extension that allows you to sync your data with Apple
 
 
 <a name="Sample_Code"/>
+
 ## Sample Code
 
 There's a sample project to accompany this wiki article. It's called "CloudKitTodo", and you can find it in the project repository under:
@@ -36,6 +37,7 @@ It won't win any awards for UI design. But then again, it's not trying to. The p
 So feel free to open the project, and use it as a reference as you continue reading along. This wiki article will give you the overall picture of what the extension does and how it works. And you can refer to the sample code to fill in any missing details.
 
 <a name="What_you_must_know_about_CloudKit"/>
+
 ## What you must know about CloudKit
 
 CloudKit is a new technology, announced at WWDC 2014. And being new it naturally comes with a degree of misinformation. This is possibly exasperated by the fact that Apple has had similar technologies in the past, albeit with drastically different API's. So I feel it's important to clarify several points concerning CloudKit before we move on to YapDatabaseCloudKit details.
@@ -64,6 +66,7 @@ There are two very important takeaways from this:
 I hope this helps to clarify any confusion (if you had any at all). Going forward we'll be discussing YapDatabaseCloudKit, and how it integrates YapDatabase (local storage) with CloudKit (cloud storage). A familiarity with CloudKit is assumed. So if you haven't already, you may want to take a look at Apple's own documentation, or WWDC videos, concerning CloudKit. As usual, they've done an amazing job with the docs, so I won't bother attempting to "out-doc" them.
 
 <a name="Understanding_YapDatabaseCloudKit_Internals"/>
+
 ## Understanding YapDatabaseCloudKit Internals
 
 There are 2 components to a CKRecord. The first is the set of key/value pairs that you provide. So you decide the key names, class types, and values that make up the data portion of a CKRecord. The second is the sync related metadata, which is mostly visible to us, but remains completely immutable to us. For example, every CKRecord has a 'recordChangeTag':
@@ -106,6 +109,7 @@ This should give you a high level overview of what YapDatabaseCloudKit stores, a
 Now let's dive into YapDatabaseCloudKit's API.
 
 <a name="YapDatabaseCloudKit_API"/>
+
 ## YapDatabaseCloudKit API
 
 There are only 3 blocks that you need to implement in order to start using YapDatabaseCloudKit. They are:
@@ -115,6 +119,7 @@ There are only 3 blocks that you need to implement in order to start using YapDa
 - The operationErrorBlock, which is used to handle various errors.
 
 <a name="RecordHandlerBlock"/>
+
 ## RecordHandlerBlock
 
 The recordHandlerBlock is the primary mechanism that is used to tell YapDatabaseCloudKit about CKRecord changes. That is, as you make changes to your own custom data model objects, you can use the recordHandlerBlock to tell YapDatabaseCloudKit about the changes that were made by handing it CKRecords. Here's the general idea:
@@ -259,6 +264,7 @@ Again, you're not required to use this as your base class. But I highly recommen
 So if you decide to use the MyDatabaseObject class, then make it your own. Feel free to rename it. Give it the same prefix you're using for your other object classes. Tweak it however you want to fit your needs. And then use it as the base class for anything where it could be helpful. Which obviously includes stuff you'll be wanting to sync with CloudKit. And if you choose to go this route, then the sample recordHandlerBlock above will look very very similar to your own version.
 
 <a name="The_PreSanitizer_and_PostSanitizer"/>
+
 #### The PreSanitizer & PostSanitizer
 
 Starting in v2.6, YapDatabase supports a PreSanitizer block & PostSanitizer block. These become especially handy when you're using YapDatabaseCloudKit. Basically, when you invoke the method ```setObject:forKey:inCollection:```:
@@ -329,6 +335,7 @@ What will happen is the following:
 Long story short: When you combine the PostSanitizer, recordHandler, and some KVO magic (like MyDatabaseObject) then you get a lot of functionality for free.
 
 <a name="Alternative_to_recordHandlerBlock"/>
+
 #### Alternative to recordHandlerBlock
   
 _Do I have to use the recordHandlerBlock? In my situation it would be easier if I could just straight hand you a CKRecord myself._
@@ -356,6 +363,7 @@ And so the API allows you to directly hand it a modified CKRecord whenever you w
 ```
 
 <a name="The_databaseIdentifier"/>
+
 #### The databaseIdentifier
 
 Apple's CloudKit supports multiple databases. In their documentation they often discuss the "public database" and "private database". The public database stores objects available to all users of the app, and the private database is the per-user database that stores objects only readable/writeable by the iCloud user.
@@ -439,6 +447,7 @@ YapDatabaseCloudKit will store the databaseIdentifier alongside the base CKRecor
 And, as you can see, the databaseIdentifier is really just an opaque string to YapDatabaseCloudKit. So the string can be whatever you want. YapDatabaseCloudKit doesn't do anything with it besides store it, and invoke your databaseIdentifierBlock (if needed).
 
 <a name="MergeBlock"/>
+
 ## MergeBlock
 
 The second required block is the mergeBlock. This block is used to merge a CKRecord, which may come from a different device or different user, into the local system. For example, we receive a CKRecord which contains changes to a MyContact item that were made on another device. The mergeBlock is used to perform two tasks:
@@ -611,6 +620,7 @@ For a complete code example, please see the 'CloudKitTodo' project that comes wi
 You can also use suspend & resume for any other purpose you need. The suspend & resume methods are thread-safe, and may be invoked at anytime.
 
 <a name="OperationErrorBlock"/>
+
 ## OperationErrorBlock
 
 The third (and final) required block is the operationErrorBlock. When YapDatabaseCloudKit goes to push a change-set to the server, it creates a CKModifyRecordsOperation. If that operation comes back with an error from the CloudKit Framework, then YapDatabaseCloudKit **automatically suspends itself**, and forwards the error to you via the operationErrorBlock. It's your job to look at the errorCode, decide what to do, and resume YapDatabaseCloudKit when ready.
@@ -670,6 +680,7 @@ For an example implementation of the OperationErrorBlock, please see the CloudKi
 Next we're going to discuss some fundamentals about how YapDatabaseCloudKit links objects in the database with CKRecords. But after that we're going to dive into the implementation details of how to fetch changes from the server, and how to tell YapDatabaseCloudKit to merge fetched changes.
 
 <a name="Attach_and_Detach"/>
+
 ## Attach & Detach
 
 YapDatabaseCloudKit works by associating one or more objects in the database with a CKRecord. The act of associating a row in the database with a CKRecord is referred to as "attaching". And similarly, the act of un-associating a row in the database with a CKRecord is referred to as "detaching".
@@ -953,11 +964,13 @@ The most complicated scenario is when an existing object has been modified by a 
 For a complete working code sample, please refer to the CloudKitTodo sample project.
 
 <a name="MyDatabaseObject_Tricks"/>
+
 ## MyDatabaseObject Tricks
 
 Again, you're not required to use the MyDatabaseObject class. But the following sections discuss how it has gone about solving particular CloudKit related data issues. So even if you're planning on using something else, it may be worth your time to skim these sections in order to get an idea of the problems you may run into.
 
 <a name="Properties_we_dont_want_to_sync"/>
+
 #### Properties we don't want to sync
 
 We may store more locally than we want to sync. This is often device specific information. Like a push token. The MyDatabaseObject class provides a template solution for these kind of scenarios.
@@ -998,6 +1011,7 @@ Long story short, you can configure all of this via the mappings_localKeyToCloud
 So now if you invoke 'allCloudProperties' on any MyUser object, it won't include 'pushToken' or 'deviceID'.
 
 <a name="Property_name_mismatches"/>
+
 #### Property name mismatches
 
 As your data model evolves, you may end up using slightly different names within your native data model object vs your CKRecord. For example, you may have originally used the property name 'completed' to store whether or not a todo item has been marked as completed. But you eventually standardized on using the property name 'isCompleted'. However, while this was easy to change in your own code base, its too much of a hassle to change server side.
@@ -1045,6 +1059,7 @@ for (NSString *cloudKey in cloudKeys)
 The MyDatabaseObject object class has a mapping from localKey -> cloudKey. And it can also quickly perform the inverse: cloudKey -> localKey. So the 'cloudValueForCloudKey' method, by default, will simply map from "completed" to "isCompleted", and then invoke [self valueForKey:@"isCompleted"]. In other words, most of the time, it just works out of the box.
 
 <a name="Unsupported_property_types"/>
+
 #### Unsupported property types
 
 CKRecord only supports a handful of types:
