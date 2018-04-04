@@ -1,5 +1,28 @@
 YapDatabase version history
 
+### 3.1 (unreleased)
+
+- **Requirements Change**:
+
+  - New minimum deployment target for macOS: 10.10
+
+- **API Changes**:
+
+  - The signature of the FullTextSearch handler has been modified to bring it inline with the other database extensions. It now passes the current read transaction as a parameter to the FTS handler blocks. ([Issue #440](https://github.com/yapstudios/YapDatabase/pull/440))
+
+  - The `YapDatabase.defaultX` properties have been deprecated in favor of the new `YapDatabase.connectionDefaults` property. This means the compiler will prompt you to change your code from this: `database.defaultObjectCacheLimit = 5000` to this: `database.connectionDefaults.objectCacheLimit = 5000` ([Commit 102a343](https://github.com/yapstudios/YapDatabase/commit/102a3436b9bd788e9c694e2d4bb373a046427314))
+
+- **New Features**:
+
+  - Encrypted databases (SQLCipher) now support unencrypted headers. This prevents app termination (by the OS) when backgrounding the app & sharing an encrypted database with an app extension. ([Issue #439](https://github.com/yapstudios/YapDatabase/pull/439))
+
+  - [YapDatabaseConnectionPool](https://github.com/yapstudios/YapDatabase/blob/master/YapDatabase/Extensions/ConnectionPool/YapDatabaseConnectionPool.h): A simple load balancer designed for background (non-main-thread) tasks that perform read-only transactions.
+
+- **General Bug Fixes**:
+
+  - [Issue #426](https://github.com/yapstudios/YapDatabase/issues/426) - Can't Delete AND Notify
+  - [Issue #437](https://github.com/yapstudios/YapDatabase/issues/437) - Possible deadlock in [YapDatabaseConnection dealloc]
+
 ### 3.0.1 (2017-7-18)
 
 - **API Change**: It was discovered that registering extensions with your own custom YDBConnection was unsafe, and could lead to deadlock. ([Issue #371](https://github.com/yapstudios/YapDatabase/issues/371)) Upon analysis, it was determined that there was no safe way to fix the API, as it was simply [broken](https://github.com/yapstudios/YapDatabase/issues/371#issuecomment-316230292).
