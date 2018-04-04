@@ -13,3 +13,4 @@ Listing your app is optional.
 * [Telegram](https://github.com/overtake/telegram) - Telegram chat client
 * [Receipt Saver](http://www.moonlightapps.com/en-us/ourapps/receiptsaver.aspx) - [Receipt Saver](https://itunes.apple.com/us/app/receipt-saver/id931150003?mt=8) is an easy to use app which lets you store all your receipts, bills and warranties in one place on your iPhone or iPad.
 * [Augment](http://www.augment.com) - Augment is a mobile app that lets you and your customers visualize your 3D models in Augmented Reality, integrated in real time in their actual size and environment.
+* [Storm4](https://www.storm4.cloud) - Secure cloud storage with pay-as-you-go billing.
