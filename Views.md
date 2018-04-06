@@ -188,7 +188,7 @@ YapDatabaseViewGrouping *grouping = [YapDatabaseViewGrouping withRowBlock:
         return @"magazines";
 
     return nil; // exclude from view
-};
+}];
 ```
 
 You'll notice that the block doesn't inspect the metadata. Sorting is entirely dependent on the object. So what happens if we make a change to the metadata for a particular row, but we don't change the object? Will the view have to go through the trouble of re-checking the index of the item within the view, and invoking our sorting block needlessly?
