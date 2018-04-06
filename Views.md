@@ -238,11 +238,11 @@ YapDatabaseViewGrouping *grouping = [YapDatabaseViewGrouping withRowBlock:
         return @"magazines";
 
     return nil; // exclude from view
-};
+}];
 
 YapDatabaseViewSorting *sorting = [YapDatabaseViewSorting withObjectBlock:
     ^(YapDatabaseReadTransaction *transaction, NSString *group,
-      NSString *collection1, NSString *key1, id obj1
+      NSString *collection1, NSString *key1, id obj1,
       NSString *collection2, NSString *key2, id obj2)
 {
     // The "group" parameter comes from your grouping block.
