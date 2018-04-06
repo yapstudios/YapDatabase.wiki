@@ -256,7 +256,7 @@ YapDatabaseViewSorting *sorting = [YapDatabaseViewSorting withObjectBlock:
         return [obj1 compareBookByTitleThenAuthor:obj2];
     else
         return [obj1 compareMagazineByMonthThenTitle:obj2];
-};
+}];
 
 YapDatabaseView *databaseView =
     [[YapDatabaseView alloc] initWithGrouping:grouping
