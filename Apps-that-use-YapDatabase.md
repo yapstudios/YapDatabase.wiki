@@ -5,7 +5,7 @@ Listing your app is optional.
 
 * [Lumen](http://lumen-app.com) - Analog-style semi-modular video synthesizer for Mac
 * [iBurn](https://github.com/burning-man-earth/iburn-ios) - offline map and guide for the Burning Man art festival.
-* [Signal](https://github.com/WhisperSystems/Signal-iOS) - Free, world-wide, private messaging and phone calls for iPhone.
+* [Signal](https://github.com/WhisperSystems/Signal-iOS) - Free, worldwide, private messaging and phone calls for iPhone.
 * [ChatSecure](https://github.com/chatsecure/chatsecure-ios) -  free and open source encrypted chat client that supports OTR encryption over XMPP.
 * [Courier](https://github.com/guardianproject/securereader_ios/issues) - Secure Tor-enabled RSS reader
 * [Silent Text](https://www.silentcircle.com/) - Secure text messaging
@@ -14,3 +14,4 @@ Listing your app is optional.
 * [Receipt Saver](http://www.moonlightapps.com/en-us/ourapps/receiptsaver.aspx) - [Receipt Saver](https://itunes.apple.com/us/app/receipt-saver/id931150003?mt=8) is an easy to use app which lets you store all your receipts, bills and warranties in one place on your iPhone or iPad.
 * [Augment](http://www.augment.com) - Augment is a mobile app that lets you and your customers visualize your 3D models in Augmented Reality, integrated in real time in their actual size and environment.
 * [Storm4](https://www.storm4.cloud) - Secure cloud storage with pay-as-you-go billing.
+* [HappyMama(iOS)](https://baby.ru) - Social network for pregnant female and moms, with a feed of posts and chat service.
