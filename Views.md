@@ -620,6 +620,17 @@ YapDatabaseView *databaseView =
                                    versionTag:versionTag]; // <-- versioning your view
 ```
 
+Or, if you want to update an existing view:
+
+```objective-c 
+
+[databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
+
+    [[transaction ext:viewName] setGrouping:grouping sorting:sorting versionTag:versionTag];
+
+}];
+```
+
 The view persists the versionTag in the database. So if you change it, then the view will notice the change during the registration process. And then it will automatically flush its tables, and repopulate itself.
 
 (If you've never explicitly set the versionTag, then it's persisted as an empty string - @"")
