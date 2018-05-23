@@ -22,6 +22,8 @@ YapDatabase version history
 
   - [Issue #426](https://github.com/yapstudios/YapDatabase/issues/426) - Can't Delete AND Notify
   - [Issue #437](https://github.com/yapstudios/YapDatabase/issues/437) - Possible deadlock in [YapDatabaseConnection dealloc]
+  - [Issue #444](https://github.com/yapstudios/YapDatabase/issues/444) - Too many warnings in Xcode 9
+
 
 ### 3.0.1 (2017-7-18)
 
