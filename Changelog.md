@@ -1,6 +1,6 @@
 YapDatabase version history
 
-### 3.1 (unreleased)
+### 3.1 (2018-6-15)
 
 - **Requirements Change**:
 
