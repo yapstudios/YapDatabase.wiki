@@ -16,4 +16,4 @@ Listing your app is optional.
 * [Storm4](https://www.storm4.cloud) - Secure cloud storage with pay-as-you-go billing.
 * [HappyMama(iOS)](https://baby.ru) - Social network for pregnant female and moms, with a feed of posts and chat service.
 * [Finn.no](https://www.finn.no) - The biggest norwegian marketplace for all kinds of items.
-* [SongBook Pro](https://https://itunes.apple.com/us/app/song-book-pro/id1361508365?mt=8) – All your Chords and Lyrics, everywhere. For Musicians.
+* [SongBook Pro](https://itunes.apple.com/us/app/song-book-pro/id1361508365?mt=8) – All your Chords and Lyrics, everywhere. For Musicians.
