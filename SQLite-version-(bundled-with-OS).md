@@ -31,6 +31,7 @@ iOS Version   | SQLite Version
 10.2 | 3.14.0
 10.3.1 | 3.16.0
 11.0   | 3.19.3
+12.0   | 3.24.0
 
 macOS Version   | SQLite Version
 ------------- | -------------
