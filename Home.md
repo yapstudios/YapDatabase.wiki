@@ -101,6 +101,10 @@
     <td>Easily add CloudKit syncing to your app.</td>
   </tr>
   <tr>
+    <td><a href="https://github.com/yapstudios/YapDatabase/wiki/YapDatabaseCloudCore">CloudCore</a></td>
+    <td>Sync using any cloud backend.</td>
+  </tr>
+  <tr>
     <td><a href="https://github.com/yapstudios/YapDatabase/wiki/Multiprocess-Support">Multiprocess Support</a></td>
     <td>Share a database with an iOS App Extension.</td>
   </tr>
