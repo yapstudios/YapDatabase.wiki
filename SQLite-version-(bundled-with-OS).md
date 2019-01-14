@@ -42,5 +42,6 @@ macOS Version   | SQLite Version
 10.11   | 3.8.10.2
 10.12   | 3.14.0
 10.13   | 3.19.3
+10.14.2 | 3.24.0
 
 _**Feel free to add additional data points to the tables. It's a wiki!**_
