@@ -2,8 +2,8 @@
 
 Wondering what version of SQLite you're using? With YapDatabase you can run this code:
 
-```objective-c
-NSLog(@"SQLite version = %@", yapdbInstance.sqliteVersion);
+```swift
+print("SQLite version = \(yapdbInstance.sqliteVersion)")
 ```
 
 Wondering what SQLite features are available? That depends what version of sqlite you use at runtime. You can use the version of SQLite that comes pre-installed with the OS. Or you can explicitly include your own version of sqlite (in order to ensure a particular feature-set). This decision is largely based on what OS versions you're targeting.

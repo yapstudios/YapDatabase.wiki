@@ -1,78 +1,171 @@
 "Hello World", YapDatabase style:
 
-```objective-c
+```swift
 // Create and/or Open the database file
-YapDatabase *database = [[YapDatabase alloc] initWithPath:databasePath];
+let db = YapDatabase()
 
-// Get a connection to the database (can have multiple for concurrency)
-YapDatabaseConnection *connection = [database newConnection];
+// Configure database:
+// We're going to store String's in the collection "test".
+db.registerCodableSerialization(String.self, forCollection: "test")
 
-// Add an object
-[connection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
-	[transaction setObject:@"Hello" forKey:@"World" inCollection:@"example1"];
-}];
+// Get a connection to the database
+// (You can have multiple connections for concurrency.)
+let connection = db.newConnection()
+
+// Write an item to the database
+connection.readWrite {(transaction) in
+  transaction.setObject("hello", forKey: "world", inCollection: "test")
+}
 
 // Read it back
-[connection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
-	NSLog(@"%@ World", [transaction objectForKey:@"World" inCollection:@"example1"]);
-}];
-
+connection.read {(transaction) in
+  let str = transaction.object(forKey: "world", inCollection: "test") as? String
+  // str == "hello"
+}
 ```
 
-One way to think of YapDatabase is as a "dictionary of dictionaries". Except the values get stored to disk. 
+You can think of YapDB as a "dictionary of dictionaries". Each collection is its own dictionary. You can configure each collection to store different types of classes/structs. And the values you write get stored to disk. 
 
-As you might guess, you can do a whole bunch of stuff within a single transaction block. For example, you can do batch inserts, or enumerate all objects in the database.
+&nbsp;
 
-#### Concurrency
+### Codable
 
-A transaction represents a single atomic operation to the database. Furthermore a read-only transaction represents an immutable snapshot-in-time of the database. Even if another connection makes changes to the data, those changes don't affect an in-progress read-only transaction. Thus your data stays in a consistent state.
+To store your own custom classes & structs in the database, you only need to do 2 things:
+
+- Make your class/struct conform to Swift's [Codable](https://developer.apple.com/documentation/foundation/archives_and_serialization/encoding_and_decoding_custom_types) protocol
+- Configure a database collection for your class/struct
+
+```swift
+class Foo: Codable { // Just implement Codable
+	// ...
+}
+struct Bar: Codable { // Just implement Codable
+  // ...
+}
+
+// Register it
+db.registerCodableSerialization(Foo.self, forCollection: "foos")
+db.registerCodableSerialization(Foo.self, forCollection: "bars")
+
+// And you're done.
+// Now you can read & write your custom objects with the database.
+
+let foo = Foo()
+let bar = Bar()
+
+connection.readWrite {(transaction) in
+  transaction.setObject(foo, forKey: "1", inCollection: "foos")
+  transaction.setObject(bar, forKey: "2", inCollection: "bars")
+}
+
+connection.read {(transaction) in
+  let foo = transaction.object(forKey: "1", inCollection: "foos") as? Foo
+  let bar = transaction.object(forKey: "2", inCollection: "bars") as? Bar
+}
+```
+
+&nbsp;
+
+### Transactions
+
+There are 2 types of transactions:
+
+- read-only transactions
+- read-write transactions
+
+
+
+A read-write transaction is **atomic**: either ALL changes made to the database within a read-write transaction succeed, or ALL changes fail. For example, consider the following read-write transaction:
+
+```swift
+connection.readWrite {(transaction) in
+  transaction.setObject(foo, forKey: "1", inCollection: "foos")
+  transaction.setObject(bar, forKey: "2", inCollection: "bars")
+}
+```
+
+What happens if the application crashes during this transaction? Is it possible that `foo` is written to disk, but `bar` isn't?
+
+The answer is NO, because the database ensures the transaction is atomic. Either both foo & bar are written to the database, or neither are. The underlying sqlite engine ensures the entirety of the transaction either succeeds or fails.
+
+
+
+A read-only transaction is also atomic, in a different sense. Consider the following code:
+
+```swift
+// In thread 1
+connection1.asyncReadWrite {(transaction) in
+  transaction.setObject(foo, forKey: "1", inCollection: "foos")
+  transaction.setObject(bar, forKey: "2", inCollection: "bars")
+}
+
+// In thread 2
+connection2.read {(transaction) in
+  let foo = transaction.object(forKey: "1", inCollection: "foos") as? Foo
+  let bar = transaction.object(forKey: "2", inCollection: "bars") as? Bar
+}
+```
+
+Is it possible that connection2 can read `foo` but not `bar`?
+
+Again, the answer is NO. A read-only transaction always sees the database at a particular commit. So it will either see the database before connection1's commit, or after connection1's commit. So it will either see both `foo` & `bar`, or it will see neither.
+
+&nbsp;
+
+### Concurrency
+
+YapDB is purposefully designed to maximize concurrency. This gives your app a performance boost, while ensuring your data stays in a consistent state.
 
 Concurrency is straight-forward. Here are the rules:
 
 - You can have multiple connections.
 - Every connection is thread-safe.
-- You can have multiple read-only transactions simultaneously without blocking.
-- You can have multiple read-only transactions and a single read-write transaction simultaneously without blocking.
+- You can perform multiple read-only transactions simultaneously without blocking.
+- You can perform multiple read-only transactions and a single read-write transaction simultaneously without blocking.
 - There can only be a single read-write transaction at a time. Read-write transactions go through a per-database serial queue.
-- There can only be a single transaction per connection at a time. Transactions go through a per-connection serial queue.
+- There can only be a single transaction per-connection at a time. Transactions go through a per-connection serial queue.
 
 Here's how simple it is to add concurrency:
 
-```objective-c
-- (void)viewDidLoad
-{
-	connection = [database newConnection]; // For main thread (e.g. cellForIndexPath)
-	backgroundConnection = [database newConnection]; // Spice it up with concurrency
+```swift
+override func viewDidLoad() {
+  
+	connection = database.newConnection() // For main thread
+	bgConnection = database.newConnection() // Concurrency w/ background ops
 }
 
-- (void)dataDidDownload:(NSArray *)objects
-{
+func dataDidDownload(_ items: [Sprocket]) {
+  
 	// Perform updates on background thread.
-	// The 'backgroundConnection' won't block the separate 'connection',
+	// The 'bgConnection' won't block the separate 'connection',
 	// so the user can continue scrolling as fast as possible.
-	// Furthermore the 'asyncTransaction' makes it dead-simple for us.
+	// Furthermore the asyncTransaction makes it dead-simple for us.
 	
-	[backgroundConnection asyncReadWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction) {
+	bgConnection.asyncReadWrite( {(transaction) in
 	
-		for (id object in objects) {
-			[transaction setObject:object forKey:object.key inCollection:@"sprockets"];
+		for item in items {
+			transaction.setObject(item, forKey: item.key, inCollection: "sprockets")
 		}
 		
-	} completionBlock:^{
+	}, completion: {[weak self] in
 	
 		// Back on the main thread, let's update our view
-		[self newDataAvailable];
-	}];
+		self?.newDataAvailable()
+	})
 }
 ```
 
-#### Plugins
+&nbsp;
 
-A key/value database by itself may be nice, but it might not provide all the functionality you need as an application developer. And that's where extensions come in.
+### Plugins
 
-The key/value architecture of YapDatabase is just the foundation for an advanced plugin system. These plugins are called "extensions". And they integrate rather seamlessly.
+A collection/key/value database is nice, but it doesn't provide all the functionality you need as an app developer. And that's where extensions come in.
 
-As an example, do you need to display your data in a tableView? Perhaps a subset of it, sorted a certain way, and maybe grouped a certain way too. No problem. A [YapDatabaseView](https://github.com/yaptv/YapDatabase/wiki/Views) is an extension designed to do just that. And it gives you NSFetchedResultsController style updates, so animating changes in your tableView/collectionView is a breeze.
+The collection/key/value architecture of YapDB is just the foundation for an advanced plugin system. These plugins are called "extensions". And they integrate rather seamlessly.
+
+For example:
+
+Do you need to display your data in a tableView? Perhaps a subset of it, sorted a certain way, and maybe grouped a certain way too. No problem. A [YapDatabaseView](https://github.com/yaptv/YapDatabase/wiki/Views) is an extension designed to do just that. And it sends notifications that allow you to animate changes to your tableView / collectionView !
 
 Or maybe you need to run queries against the database to find items. No problem. The [secondary index](https://github.com/yaptv/YapDatabase/wiki/Secondary-Indexes) extension can help you setup indexes on the properties you want, and can even handle SQL style queries.
 
