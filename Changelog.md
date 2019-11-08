@@ -1,11 +1,43 @@
 YapDatabase version history
 
+### 4.0 (2019-11-08)
+
+- **Proper support for Swift**
+- Support for any swift class/struct that conforms to **Codable** protocol
+- The serializer/deserializer are now configurable on a per-collection basis
+- CocoaLumberjack dependency replaced with configurable logHandler
+
+### 3.1.4 (2019-10-15)
+
+- YapDBCloudCore Internal API change (for those subclassing YapDBCloudCore) ([commit 3b0088b](https://github.com/yapstudios/YapDatabase/commit/3b0088b92103125867d51aab5801f4ac24071d5a))
+
+### 3.1.3 (2019-6-24)
+
+- YapDatabaseActionManager now supports a custom closure for scheduling action items ([commit 943e05d](https://github.com/yapstudios/YapDatabase/commit/943e05d7240c1502bc7d420a13f5eee10d1c7523))
+- [Issue #485](https://github.com/yapstudios/YapDatabase/pull/485) - Support for updating an AutoView's sorting block without updating it's grouping block
+- [Issue #486](https://github.com/yapstudios/YapDatabase/pull/486) - Block arguments decorated w/ NS_NOESCAPE where appropriate
+
+### 3.1.2 (2019-1-18)
+
+- **Improvements**:
+  - YapDatabaseCloudCore now supports 2 upload strategies: CommitGraph & FlatGraph
+  - Podspec now has a modulemap option for Swift developers who are subclassing YapDatabaseCloudCore
+
+- **General Bug Fixes**:
+  - [Issue #468](https://github.com/yapstudios/YapDatabase/pull/468) - Fixed crash in YapDatabaseSearchResultsViewTransaction
+  - [Issue #477](https://github.com/yapstudios/YapDatabase/pull/477) - Debug check for duplicated groups in YapDatabaseViewMappings
+
+### 3.1.1 (2018-7-12)
+
+- **New features**:
+  - [YapDatabase flushExtensionRequestsWithCompletionQueue:completionBlock:]
+  - YapDatabaseModifiedNotification now specifies inserted keys ()
+
 ### 3.1 (2018-6-15)
 
 - **Requirements Change**:
-
-  - New minimum deployment target for macOS: 10.10
-
+- New minimum deployment target for macOS: 10.10
+  
 - **API Changes**:
 
   - The signature of the FullTextSearch handler has been modified to bring it inline with the other database extensions. It now passes the current read transaction as a parameter to the FTS handler blocks. ([Issue #440](https://github.com/yapstudios/YapDatabase/pull/440))
@@ -19,8 +51,7 @@ YapDatabase version history
   - [YapDatabaseConnectionPool](https://github.com/yapstudios/YapDatabase/blob/master/YapDatabase/Extensions/ConnectionPool/YapDatabaseConnectionPool.h): A simple load balancer designed for background (non-main-thread) tasks that perform read-only transactions.
 
 - **General Bug Fixes**:
-
-  - [Issue #426](https://github.com/yapstudios/YapDatabase/issues/426) - Can't Delete AND Notify
+- [Issue #426](https://github.com/yapstudios/YapDatabase/issues/426) - Can't Delete AND Notify
   - [Issue #437](https://github.com/yapstudios/YapDatabase/issues/437) - Possible deadlock in [YapDatabaseConnection dealloc]
   - [Issue #444](https://github.com/yapstudios/YapDatabase/issues/444) - Too many warnings in Xcode 9
 
