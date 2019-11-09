@@ -91,36 +91,36 @@ The problem is that existing customers are going to have serialized versions of 
 ```swift
 struct Foobar: Codable {
 	
-	enum CodingKeys: String, CodingKey {
-		case version = "version" // Add this, to make versioning easier
-		case name = "name"
-		case age = "age" // We added this in our recent upgrade
-	}
-	
-	private let version: Int = 1
-	
-	public var name: String
-	public var age: UInt
-	
-	init(name: String, age: UInt) {
-		self.name = name
-		self.age = age
-	}
-	
-	init(from decoder: Decoder) throws {
-		
-		let values = try decoder.container(keyedBy: CodingKeys.self)
-		let version = try values.decodeIfPresent(Int.self, forKey: CodingKeys.version) ?? 0
-		
-		name = try values.decode(String.self, forKey: CodingKeys.name)
-		
-		// We added the 'age' property in version 1
-		if version == 0 {
-			age = 18 // use default age
-		} else {
-			age = try values.decode(UInt.self, forKey: CodingKeys.age)
-		}
-	}
+  enum CodingKeys: String, CodingKey {
+    case version = "version" // Add this, to make versioning easier
+    case name = "name"
+    case age = "age" // We added this in our recent upgrade
+  }
+  
+  private let version: Int = 1
+  
+  public var name: String
+  public var age: UInt
+  
+  init(name: String, age: UInt) {
+    self.name = name
+    self.age = age
+  }
+  
+  init(from decoder: Decoder) throws {
+    
+    let values = try decoder.container(keyedBy: CodingKeys.self)
+    let version = try values.decodeIfPresent(Int.self, forKey: CodingKeys.version) ?? 0
+    
+    name = try values.decode(String.self, forKey: CodingKeys.name)
+    
+    // We added the 'age' property in version 1
+    if version == 0 {
+      age = 18 // use default age
+    } else {
+      age = try values.decode(UInt.self, forKey: CodingKeys.age)
+    }
+  }
 }
 ```
 
@@ -154,29 +154,29 @@ Otherwise all you have to do is make sure your custom objects implement the 2 NS
 
 @implementation MyObject
 {
-    NSString *myString;
-    UIColor *myColor;
-    MyWhatever *myWhatever;
-    float myFloat;
+  NSString *myString;
+  UIColor *myColor;
+  MyWhatever *myWhatever;
+  float myFloat;
 }
 
 - (id)initWithCoder:(NSCoder *)decoder // NSCoding deserialization
 {
-    if ((self = [super init])) {
-        myString = [decoder decodeObjectForKey:@"myString"];
-        myColor = [decoder decodeObjectForKey:@"myColor"];
-        myWhatever = [decoder decodeObjectForKey:@"myWhatever"];
-        myFloat = [decoder decodeFloatForKey:@"myFloat"];
-    }
-    return self;
+  if ((self = [super init])) {
+    myString = [decoder decodeObjectForKey:@"myString"];
+    myColor = [decoder decodeObjectForKey:@"myColor"];
+    myWhatever = [decoder decodeObjectForKey:@"myWhatever"];
+    myFloat = [decoder decodeFloatForKey:@"myFloat"];
+  }
+  return self;
 }
 
 - (void)encodeWithCoder:(NSCoder *)encoder // NSCoding serialization
 {
-    [encoder encodeObject:myString forKey:@"myString"];
-    [encoder encodeObject:myColor forKey:@"myColor"];
-    [encoder encodeObject:myWhatever forKey:@"myWhatever"];
-    [encoder encodeFloat:myFloat forKey:@"myFloat"];
+  [encoder encodeObject:myString forKey:@"myString"];
+  [encoder encodeObject:myColor forKey:@"myColor"];
+  [encoder encodeObject:myWhatever forKey:@"myWhatever"];
+  [encoder encodeFloat:myFloat forKey:@"myFloat"];
 }
 ```
 
