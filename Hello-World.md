@@ -130,28 +130,28 @@ Here's how simple it is to add concurrency:
 ```swift
 override func viewDidLoad() {
   
-	connection = database.newConnection() // For main thread
-	bgConnection = database.newConnection() // Concurrency w/ background ops
+  connection = database.newConnection() // For main thread
+  bgConnection = database.newConnection() // Concurrency w/ background ops
 }
 
 func dataDidDownload(_ items: [Sprocket]) {
   
-	// Perform updates on background thread.
-	// The 'bgConnection' won't block the separate 'connection',
-	// so the user can continue scrolling as fast as possible.
-	// Furthermore the asyncTransaction makes it dead-simple for us.
-	
-	bgConnection.asyncReadWrite( {(transaction) in
-	
-		for item in items {
-			transaction.setObject(item, forKey: item.key, inCollection: "sprockets")
-		}
-		
-	}, completion: {[weak self] in
-	
-		// Back on the main thread, let's update our view
-		self?.newDataAvailable()
-	})
+  // Perform updates on background thread.
+  // The 'bgConnection' won't block the separate 'connection',
+  // so the user can continue scrolling as fast as possible.
+  // Furthermore the asyncTransaction makes it dead-simple for us.
+  
+  bgConnection.asyncReadWrite( {(transaction) in
+    
+    for item in items {
+      transaction.setObject(item, forKey: item.key, inCollection: "sprockets")
+    }
+    
+  }, completion: {[weak self] in
+  
+    // Back on the main thread, let's update our view
+    self?.newDataAvailable()
+  })
 }
 ```
 
