@@ -1,262 +1,274 @@
 YapDatabase was designed with concurrency in mind. But that doesn't mean its impossible to shoot yourself in the foot. Arm yourself with knowledge so you never have any "_accidents_".
 
-***
+&nbsp;
+
+---
+
 ### Connections, queues & deadlock
 
-One of the powerful features of the YapDatabase architecture is that connections are thread-safe. That means that you can share a single YapDatabaseConnection amongst multiple threads. For example:
+One of the powerful features of the YapDatabase architecture is that connections are thread-safe. That means that you can share a single YapDatabaseConnection amongst multiple threads.
 
-```objective-c
-- (void)asyncSolveProblem:(Problem *)p forKey:(NSString *)key
-{
-    // Solve complex math problem on a background thread (in the thread pool)
-    dispatch_queue_t concurrentQ = dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0);
-    dispatch_async(concurrentQ, ^{
-        
-        Answer *a = [complexMath solveProblem:p];
-        
-        // Now save the answer to the database.
-        // The databaseConnection is thread-safe, so this is safe,
-        // even though other threads may be using it simultaneously.
-        [databaseConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
-            
-            [transaction setObject:a forKey:key inCollection:@"answers"];
-        }];
-    });
-}
-```
+All connections have an internal serial [DispatchQueue](https://developer.apple.com/documentation/dispatch/dispatchqueue). And all operations on a connection (such as executing a transaction) go through this internal serial queue. So its rather easy to conceptualize the nature of the thread-safety within a single connection: All transactions executed on connectionA will execute in a serial fashion.
 
-All connections have an internal serial dispatch queue. And all operations on a connection (such as executing a transaction) go through this internal serial queue. So its rather easy to conceptualize the nature of the thread-safety within a single connection: All transactions executed on connectionA will execute in a serial fashion.
+The main thing to watch out for is executing a **transaction within a transaction**. This is not allowed, and will result in **DEADLOCK** :
 
-The main thing to watch out for is executing a transaction within a transaction. This is not allowed, and will result in **DEADLOCK** :
-
-```objective-c
-- (void)deadlock1
-{
-    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
-        
-        id deadlock = [self deadlock2];
-    }];
+```swift
+func deadlock1() {
+  dbConnection.read {(transaction) in
+    id deadlock = self.deadlock2()
+  }
 }
 
-- (id)deadlock2
-{
-    __block id uh_oh = nil;
-    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
-        
-        uh_oh = [transaction objectForKey:@"deadlock" inCollection:@"uh oh"];
-    }];
+func deadlock2() {
+  
+  var uh_oh: String? = nil
+  dbConnection.read {(transaction) in
+    uh_oh = transaction.object(forKey: "dead", inCollection: "lock") as? String
+  } // transaction within transaction == deadlock !!!
 
-    return uh_oh;
+  return uh_oh
 }
 ```
 
 This is the most common reason for deadlock reports. Now that you understand the problem, I'm sure you can come up with multiple solutions. We'll present one such solution here. Not because its the best solution (you might like yours better), but rather because its one that tends to be thought of the least.
 
-```objective-c
-- (float)estimatedCostsForAddress:(Address *)addr
-{
-    __block float taxes = 0.0;
-
-    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
+```swift
+func estimatedCosts(forAddress addr: Address) -> Float {
+  
+  var costs: Float = 0.0
+  dbConnection.read {(transaction) in
         
-        taxes += [self propertyTaxesForAddress:addr withTransaction:transaction];
-        taxes += [self hoaFeesForAddress:addr withTransaction:transaction];
-    }];
+    costs += self.propertyTaxes(forAddress: addr, transaction: transaction)
+    costs += self.hoaFees(forAddress: addr, transaction: transaction)
+  }
 
-    return taxes;
+  return taxes
 }
 
-- (float)propertyTaxesForAddress:(Address *)addr withTransaction:(YapDatabaseReadTransaction *)transaction
-{
-    NSString *key = [NSString stringWithFormat:@"%d", addr.zip];
-
-    return [[transaction objectForKey:key inCollection:@"propertyTaxes"] floatValue];
+func propertyTaxes(forAddress addr: Address, transaction: YapDatabaseReadTransaction) -> Float {
+  
+  let key = String(addr.zip)
+  let result = transaction.object(forKey: key, inCollection: "propertyTaxes") as? Float
+  return result ?? 0.0
 }
 ```
 
-Yup, it's safe to pass a transaction object to helper methods.
+Passing a transaction parameter is recommended for helper methods like this.
 
 Remember:
 - This is just one example of a solution.
-- A transaction object should never be saved as an ivar. That won't work.
+- A transaction instance should never be saved as an ivar. That won't work.
+
+&nbsp;
 
 ***
 ### Object mutability vs thread-safety
 
-As an Objective-C developer, you're likely familiar with the concept of mutable vs immutable objects. There are multiple classes in Apple's Foundation Framework that distinguish between the two:
+As a developer, you're familiar with the concept of mutable vs immutable. It's visible from the moment you start coding in Swift:
 
-- NSArray vs NSMutableArray
-- NSDictionary vs NSMutableDictionary
-- NSSet vs NSMutableSet
+```swift
+let immutable = "You cannot change the value of this"
+var mutable = "You CAN change the value of this"
+```
 
-And from Apple's [Threading Programming Guide](https://developer.apple.com/library/mac/documentation/cocoa/conceptual/Multithreading/ThreadSafetySummary/ThreadSafetySummary.html):
+In addition to this, Swift gives us both Structs and Classes. And Structs are [value types](https://docs.swift.org/swift-book/LanguageGuide/ClassesAndStructures.html):
 
-> Immutable objects are generally thread-safe. Once you create them, you can safely pass these objects to and from threads. On the other hand, mutable objects are generally not thread-safe. To use mutable objects in a threaded application, the application must synchronize appropriately.
+> A *value type* is a type whose value is *copied* when it’s assigned to a variable or constant, or when it’s passed to a function.
+
+This means that Structs are incredibly safe to use. On the other hand, Classes come with increased flexibility. And passing instances by reference can be MUCH faster, especially for larger types.
 
 It's important to keep in mind that, although YapDatabase is thread-safe, the objects you're fetching from the database may not be. For example, consider the following code:
 
-```objective-c
-- (void)someMethodOnMainThread
-{
-    __block Person *person = nil;
-    [connection readWithBlock:^(YapDatabaseReadTransaction *transaction){
-        person = [transaction objectForKey:personId inCollection:@"persons"];
-    }];
+```swift
+func someFunctionOnMainThread() {
+  
+  var person: Person? = nil // Person is a Class, not a Struct
+  dbConnection.read {(transaction) in
+    person = transaction.object(forKey: personId, inCollection: "persons") as? Person
+  }
     
-    // Accessing children array on main thread...
-    for (Person *child in person.children)
-    {
-        [self addViewForChild:child];
-    }
+  // Accessing Person.children array on main thread...
+  for child in (person?.children ?? []) {
+    self.addView(forChild: child)
+  }
 }
 
-- (void)someMethodOnBackgroundThread
-{
-    [connection readWithBlock:^(YapDatabaseReadTransaction *transaction){
+func someFunctionOnBackgroundThread(_ newChild: Child) {
+  
+  dbConnection.read {(transaction) in
 
-        Person *person = [transaction objectForKey:personId inCollection:@"persons"];
-        
-        // Modifying children array on background thread...
-        [person.children addObject:newChild];
-    }];
+    if let person = transaction.object(forKey: personId, inCollection: "persons") as? Person {
+    
+      // Modifying Person.children array on background thread...
+      person.children.append(newChild) // <= This could be a bug !!!
+    }
+  }
 }
 ```
 
-Looking at such a simple example, the mistake seems pretty obvious. But since YapDatabaseConnection is thread-safe, it can be easy to forget that thread-safety in one place doesn't extend to everything else.
+> OK, so what's wrong with this ?
+
+- On the main thread, we fetch our Person instance **from dbConnection**
+- On a background thread, we fetch our Person instance **from dbConnection**
 
 > _But are we referring to the exact same person object? Or is each a different copy?_
 
-Recall that every connection has a cache. The cache is important for performance, and drastically reduces both trips to the disk, and the overhead of deserializing an object. Thus its highly likely that both the main thread and background thread are fetching the exact same _Person_ instance. (Notice that both threads are using the same YapDatabaseConnection instance.) And so the background thread may be modifying the object while the main thread is simultaneously attempting to use it. This is no different than modifying an NSMutableArray from multiple threads without any locks around it.
+Since Person is a Class, and not a Struct, this becomes a possibility.
+
+Recall that every connection has a cache. The cache is important for performance, and drastically reduces both trips to the disk, and the overhead of deserializing an object. Thus its highly likely that both the main thread and background thread are fetching the exact same _Person_ instance.
+
+(Notice that both threads are using the same YapDatabaseConnection instance.)
+
+And so the background thread may be modifying the object while the main thread is simultaneously attempting to use it.
 
 **If the objects you put in the database are mutable you must follow all the same rules & guidelines that you would for any other mutable object.**
 
-The **recommended practice** is to make copies of your objects before you modify them. For example:
+From Apple's [Threading Programming Guide](https://developer.apple.com/library/mac/documentation/cocoa/conceptual/Multithreading/ThreadSafetySummary/ThreadSafetySummary.html):
 
-```objective-c
-- (void)someMethodOnMainThread
-{
-    __block Person *person = nil;
-    [connection readWithBlock:^(YapDatabaseReadTransaction *transaction){
-        person = [transaction objectForKey:personId inCollection:@"persons"];
-    }];
-    
-    for (Person *child in person.children)
-    {
-        [self addViewForChild:child];
-    }
+> Immutable objects are generally thread-safe. Once you create them, you can safely pass these objects to and from threads. On the other hand, mutable objects are generally not thread-safe. To use mutable objects in a threaded application, the application must synchronize appropriately.
+
+The **recommended practice** is:
+
+- Follow Apple's recommendations: [Choosing Between Structures and Classes](https://developer.apple.com/documentation/swift/choosing_between_structures_and_classes)
+
+- This means you'll be using Structs often, and these threading problems disappear
+
+- When your database objects are Classes, then **make copies of them before modifying them**.
+
+  
+
+For example:
+
+```swift
+func someFunctionOnMainThread() {
+  
+  var person: Person? = nil
+  dbConnection.read {(transaction) in
+    person = transaction.object(forKey: personId, inCollection: "persons") as? Person
+  }
+  
+  for child in (person?.children ?? []) {
+    self.addView(forChild: child)
+  }
 }
 
-- (void)someMethodOnBackgroundThread
-{
-    [connection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
+func someFunctionOnBackgroundThread(_ newChild: Child) {
+  
+  dbConnection.readWrite {(transaction) in
 
-        Person *person = [transaction objectForKey:personId inCollection:@"persons"];
-        person = [person copy];
-        [person.children addObject:newChild];
+    if var person = transaction.object(forKey: personId, inCollection: "persons") as? Person {
+    
+      person = person.copy() as! Person // Safety badge achieved !
+      person.children.append(newChild)
         
-        [transaction setObject:person forKey:personId];
-    }];
+      transaction.setObject(person, forKey: personId, inCollection: "persons")
+    }
+  }
 }
 ```
 
-If you follow this simple guideline, you generally won't have to worry about thread-safety. Even when your objects are mutable.
+If you follow this simple guideline, you generally won't have to worry about thread-safety. Even when you're using mutable class instances.
 
-If fact, if you follow this simple guideline, YapDatabase has additional performance optimizations you can enable to speed up your database.  See the [Object Policy](https://github.com/yapstudios/YapDatabase/wiki/Object-Policy) article for additional details.
+&nbsp;
 
 ***
 ### Thinking, asynchronous & synchronous
 
-Entering a world of asynchronous programming means learning to think in terms of concurrent asynchronous operations. It's not easy at first. I cannot tell you how many times I shot myself in the foot. And just when I thought I had it all figured out, Apple went and created Grand Central Dispatch. All of a sudden I had dispatch_async() at my disposal, which meant I was doing all kinds of new async stuff. And shooting my foot in new and clever ways.
+YapDatabase makes it easy to access & update your database using async operations. And one of the most common mistakes I see people make is this one:
 
-Just as tools like GCD make it easier to perform general async operations, YapDatabase makes it easy to access & update your database using async operations. And one of the most common mistakes I see people make is this one:
+```swift
+func downloadImage(forPost originalPost: Post) {
+  
+  ImageDownloader.asyncDownloadImage(originalPost.imageURL) {
+    (dowloadedImageFileURL: URL) in
 
-```objective-c
-- (void)downloadImageForPost:(Post *)originalPost
-{
-    [[ImageDownloader sharedInstance] asyncDownloadImage:originalPost.imageURL
-                                         completionBlock:^(NSString *dowloadedImageFilePath){
-
-        [bgDatabaseConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
-
-            // Update post
-            Post *updatedPost = [originalPost copy]; <--- Uh-oh !!!
-            updatedPost.imagePath = downloadedImageFilePath;
+    bgConnection.asyncReadWrite {(transaction) in
+    
+      // Update post
+      let updatedPost = originalPost.copy() as! Post // <= BUG !!!!!!!!
+      updatedPost.downloadedImageURL = downloadedImageFileURL
             
-            [transaction setObject:updatedPost forKey:updatedPost.uuid inCollection:@"posts"];
-        }];
-    }];
+      transaction.setObject(updatedPost, forKey: updatedPost.uuid, inCollection: "posts")
+    }
+  }
 }
 ```
 
-_What's wrong with this code? It's following the recommended practice stated above (make copies of your objects before you modify them)..._
+> _What's wrong with this code? It's following the recommended practice stated above: make copies of class instances before modifying them._
+>
 
 The code is very nearly perfect. We just forgot to put our "async thinking hat" on.
 
 When you fetch an item from the database, you should think of that item as a snapshot in time. The object represents the state of that object at a particular commit. And you should keep in mind that there may be other commits happening in the background that might just store an updated version of that object to the database. For example, imagine the class has another method like this:
 
-```objective-c
-- (void)markPostAsRead:(NSString *)postId
-{
-    [bdDatabaseConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
+```swift
+func markPostAsRead(_ postId: String) {
+  
+  bgConnection.asyncReadWrite {(transaction) in
+    
+    if let post = transaction.object(forKey: postId, inCollection: "posts") as? Post {
+      post = post.copy() as! Post
+      post.isRead = true
 
-        Post *post = [transaction objectForKey:postId inCollection:@"posts"];
-        post = [post copy];
-        post.isRead = YES;
-
-        [transaction setObject:post forKey:postId inCollection:@"posts"];
-    }];
+      transaction.setObject(post, forKey: postId, inCollection: "posts")
+    }
+  }
 }
 ```
 
 So what will happen when we do this?:
 
-```objective-c
-- (UITableViewCell *)tableView:(UITableView *)sender cellForRowAtIndexPath:(NSIndexPath *)indexPath
-{
-    __block Post *post = nil;
-    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {    
-        post = [[transaction ext:@"order"] objectAtIndex:indexPath.row inGroup:@"postsFromFriends"];
-    }];
+```swift
+override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
 
-    // create and configure cell using post...
-
-    // since we're display the post, we can mark it as read now
-    if (!post.isRead) {
-        [self markPostAsRead:post.uuid];
+  var post: Post? = nil
+  dbConnection.read {(transaction) in
+    if let viewTransaction = transaction.ext("order") as? YapDatabaseViewTransaction {
+      post = viewTransaction.object(atIndex: indexPath.row, inGroup: "postsFromFriends") as? Post
     }
+  }
+  
+  // create and configure cell using post...
 
-    // download the image if needed
-    if (post.imageURL && !post.imagePath) {
-        [self downloadImageForPost:post];
-    }
+  // since we're display the post, we can mark it as read now
+  if (!post.isRead) {
+    self.markPostAsRead(post.uuid)
+  }
 
-    return cell;
+  // download the image if needed
+  if (post.imageURL != nil) && (post.downloadedImageURL == nil) {
+    self.downloadImage(forPost: post)
+  }
+  
+  return cell;
 }
 ```
 
-- The first async commit will set post.isRead to YES
-- And the second async commit will accidentally undo the first, by using an old version of the post object
+- The first async commit will set post.isRead to true
+- And the second async commit will accidentally undo the first, by using an **OLD VERSION** of the post object !!!
 
 Luckily the fix is easy.
-**Before editing an object in the database, be sure to grab the latest revision of the object within the read-write transaction.**
+
+**Before editing an object in the database, be sure to grab the LATEST REVISION of the object within the read-write transaction.**
 
 (Recall that there can only be a single read-write transaction at any one time. So if you follow this guideline, you'll always be sure to update the most recent revision of the object.)
 
-```objective-c
-- (void)downloadImageForPost:(Post *)originalPost
-{
-    [[ImageDownloader sharedInstance] asyncDownloadImage:originalPost.imageURL
-                                         completionBlock:^(NSString *dowloadedImageFilePath){
-
-        [bgDatabaseConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
-
-            // Update post (be sure to grab latest revision of object)
-            Post *post = [transaction objectForKey:originalPost.uuid inCollection:@"posts"];
-            post = [post copy];
-            post.imagePath = downloadedImageFilePath;
+```swift
+func downloadImage(forPost originalPost: Post) {
+  
+  ImageDownloader.asyncDownloadImage(originalPost.imageURL) {
+    (dowloadedImageFileURL: URL) in
+    
+    bgConnection.asyncReadWrite {(transaction) in
+    
+    // Update post (be sure to grab latest revision of object)
+    if var post = transaction.object(forKey: originalPost.postId, inCollection: "posts") as? Post {
+      post = post.copy() as! Post
+      post.downloadedImageURL = dowloadedImageFileURL
             
-            [transaction setObject:post forKey:post.uuid inCollection:@"posts"];
-        }];
-    }];
+      transaction.setObject(post, forKey: post.uuid, inCollection: "posts")
+    }
+  }
 }
 ```
+

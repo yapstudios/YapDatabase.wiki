@@ -14,32 +14,36 @@ With YapDatabase you can create multiple connections. Each connection is thread-
 **It is important to understand that thread-safe != concurrency. Concurrency comes through using multiple connections.**
 
 For example, consider the following **bad code**:
-```objective-c
-@implementation MyUITableViewController {
-    YapDatabaseConnection *databaseConnection;
-}
+```swift
+class MyTableViewController {
+  
+  let dbConnection: YapDatabaseConnection
 
-// ...
-- (UITableViewCell *)tableView:(UITableView *)sender cellForRowAtIndexPath:(NSIndexPath *)indexPath
-{
-    __block BNBook *book = nil;
-    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {    
-        book = [[transaction ext:@"order"] objectAtIndex:indexPath.row inGroup:@"books"];
-    }];
+  // ...
+  
+  override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+    
+    var book: Book? = nil
+    dbConnection.read {(transaction) in
+      if let ext = transaction.ext("order") as? YapDatabaseViewTransaction {
+        book = ext.object(atIndex: indexPath.row, inGroup: "books") as? Book
+      }
+    }
     
     // create and configure cell using book...
     return cell;
-}
+  }
 
-- (void)missingBooksDidDownload:(NSArray *)books
-{
+  func missingBooksDidDownload(_ books: [Book]) {
+    
     // BAD CODE!
-    [databaseConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
-        
-        for (BNBook *book in books) {
-            [transaction setObject:book forKey:book.uuid inCollection:@"books"];
-        }
-    }];
+    dbConnection.asyncReadWrite {(transaction) in
+    
+      for book in books) {
+        transaction setObject(book, forKey: book.id, inCollection: "books")
+      }
+    }
+  }
 }
 ```
 
@@ -51,38 +55,42 @@ The above code will technically work, but the performance won't be what you want
 
 Essentially, each YapDatabaseConnection has an internal serial queue. All transactions on the connection must go through the connection's serial queue. This includes both read-only transactions and read-write transactions. It also includes async transactions.
 
-Thus, in the bad code example above, we are blocking the main thread by blocking the single databaseConnection. That is, we are doing an "expensive" (disk IO) read-write transaction on the 'databaseConnection', which will block the 'databaseConnection' from doing other transactions until it completes.
+Thus, in the bad code example above, we are blocking the main thread by blocking the single dbConnection instance. That is, we are doing an "expensive" (disk IO) read-write transaction on the 'dbConnection', which will block the 'dbConnection' from doing other transactions until it completes.
 
 **A read-write transaction on connectionA will block read-only transactions on connectionA until the read-write transaction completes.**
 
 To achieve concurrency we use multiple connections. Here's the **good code**:
-```objective-c
-@implementation MyUITableViewController {
-    YapDatabaseConnection *uiConnection;
-    YapDatabaseConnection *bgConnection;
-}
-
-// ...
-- (UITableViewCell *)tableView:(UITableView *)sender cellForRowAtIndexPath:(NSIndexPath *)indexPath
-{
-    __block BNBook *book = nil;
-    [uiConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {    
-        book = [[transaction ext:@"order"] objectAtIndex:indexPath.row inGroup:@"books"];
-    }];
+```swift
+class MyTableViewController {
+  
+  let uiConnection: YapDatabaseConnection
+  let bgConnection: YapDatabaseConnection
+  
+  // ...
+  
+  override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+    
+    var book: Book? = nil
+    uiConnection.read {(transaction) in
+      if let ext = transaction.ext("order") as? YapDatabaseViewTransaction {
+        book = ext.object(atIndex: indexPath.row, inGroup: "books") as? Book
+      }
+    }
     
     // create and configure cell using book...
-    return cell;
-}
-
-- (void)missingBooksDidDownload:(NSArray *)books
-{
+    return cell
+  }
+  
+  func missingBooksDidDownload(_ books: [Book]) {
+    
     // GOOD CODE.
-    [bgConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
+    bgConnection.asyncReadWrite {(transaction) in
         
-        for (BNBook *book in books) {
-            [transaction setObject:book forKey:book.uuid inCollection:@"books"];
-        }
-    }];
+      for book in books) {
+        transaction.setObject(book, forKey: book.id, inCollection: "books")
+      }
+    }
+  }
 }
 ```
 
@@ -94,41 +102,33 @@ To achieve concurrency we use multiple connections. Here's the **good code**:
 You can achieve concurrency by using multiple connections. And it's just so darn easy to create a connection that it becomes easy to forget that **connections aren't free**.
 
 Here's some more **bad code**:
-```objective-c
-- (UITableViewCell *)tableView:(UITableView *)sender cellForRowAtIndexPath:(NSIndexPath *)indexPath
-{
-    // HORRIBLE CODE!
-    __block BNBook *book = nil;
-    [[database newConnection] readWithBlock:^(YapDatabaseReadTransaction *transaction) {    
-        book = [[transaction ext:@"order"] objectAtIndex:indexPath.row inGroup:@"books"];
-    }];
-    
-    // create and configure cell using book...
-    return cell;
+```swift
+override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+
+  // HORRIBLE CODE!
+  var book: Book? = nil
+  database.newConnection().read {(transaction) in
+    // ...
+  }
+  
+  // create and configure cell using book...
+  return cell
 }
 
-- (void)missingBooksDidDownload:(NSArray *)books
-{
-    // BAD CODE!
-    [[database newConnection] asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
-        // ...
-    }];
+func missingBooksDidDownload(_ books: [Book]) {
+  
+  // BAD CODE!
+  database.newConnection().asyncReadWrite {(transaction) in
+    // ...
+  }
 }
 
-- (void)didDownloadUpdatedBook:(BNBook *)book
-{
-    // BAD CODE!
-    [[database newConnection] asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
-        // ...
-    }];
-}
-
-- (void)didUpdateTop20List:(NSArray *)books
-{
-    // BAD CODE!
-    [[database newConnection] asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
-        // ...
-    }];
+func didDownloadUpdatedBook(_ book: Book) {
+  
+  // BAD CODE!
+  database.newConnection().asyncReadWrite {(transaction) in
+    // ...
+  }
 }
 ```
 
@@ -138,65 +138,54 @@ OK, truth be told they're not really that heavy weight. I'm just trying to scare
 
 Many of the performance optimizations within the YapDatabase architecture are within connections. But you only get these optimizations if your connection sticks around for awhile.
 
-One example of this is the [cache](https://github.com/yaptv/YapDatabase/wiki/Cache). Each YapDatabaseConnection maintains its own cache. So if you have a connection that sticks around for awhile, it will automatically start populating its cache with the objects you're accessing. This is particularly beneficial for situations like fetching objects for a UITableView. Because it means that scrolling around in a UITableView is going to be hitting the cache almost the entire time. And hitting the cache is fast. Really really fast.
+One example of this is the [cache](https://github.com/yaptv/YapDatabase/wiki/Cache). Each YapDatabaseConnection maintains its own cache. So if you have a connection that sticks around for awhile, it will automatically start populating its cache with the objects you're accessing. This is particularly beneficial for situations like fetching objects for a UITableView. Because it means that scrolling around in a UITableView is going to be hitting the cache almost the entire time. And hitting the in-memory cache is fast — hundreds of times faster than reading from disk.
 
-Another example is pre-compiled sqlite statements. In order to execute a statement in SQL, the sqlite engine has to parse the SQL text statement into a byte-code program. This is called compiling the SQL statement. And the resulting "compiled statement" is explicitly tied to a single sqlite connection. So the very first time you call ```setObject:forKey:``` the YapDatabaseConnection has to ask sqlite to compile the routine. The second time you call ```setObject:forKey:``` the connection can recycle the pre-compiled statement. Thus subsequent transactions on the same connection skip this overhead and inherit a little performance boost.
+Another example is pre-compiled sqlite statements. In order to execute a statement in SQL, the sqlite engine has to parse the SQL text statement into a byte-code program. This is called compiling the SQL statement. And the resulting "compiled statement" is explicitly tied to a single sqlite connection. So the very first time you call ```setObject(_:forKey:inCollection:)``` the connection has to ask sqlite to compile the routine. But the second time you call ```setObject(_:forKey:inCollection:)``` the connection can recycle the pre-compiled statement. Thus subsequent transactions on the same connection skip this overhead and inherit a little performance boost.
 
 Additionally, maintaining a persistent connection allows you to configure it to match your needs.
 
 Here's the **good code**:
-```objective-c
-@implementation MyTableViewController {
-    YapDatabaseConnection *uiConnection;
-    YapDatabaseConnection *bgConnection;
-}
+```swift
+class MyTableViewController {
 
-- (void)viewDidLoad
-{
-    uiConnection = [[AppDelegate database] newConnection];
-    bgConnection = [[AppDelegate database] newConnection];
+  let uiConnection: YapDatabaseConnection!
+  let bgConnection: YapDatabaseConnection!
+
+  override func viewDidLoad() {
     
-    uiConnection.objectCacheLimit = 500; // increase object cache size
-    uiConnection.metadataCacheEnabled = NO; // not using metadata on this connection
+    uiConnection = MyAppDelegate.database.newConnection()
+    bgConnection = MyAppDelegate.database.newConnection()
+    
+    uiConnection.objectCacheLimit = 500 // increase object cache size
+  }
 
-    bgConnection.objectCacheEnabled = NO; // don't need cache for write-only connection
-    bgConnection.metadataCacheEnabled = NO; // don't need cache for write-only connection
-}
-
-- (UITableViewCell *)tableView:(UITableView *)sender cellForRowAtIndexPath:(NSIndexPath *)indexPath
-{
-    // Good code.
-    __block BNBook *book = nil;
-    [uiConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {    
-        book = [[transaction ext:@"order"] objectAtIndex:indexPath.row inGroup:@"books"];
-    }];
+  override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+    
+    // GOOD CODE.
+    var book: Book? = nil
+    uiConnection.read {(transaction) in
+      // ...
+    }
     
     // create and configure cell using book...
-    return cell;
-}
-
-- (void)missingBooksDidDownload:(NSArray *)books
-{
+    return cell
+  }
+  
+  func missingBooksDidDownload(_ books: [Book]) {
+    
+    // GOOD CODE.
+    bgConnection.asyncReadWrite {(transaction) in
+      // ...
+    }
+  }
+  
+  func didDownloadUpdatedBook(_ book: Book) {
+    
     // Good code.
-    [bgConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
-        // ...
-    }];
-}
-
-- (void)didDownloadUpdatedBook:(BNBook *)book
-{
-    // Good code.
-    [bgConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
-        // ...
-    }];
-}
-
-- (void)didUpdateTop20List:(NSArray *)books
-{
-    // Good code.
-    [bgConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
-        // ...
-    }];
+    bgConnection.asyncReadWrite {(transaction) in
+      // ...
+    }
+  }
 }
 ```
 
@@ -218,33 +207,28 @@ Recall that each YapDatabaseConnection has a serial queue, and that all transact
 **Never use a read-write transaction if a read-only transaction will do.**
 
 Consider the following **bad code**:
-```objective-c
-@implementation MyUITableViewController {
-    YapDatabaseConnection *uiConnection;
-    YapDatabaseConnection *bgConnection;
-}
+```swift
+class MyTableViewController {
 
-// ...
-- (UITableViewCell *)tableView:(UITableView *)sender cellForRowAtIndexPath:(NSIndexPath *)indexPath
-{
+  let uiConnection: YapDatabaseConnection!
+  let bgConnection: YapDatabaseConnection!
+
+  // ...
+    
+  override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+    
     // BAD CODE !!!
-    __block BNBook *book = nil;
-    [uiConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {    
-        book = [[transaction ext:@"order"] objectAtIndex:indexPath.row inGroup:@"books"];
-    }];
+    var book: Book? = nil
+    uiConnection.readWrite {(transaction) in
+      //         ^^^^^^^^^
+      if let ext = transaction.ext("order") as? YapDatabaseViewTransaction {
+        book = ext.object(atIndex: indexPath.row, inGroup: "books") as? Book
+      }
+    }
     
     // create and configure cell using book...
-    return cell;
-}
-
-- (void)missingBooksDidDownload:(NSArray *)books
-{
-    [bgConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
-        
-        for (BNBook *book in books) {
-            [transaction setObject:book forKey:book.uuid inCollection:@"books"];
-        }
-    }];
+    return cell
+  }
 }
 ```
 
@@ -261,38 +245,33 @@ Thus the following "best practice" is _recommended_ to achieve great performance
 - Create separate YapDatabaseConnection(s) for readWrite operations
 - Use these separate connections to do your readWrite transactions
 
-Remember, these are just performance tips. It's perfectly legal to do a readWrite transaction on the main thread. YapDatabase doesn't care. The philosophy behind these tips is simply to avoid expensive disk writes on the main thread, as a matter of general best practice.
+Remember, these are just performance tips. It's perfectly legal to do a readWrite transaction on the main thread. The philosophy behind these tips is simply to avoid expensive disk writes on the main thread, as a matter of general best practice. (*Apple also makes this general recommendation in several WWDC videos.*)
 
 The fix for the bad code example is easy. We were almost doing everything correct.
 
 The **good code**:
 ```objective-c
-@implementation MyUITableViewController {
-    YapDatabaseConnection *uiConnection;
-    YapDatabaseConnection *bgConnection;
-}
+class MyTableViewController {
 
-// ...
-- (UITableViewCell *)tableView:(UITableView *)sender cellForRowAtIndexPath:(NSIndexPath *)indexPath
-{
-    // Good code.
-    __block BNBook *book = nil;
-    [uiConnection readWithBlock:^(YapDatabaseReadTransaction *transaction) {    
-        book = [[transaction ext:@"order"] objectAtIndex:indexPath.row inGroup:@"books"];
-    }];
+  let uiConnection: YapDatabaseConnection!
+  let bgConnection: YapDatabaseConnection!
+
+  // ...
+    
+  override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+    
+    // GOOD CODE.
+    var book: Book? = nil
+    uiConnection.read {(transaction) in
+      //         ^^^^
+      if let ext = transaction.ext("order") as? YapDatabaseViewTransaction {
+        book = ext.object(atIndex: indexPath.row, inGroup: "books") as? Book
+      }
+    }
     
     // create and configure cell using book...
-    return cell;
-}
-
-- (void)missingBooksDidDownload:(NSArray *)books
-{
-    [bgConnection asyncReadWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction) {
-        
-        for (BNBook *book in books) {
-            [transaction setObject:book forKey:book.uuid inCollection:@"books"];
-        }
-    }];
+    return cell
+  }
 }
 ```
 
@@ -304,3 +283,4 @@ Once you have these concepts down cold, you'll be ready to move onto the next op
 
 - Configuring your dedicated main-thread connection to use [LongLivedReadTransactions](https://github.com/yaptv/YapDatabase/wiki/LongLivedReadTransactions).
 - And reducing UI updates by using [YapDatabaseModifiedNotification](https://github.com/yaptv/YapDatabase/wiki/YapDatabaseModifiedNotification).
+

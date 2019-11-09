@@ -23,10 +23,6 @@
     <td>What kinds of objects does YapDatabase support?</td>
   </tr>
   <tr>
-    <td>[[Collections]]</td>
-    <td>Understanding collections.</td>
-  </tr>
-  <tr>
     <td>[[Cache]]</td>
     <td>Configuring the built-in cache.</td>
   </tr>
@@ -132,7 +128,6 @@
 </table>
 
 <p>&nbsp;</p>
-
 ***
 **Looking for version history?** See the **[[Changelog]]**.
 
@@ -143,4 +138,5 @@ Love the project? Wanna buy me a ☕️&nbsp;&nbsp;? (or a 🍺&nbsp;&nbsp;😀&
 
 [![donation-bitcoin](https://bitpay.com/img/donate-sm.png)](https://onename.com/robbiehanson)
 [![donation-paypal](https://www.paypal.com/en_US/i/btn/btn_donate_SM.gif)](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=X8C82NSVCVEHA)
+
 ***
