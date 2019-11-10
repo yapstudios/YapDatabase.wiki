@@ -2,6 +2,8 @@ YapDatabase is a comprised of 2 main features:
 - a **collection/key/value store** built atop sqlite for iOS & Mac (the foundation)
 - a **plugin architecture** that provides for advanced functionality such as Views, Secondary Indexes, Full Text Search, etc.
 
+&nbsp;
+
 
 It has the following features:
 
@@ -15,8 +17,9 @@ It has the following features:
 * **Full Text Search**. Built atop sqlite's FTS module (contributed by google), you can add extremely speedy searching to your app with minimal effort.
 * **More Extensions**. CloudKit, Geospatial Queries, ActionManager, ...
 
-***
-### CONCURRENCY
+&nbsp;
+
+## Concurrency
 
 It all starts with sqlite. The powerful embedded database builtin to iOS and macOS, and the database used by Apple within Core Data. Sqlite has been around since 2000, which means there's plenty of outdated information on the web about it. Like this often touted bit of mis-information:
 
@@ -29,8 +32,9 @@ It all starts with sqlite. The powerful embedded database builtin to iOS and mac
 
 YapDB is built from the ground up to explicitly take advantage of WAL and the latest improvements in sqlite. You get concurrency out of the box. So reading from the database won't block. Ever. You can still only have a single write transaction at a time, but YapDB handles all those details. So if you've used sqlite directly before, you can say goodbye to worrying about "busy" errors.
 
-***
-### CACHING
+&nbsp;
+
+## Caching
 
 In addition to concurrency, YapDB has built-in caching. This means your code will hit the disk less often, and skip the deserialization step too.
 
@@ -38,8 +42,9 @@ Caching is configurable too. You can configure the limits per-connection at any 
 
 Plus it's integrated into the concurrency model. So update an object on your background connection and the cache(s) on other connections are automatically updated at the proper time.
 
-***
-### COLLECTIONS & METADATA
+&nbsp;
+
+## Collections & Metadata
 
 Plain-old key/value is a little restrictive. Many modern "key/value" stores such as MongoDb or Riak have an extra level called a collection or a bucket, etc. YapDatabase follows suite. So instead of using key/value, you use collection/key/value.
 
@@ -47,8 +52,9 @@ YapDB also supports optional "metadata", which is stored alongside the value. Th
 
 Naturally metadata has its own separate dedicated cache. Configure it however you need.
 
-***
-### PERFORMANCE
+&nbsp;
+
+## Performance
 
 YapDB strives to strike the right balance between providing an easy to use API, and being as close to sqlite as possible. In sqlite there are 3 layers:
 - the database file itself
@@ -57,8 +63,9 @@ YapDB strives to strike the right balance between providing an easy to use API, 
 
 YapDB mirrors these layers in its API, and then heavily optimizes on top of it. The end result is a sense of familiarity for those with sqlite experience, yet no sqlite knowledge is required. The only thing visible is a clean API, and only sqlite guru's will notice how the API secretly enforces performance enhancing techniques.
 
-***
-### EXTENSIONS
+&nbsp;
+
+## Extensions
 
 A collection/key/value database is nice, but often doesn't provide all the functionality you need as an app developer. And that's where extensions come in.
 

@@ -1,4 +1,4 @@
-### The Basics
+## The Basics
 
 **You can store any kind of item you want using YapDatabase!**
 
@@ -13,8 +13,7 @@ With YapDatabase, you can **customize the serialization per-collection**. This m
 
 &nbsp;
 
-***
-### Swift: Codable protocol
+## Swift: Codable protocol
 
 Swift includes the [Codable](https://developer.apple.com/documentation/swift/codable) protocol, which makes encoding/decoding really easy:
 
@@ -47,9 +46,7 @@ db.registerCodableSerialization(String.self, forCollection: "recentQueries")
 
 &nbsp;
 
----
-
-### More Details
+## More Details
 
 YapDatabase has various functions for configuring encoding/decoding:
 
@@ -78,9 +75,7 @@ Truth be told, YapDatabase doesn't care how you go about serializing/deserializi
 
 &nbsp;
 
----
-
-### Upgrades
+## Upgrades
 
 Sooner or later, you're going to make changes to your class/struct. Luckily, it's easy to accomplish this, thanks to the Codable protocol.
 
@@ -126,9 +121,7 @@ struct Foobar: Codable {
 
 &nbsp;
 
----
-
-### Objective-C: NSCoding protocol
+## Objective-C: NSCoding protocol
 
 The default serializer & deserializer use NSCoding. So Objective-C developers only have to implement the NSCoding protocol for their classes.
 

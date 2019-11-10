@@ -28,7 +28,7 @@ You can think of YapDB as a "dictionary of dictionaries". Each collection is its
 
 &nbsp;
 
-### Codable
+## Codable
 
 To store your own custom classes & structs in the database, you only need to do 2 things:
 
@@ -66,7 +66,7 @@ connection.read {(transaction) in
 
 &nbsp;
 
-### Transactions
+## Transactions
 
 There are 2 types of transactions:
 
@@ -112,7 +112,7 @@ Again, the answer is NO. A read-only transaction always sees the database at a p
 
 &nbsp;
 
-### Concurrency
+## Concurrency
 
 YapDB is purposefully designed to maximize concurrency. This gives your app a performance boost, while ensuring your data stays in a consistent state.
 
@@ -157,7 +157,7 @@ func dataDidDownload(_ items: [Sprocket]) {
 
 &nbsp;
 
-### Plugins
+## Plugins
 
 A collection/key/value database is nice, but it doesn't provide all the functionality you need as an app developer. And that's where extensions come in.
 

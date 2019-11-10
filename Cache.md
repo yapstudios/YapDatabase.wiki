@@ -2,8 +2,7 @@ Each YapDatabaseConnection has its own dedicated cache. It provides caching at t
 
 &nbsp;
 
-***
-### Flexibility
+## Flexibility
 
 You have complete control over the cache at all times. From YapDatabaseConnection:
 
@@ -35,8 +34,7 @@ You can also configure the cache limits from **within transactions**. If you're 
 
 &nbsp;
 
-***
-### Concurrency
+## Concurrency
 
 The caches of each connection are integrated deep into the architecture. Every transaction provides an atomic snapshot of the database, and the caches are automatically synchronized with the snapshot.
 
@@ -44,8 +42,7 @@ For example, if you make changes to an object on connectionA, then those changes
 
 &nbsp;
 
-***
-### Performance
+## Performance
 
 We weren't satisfied with the performance of NSCache. We knew we could make something faster. And so we did. In fact, we've benchmarked our cache at up to 85% faster than NSCache on an iPhone 5. (The benchmark code is included in the project if you want to run it yourself.)
 
