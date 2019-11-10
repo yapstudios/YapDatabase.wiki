@@ -7,11 +7,11 @@ The standard FAQ page. As you submit 'em, this page keeps getting bigger...
 -   [How do I deal with asyncRegisterExtension?](#asyncRegisterExtension)
 -   [Is registering a YapDatabaseView expensive?](#registering_view)
 
-<p>&nbsp;</p>
-****
+&nbsp;
+
 <a name="best_practices"/>
 
-### Are there any recommended "best practices"?
+## Are there any recommended "best practices"?
 
 There are a few best practices you should follow in order to prevent "shooting yourself in the foot". These best practices follow naturally from a basic understanding of how YapDatabase works. Thus, I'll highlight the basics first, and then list the associated best practices.
 
@@ -74,11 +74,11 @@ Which brings us to **Best Practice #4** :
 
 Follow these best practices and you'll enjoy just how simple and powerful YapDatabase can be.
 
-<p>&nbsp;</p>
-****
+&nbsp;
+
 <a name="kvo"/>
 
-### Can I use KVO on objects?
+## Can I use KVO on objects?
 
 Key-Value Observing in a database system is dependent upon several things. First, the objects that you fetch from the database must be mutable. Second, the mutable objects would need to be automatically updated by something. As in, changes to objects made on other threads/connections must get merged into the objects you already have in your hand (the objects you've already fetched from the database) on your thread. In order for this to happen:
 
@@ -132,10 +132,9 @@ func hasChange(forAnyKeys keys: Set<String>, inCollection collection: String, in
 
 &nbsp;
 
-****
 <a name="why_sqlite"/>
 
-### Why SQLite?
+## Why SQLite?
 
 It's a valid question worth pondering. For a key/value store there are many other possible underlying databases. So its worth reviewing the reasons why sqlite was chosen as the underlying datastore.
 
@@ -180,11 +179,11 @@ And that's a tough price to beat.
 
 Long story short, sqlite was chosen because it's the best tool for the job. And the job is making apps. And everything that goes along with it.
 
-<p>&nbsp;</p>
-****
+&nbsp;
+
 <a name="storing_images"/>
 
-### Should I store images in YapDatabase?
+## Should I store images in YapDatabase?
 
 First, to answer an alternative question: "Can I store images in YapDatabase?"
 
@@ -249,10 +248,9 @@ Does this affect you? I'm not entirely sure, and it's a tough question to answer
 
 &nbsp;
 
-****
 <a name="asyncRegisterExtension"/>
 
-### How do I deal with asyncRegisterExtension?
+## How do I deal with asyncRegisterExtension?
 
 Extensions are generally registered on app launch. And most often they're registered asynchronously using code like this:
 
@@ -369,10 +367,9 @@ database.flushExtensionRequests(withCompletionQueue: DispatchQueue.main){
 
 &nbsp;
 
-****
 <a name="registering_view"/>
 
-### Is registering a YapDatabaseView expensive?
+## Is registering a YapDatabaseView expensive?
 
 The thinking behind this question usually goes something like this:
 
