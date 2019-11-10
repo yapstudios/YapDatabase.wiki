@@ -4,10 +4,11 @@ It's easy to achieve great performance with YapDatabase. You just need to unders
 -   [Connections & Cost](#connections_and_cost)
 -   [Read-Only vs Read-Write Transactions](#readonly_vs_readwrite_transactions)
 
-***
+&nbsp;
+
 <a name="connections_and_concurrency"/>
 
-### Connections & Concurrency
+## Connections & Concurrency
 
 With YapDatabase you can create multiple connections. Each connection is thread-safe. But...
 
@@ -94,10 +95,11 @@ class MyTableViewController {
 }
 ```
 
-***
+&nbsp;
+
 <a name="connections_and_cost"/>
 
-### Connections & Cost
+## Connections & Cost
 
 You can achieve concurrency by using multiple connections. And it's just so darn easy to create a connection that it becomes easy to forget that **connections aren't free**.
 
@@ -189,10 +191,11 @@ class MyTableViewController {
 }
 ```
 
-***
+&nbsp;
+
 <a name="readonly_vs_readwrite_transactions"/>
 
-### Read-Only vs Read-Write Transactions
+## Read-Only vs Read-Write Transactions
 
 **A read-only transaction is fundamentally different from a read-write transaction.**
 

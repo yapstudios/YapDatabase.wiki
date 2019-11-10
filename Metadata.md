@@ -1,4 +1,4 @@
-### Understanding Metadata
+## Understanding Metadata
 
 YapDatabase supports storing both an 'object' & 'metadata' for every (collection, key) tuple.
 ```swift
@@ -16,7 +16,7 @@ Some people have no use for metadata. Others rely heavily on it. Both are suppor
 
 &nbsp;
 
-### Motivation
+## Motivation
 
 _So when would one use metadata? What is it good for?_
 

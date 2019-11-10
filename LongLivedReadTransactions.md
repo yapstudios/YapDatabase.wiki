@@ -28,7 +28,7 @@ The architecture was designed to make it easy to use YapDatabase without having 
 
 &nbsp;
 
-### Hello World
+## Getting Started
 
 **Step One** is to begin a long-lived transaction:
 
@@ -72,7 +72,7 @@ override func viewDidLoad() {
 
 &nbsp;
 
-### Handling Multiple Modifications
+## Handling Multiple Modifications
 
 YapDatabase is fast. And it can handle multiple read-write transactions extremely fast. In fact, it can often handle multiple read-write transactions in the time it takes your main thread to update its view once...
 
@@ -102,7 +102,7 @@ The 'notifications' array corresponds to all the individual 'notification' objec
 
 &nbsp;
 
-### Did the change affect my view?
+## Did the change affect my view?
 
 YapDatabaseModifiedNotification has all the juicy details on what changed. And there are various methods you can use to inspect the notification(s) to see if anything related to your view actually changed. Thus you can be more selective about potentially expensive view updates.
 
@@ -130,7 +130,7 @@ You'll notice that all methods for detecting changes take an array of notificati
 
 &nbsp;
 
-### Keeping it Read-Only
+## Keeping it Read-Only
 
 > What happens if I execute a read-write transaction on my dbConnection while it's in a longLivedReadTransaction?
 
@@ -190,7 +190,7 @@ As you can see, it's pretty easy to do. And the extra concurrency means we're no
 
 &nbsp;
 
-### Important Warning
+## Important Warning
 
 **It is absolutely critical that you listen for YapDatabaseModifiedNotification's, and properly move your long-lived transactions forward.** Failure to do so could significantly slow down the database.
 
@@ -235,7 +235,7 @@ The solution is quite simple. Just listen for the proper notification and move y
 
 &nbsp;
 
-### Cleanup
+## Cleanup
 
 > _There is a public API for endLongLivedReadTransaction. Does this need to be called during dealloc?_
 

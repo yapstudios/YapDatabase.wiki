@@ -6,7 +6,7 @@ But sometimes the database itself isn't the difficult aspect of development. Som
 
 &nbsp;
 
-### YapDatabase + UI
+## YapDatabase + UI
 
 There are 2 features that make it dead simple to keep the User Interface in-sync with the data layer.
 
@@ -19,7 +19,7 @@ The second feature is the YapDatabaseModifiedNotification. These notifications a
 
 &nbsp;
 
-### What changed?
+## What changed?
 
 A YapDatabaseModifiedNotification allows you to see what changed in a particular commit. For example:
 
@@ -58,7 +58,7 @@ As you can see, these 2 features allow you to write code in a natural manner on 
 
 &nbsp;
 
-### Simple API's
+## Simple API's
 
 There is an extensive set of API's to inspect YapDatabaseModifiedNotification's. You can use it to easily query to see if anything being displayed was updated.
 
@@ -83,7 +83,7 @@ The processing code is the same. Internally it doesn't matter if you pass it an 
 
 &nbsp;
 
-### Extensions Too
+## Extensions Too
 
 YapDatabase comes with several cool extensions. One such extension is [Views](https://github.com/yaptv/YapDatabase/wiki/Views), which allows you to do some pretty cool stuff. Views are particularly helpful when sorting your data for display in a tableView or collectionView.
 
@@ -211,7 +211,7 @@ override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexP
 
 &nbsp;
 
-### YapDatabaseModifiedNotification Internals
+## YapDatabaseModifiedNotification Internals
 
 So what exactly is inside a YapDatabaseModifiedNotification?
 
@@ -274,7 +274,7 @@ And the **YapDatabaseCustomKey** is just for you! You can put whatever you want 
 
 &nbsp;
 
-### Adding custom information to a YapDatabaseModifiedNotification
+## Adding custom information to a YapDatabaseModifiedNotification
 
 It is sometimes useful to have extra information about a commit. That is, more than just the commit itself. **Application specific information**.
 

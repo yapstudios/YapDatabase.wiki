@@ -2,9 +2,7 @@ YapDatabase was designed with concurrency in mind. But that doesn't mean its imp
 
 &nbsp;
 
----
-
-### Connections, queues & deadlock
+## Connections, queues & deadlock
 
 One of the powerful features of the YapDatabase architecture is that connections are thread-safe. That means that you can share a single YapDatabaseConnection amongst multiple threads.
 
@@ -61,8 +59,7 @@ Remember:
 
 &nbsp;
 
-***
-### Object mutability vs thread-safety
+## Object mutability vs thread-safety
 
 As a developer, you're familiar with the concept of mutable vs immutable. It's visible from the moment you start coding in Swift:
 
@@ -171,8 +168,7 @@ If you follow this simple guideline, you generally won't have to worry about thr
 
 &nbsp;
 
-***
-### Thinking, asynchronous & synchronous
+## Thinking, asynchronous & synchronous
 
 YapDatabase makes it easy to access & update your database using async operations. And one of the most common mistakes I see people make is this one:
 
