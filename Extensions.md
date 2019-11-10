@@ -1,15 +1,22 @@
-The key/value architecture of YapDatabase is just the foundation for an advanced plugin system. These plugins are called "extensions". An extension provides additional functionality beyond that provided by the key/value API.
+The collection/key/value architecture of YapDatabase is just the foundation for an advanced plugin system. These plugins are called "extensions". An extension provides additional functionality beyond that provided by the collection/key/value API.
 
-YapDatabase ships with several useful extensions, and you can write your own as well. The following extensions are available (or planned):
+YapDatabase ships with several useful extensions, and you can write your own as well. The following extensions are available:
 
-* **[[Views]]**
-* **[[Secondary Indexes]]**
-* **[[Full Text Search]]**
-* **[[Relationships]]**
-* **[Filtered Views](https://github.com/yaptv/YapDatabase/wiki/FilteredViews)**
-* **Search Results Views**
-* **Sets**
-* **R-Tree's**
+- YapDatabaseAutoView
+- YapDatabaseManualView
+- YapDatabaseFilteredView
+
+* YapDatabaseSecondaryIndex
+* YapDatabaseFullTextSearch
+* YapDatabaseSearchResultsView
+* YapDatabaseRelationship
+* YapDatabaseRTreeIndex
+* YapDatabaseHooks
+* YapDatabaseActionManager
+* YapDatabaseCloudKit
+* YapDatabaseCloudCore
+
+&nbsp;
 
 ### Overview
 
@@ -20,48 +27,56 @@ The extensions architecture was designed around 3 core principles:
 - Transactional
 - Persistent 
 
+&nbsp;
+
 ### Automatic
 
 One of the best features of extensions is that they automatically update themselves. Let's look at a concrete example. First, this is what your code looks like before you start using extensions:
 
-```objective-c
-[databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
-    // without extensions:
-    [transaction setObject:myObject forKey:@"abc123" inCollection:@"example"];
-}];
+```swift
+databaseConnection.readWrite {(transaction) in
+  // without extensions:
+  transaction.setObject(myObject, forKey:"abc123", inCollection:"example")
+}
 ```
 And this is what your code looks like after you start using extensions:
-```objective-c
-[databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
-    // with extensions:
-    [transaction setObject:myObject forKey:@"abc123" inCollection:@"example"];
-    // nothing else to do...
-    // the extensions are automatically notified of the change,
-    // and automatically updated.
-}];
+```swift
+databaseConnection.readWrite {(transaction) in
+  // with extensions:
+  transaction.setObject(myObject, forKey:"abc123", inCollection:"example")
+  // nothing else to do...
+  // the extensions are automatically notified of the change,
+  // and automatically updated.
+}
 ```
-As you can see, there are no differences. So if you already have a bunch of code, you don't have to worry about making a ton of changes throughout your application.
+As you can see, there is no difference. So if you already have a bunch of code, you don't have to worry about making a ton of changes throughout your application.
 
-Once you register an extension, it is automatically forwarded any changes you make to the database. Essentially, there are internal "hook" methods that extensions implement. These hook methods correspond to the existing read-write API. So, from the example above, a call to ```setObject:forKey:inCollection:``` is automatically forwarded to all registered extensions. This allows extensions to automatically keep their data up-to-date.
+Once you register an extension, it is automatically forwarded any changes you make to the database. Essentially, there are internal "hook" methods that extensions implement. These hook methods correspond to the existing read-write API. So, from the example above, a call to ```setObject(_:forKey:inCollection:)``` is automatically forwarded to all registered extensions. This allows extensions to automatically keep their data up-to-date.
+
+&nbsp;
 
 ### Transactional
 
 The transaction is a core component of YapDatabase. As such, extensions are fully integrated into the transactional architecture.
 
-That is, if you start a read-only transaction, you know you have a "snapshot-in-time" of the database at that moment. The data will not change during your transaction, even if a background thread is making changes. This is the power of transactions. And extensions work the same way.
+That is, if you start a read-only transaction, you know you have a "snapshot-in-time" of the database at that moment. That is, you're viewing the database at a particular commit number. The data will not change during your transaction, even if a background thread is making changes. This is the power of transactions. And extensions work the same way.
 
 In fact, you access your extension(s) in the exact same way you're used to accessing the database: through a transaction
 
-```objective-c
-[databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
+```swift
+databaseConnection.read {(transaction) in
 
-    topUsaSale = [[transaction ext:@"sales"] objectAtIndex:0 inGroup:@"usa"];
-}];
+  if let viewTransaction = transaction.ext("SalesByCountry") as? YapDatabaseViewTransaction {
+    topUsaSale = viewTransaction.object(atIndex:0, inGroup:"US")
+  }
+}
 ```
 
 The same goes for read-write transactions. So if you make changes to the database, you know those changes, and any changes that may have automatically occurred to extensions, are all part of the atomic read-write transaction.
 
 So extensions are transactional and atomic, just like the database is.
+
+&nbsp;
 
 ### Persistent
 
@@ -73,6 +88,7 @@ So an extension doesn't have to re-create its data on every app launch (assuming
 
 _Note: Its also legal to create extensions that reside fully in memory. It all depends on what the extension is trying to achieve._
 
+&nbsp;
 
 ***
 
@@ -84,23 +100,25 @@ In order to use an extension, you must go through the registration process. Here
 
 1. Create an instance of your extension (configured however you like).
 
-    ```objective-c
-    YapDatabaseView *salesView = [[YapDatabaseView alloc] initWith...];
+    ```swift
+    let salesView = YapDatabaseView(/*...*/)
     ```
 
 2. Register the extension instance with the database. When you do this, you choose a name for the extension instance. This name can be whatever you want. (Recall that it's possible to register multiple instances of the same extension class.)
 
-    ```objective-c
-    [database registerExtension:salesView withName:@"sales"];
+    ```swift
+    database.registerExtension(salesView, withName:"sales")
     ```
 
 3. Once registered, the extension can be accessed from within any transaction by simply using the registered name.
 
-    ```objective-c
-    [databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
-    
-        topUsaSale = [[transaction ext:@"sales"] objectAtIndex:0 inGroup:@"usa"];
-    }];
+    ```swift
+    databaseConnection.read {(transaction) in
+      
+      if let viewTransaction = transaction.ext("sales") as? YapDatabaseViewTransaction {
+        topUsaSale = viewTransaction.object(atIndex:0, inGroup:"US")
+      }
+    }
     ```
 
 As you can imagine, each extension provides a number of new API's that allow you to interact with it. The YapDatabaseView extension (in the example above) provides a persistent "view" of the data. That is, imagine a SQL query which does something like:
@@ -112,7 +130,9 @@ GROUP BY (grouping criteria...)
 ORDER BY (sorting criteria...)
 ```
 
-You provide the filtering, grouping and sorting criteria to the view, and it handles all the rest. It automatically updates itself when you make changes to the database. And it tells you exactly what changes occurred within the view (such as index 5 moved to index 3).
+You provide the filtering, grouping and sorting criteria to the view (with Swift code!), and it handles all the rest. It automatically updates itself when you make changes to the database. And it tells you exactly what changes occurred within the view (such as index 5 moved to index 3).
+
+&nbsp;
 
 ### Re-Registration
 
@@ -122,16 +142,20 @@ If you have made changes to the configuration of the extension, then it may need
 
 (More details on configuring and updating views are available on the [Views](https://github.com/yaptv/YapDatabase/wiki/Views) page.)
 
-The view will see that its configuration has been changed, and it will go about updating itself. That is, it will dump its internal tables, and repopulate itself. As such, you may want to use an async registration so the disk IO doesn't slow down your app launch:
+The view will see that its configuration has been changed, and it will go about updating itself. That is, it will dump its internal tables, and repopulate itself.
 
-```objective-c
-[database asyncRegisterExtension:salesView withName:@"sales" completionBlock:^(BOOL ready){
+As such, it's recommended that you always use async registration (so the disk IO doesn't slow down your app launch):
 
-    NSLog(@"The 'sales' view is updated, and ready for use, using the updated sorting criteria.");
-}];
+```swift
+database.asyncRegisterExtension(salesView, withName:"sales"){(ready) in
+
+  print("The 'sales' view is updated, and ready for use, using the updated sorting criteria.")
+}
 ```
 
 And you don't have to tiptoe around the database while extensions are registering and updating themselves. The database can still be read from (but obviously your extension won't be accessible until its completed the registration process). You can think of the registerExtension method as a readWrite transaction, and asyncRegisterExtension as an asyncReadWrite transaction.
+
+&nbsp;
 
 ### On-The-Fly Registration
 
@@ -141,17 +165,19 @@ As part of the registration process, the view will enumerate over the existing r
 
 The database keeps track of which extensions are registered, under which names, what classes they're using, and whether or not they're up-to-date. Long story short, the database knows if you're registering an extension for the first time, or simply re-registering it from a previous app launch. The extensions use this information, which allows them to re-register quickly, or automatically populate themselves when needed.
 
+&nbsp;
+
 ### On-The-Fly Unregistration
 
 Just as you can bring up extensions on-the-fly, you can take them down on-the-fly.
 
 Unregistering an extension removes it from the database, and results in the associated underlying sqlite table(s) for the extension being dropped.
 
-```objective-c
-[database unregisterExtension:@"sales"];
+```swift
+database.asyncUnregisterExtension("sales")
 ```
 
-As you'd imagine, there are asynchronous versions of this too.
+&nbsp;
 
 ### Automatic Unregistration
 
@@ -172,3 +198,4 @@ However, all this will happen automatically for you. YapDatabase knows what exte
 **YapDatabase will automatically drop the sqlite table(s) associated with orphaned extensions within the first read-write transaction that makes changes to the database.**
 
 Long story short: just stop registering the extension, and YapDatabase will automatically do the right thing.
+

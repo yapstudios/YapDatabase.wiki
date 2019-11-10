@@ -8,7 +8,6 @@ The standard FAQ page. As you submit 'em, this page keeps getting bigger...
 -   [Is registering a YapDatabaseView expensive?](#registering_view)
 
 <p>&nbsp;</p>
-
 ****
 <a name="best_practices"/>
 
@@ -76,7 +75,6 @@ Which brings us to **Best Practice #4** :
 Follow these best practices and you'll enjoy just how simple and powerful YapDatabase can be.
 
 <p>&nbsp;</p>
-
 ****
 <a name="kvo"/>
 
@@ -89,13 +87,13 @@ Key-Value Observing in a database system is dependent upon several things. First
 
 In order to satisfy these conditions we wind up going down the same road that has made Core Data such a pain. That is, our objects become non-thread-safe, and tied to a specific connection. Furthermore, it becomes mandatory (not optional) to use KVO as our objects might get changed underneath us at any time.
 
-In addition to this, all objects that get stored in the database would need to support some kind of merge operation. At first this might seem feasible. But the feasibility comes into question when we realize YapDatabase can store basic objects such as NSString's, NSNumber's, etc. And this is why Core Data requires "object wrappers" for everything. Even if you just want to store a simple string in the database, it has to be wrapped in some NSManagedObject wrapper.
+In addition to this, all objects that get stored in the database would need to support some kind of merge operation. At first this might seem feasible. But the feasibility comes into question when we realize YapDatabase can store basic objects such as String's, Number's, etc. And this is why Core Data requires "object wrappers" for everything. Even if you just want to store a simple string in the database, it has to be wrapped in some NSManagedObject wrapper.
 
 The fundamental architecture and philosophy behind YapDatabase is radically different from Core Data. 
 
 YapDatabase:
 
-- Key/value oriented with extensions
+- collection/key/value oriented with extensions
 - Connections are thread safe
 - Fetched objects are "bare" objects
 - Straightforward concurrency
@@ -118,43 +116,21 @@ See the above linked wiki page for some code samples.
 
 From YapDatabaseConnection.h :
 
-```objective-c
+```swift
 // Query for any change to a collection
 
-- (BOOL)hasChangeForCollection:(NSString *)collection inNotifications:(NSArray *)notifications;
-- (BOOL)hasObjectChangeForCollection:(NSString *)collection inNotifications:(NSArray *)notifications;
-- (BOOL)hasMetadataChangeForCollection:(NSString *)collection inNotifications:(NSArray *)notifications;
+func hasChange(forCollection collection: String, in notifications: [Notification]) -> Bool
 
 // Query for a change to a particular key/collection tuple
 
-- (BOOL)hasChangeForKey:(NSString *)key
-           inCollection:(NSString *)collection
-        inNotifications:(NSArray *)notifications;
-
-- (BOOL)hasObjectChangeForKey:(NSString *)key
-                 inCollection:(NSString *)collection
-              inNotifications:(NSArray *)notifications;
-
-- (BOOL)hasMetadataChangeForKey:(NSString *)key
-                   inCollection:(NSString *)collection
-                inNotifications:(NSArray *)notifications;
+func hasChange(forKey key: String, inCollection collection: String, in notifications: [Notification]) -> Bool
 
 // Query for a change to a particular set of keys in a collection
 
-- (BOOL)hasChangeForAnyKeys:(NSSet *)keys
-               inCollection:(NSString *)collection
-            inNotifications:(NSArray *)notifications;
-
-- (BOOL)hasObjectChangeForAnyKeys:(NSSet *)keys
-                     inCollection:(NSString *)collection
-                  inNotifications:(NSArray *)notifications;
-
-- (BOOL)hasMetadataChangeForAnyKeys:(NSSet *)keys
-                       inCollection:(NSString *)collection
-                    inNotifications:(NSArray *)notifications;
+func hasChange(forAnyKeys keys: Set<String>, inCollection collection: String, in notifications: [Notification]) -> Bool
 ```
 
-<p>&nbsp;</p>
+&nbsp;
 
 ****
 <a name="why_sqlite"/>
@@ -169,15 +145,11 @@ Most often this "question" is posed with teeth. Something along the lines of:
 
 _I read that database X is 5% faster than sqlite according to tailored benchmarks I read on the website for database X. This proves that sqlite is a dead technology. Therefore, you suck! And YapDatabase sucks!_
 
-It's important to understand why there are so many databases in the world. It's because there are so many different scenarios for using a database. There are client applications. And server applications. And server applications that run in parallel on a cluster of thousands of servers. And we can break down these domains much further. Within a client application, do you need concurrency? What kind and size of data are you storing? Is your database acting as the primary backing store for the user interface?
-
-For example, there may be a key/value database that only supports storing strings (for both key & value). The strings can only be up to a certain length. It supports concurrent readers. But only a single writer, and the writer blocks readers while its operating. However, despite these restrictions, this database absolutely screams. The performance is just insanely awesome. So ... would this database meet your requirements? The answer may be YES. And if that's the case, I'd be the first to tell you that you should go use that database instead.
-
-Also, most applications have multiple sets of requirements. If an app needs to store 10 different items in a datastore, then it may have 10 different unique sets of requirements. Who told you that you need to use a single datastore to handle everything? (There is no "one database to rule them all!")
+It's important to understand why there are so many databases in the world. It's because there are so many different scenarios for using a database. There are client applications. And server applications. And server applications that run in parallel on a cluster of thousands of servers. And we can break down these domains much further.
 
 So what is YapDatabase great at that other databases are not-so-great at?
 
-YapDatabase is great for making apps. Client side apps. For Mac & iOS. It's designed to help you deal with tableViews & collectionViews. It knows the main thread is for UI, and helps you avoid blocking it. It has straight-forward concurrency, and built-in caching. It can give you a long-lived read-only connection for the main-thread, and pin it to a certain commit. It allows you to move that connection to newer commits in an atomic fashion. And when you do, it will tell you exactly what changed, and how that affects your user interface.
+YapDatabase is great for making apps. Client side apps. For macOS & iOS. It's designed to help you deal with tableViews & collectionViews. It knows the main thread is for UI, and helps you avoid blocking it. It has straight-forward concurrency, and built-in caching. It can give you a long-lived read-only connection for the main-thread, and pin it to a certain commit. It allows you to move that connection to newer commits in an atomic fashion. And when you do, it will tell you exactly what changed, and how that affects your user interface.
 
 Simply put, YapDatabase was designed with modern client side apps in mind. Concurrency was not an afterthought - it was baked into the original design. Cloud sync was not an afterthought - it requires concurrency and extensibility. The ability to drive the UI was not an afterthought - it's why YapDatabase comes with views & full text search & secondary indexes.
 
@@ -209,7 +181,6 @@ And that's a tough price to beat.
 Long story short, sqlite was chosen because it's the best tool for the job. And the job is making apps. And everything that goes along with it.
 
 <p>&nbsp;</p>
-
 ****
 <a name="storing_images"/>
 
@@ -218,30 +189,30 @@ Long story short, sqlite was chosen because it's the best tool for the job. And 
 First, to answer an alternative question: "Can I store images in YapDatabase?"
 
 And the answer is Yes, you certainly can. Both UIImage & NSImage support NSCoding. Thus you can store images:
-- directly ```[transaction setObject:myUIImage forKey:key inCollection:collection]```
-- within another object ```[transaction setObject:userObjectWithAvatarImageInside forKey:key inCollection:collection]```
-- or by converting to JPEG/PNG, wrapping that in NSData, and then storing NSData ```[transaction setObject:jpegInsideNSData forKey:key inCollection:collection]```
+- directly ```transaction.setObject(myUIImage, forKey:key inCollection:collection)```
+- within another object ```transaction.setObject(objectWithImageProperty, forKey:key inCollection:collection)```
+- or by converting to JPEG/PNG, and then storing the raw Data ```transaction.setObject(jpegData, forKey:key inCollection:collection)```
 
 But just because something _can_ be done doesn't imply you _should_ do it. So let's discuss performance, and alternative options.
 
 First, there is a difference between storing an image by itself, and storing it within another object. For example, say you have a User object. And every user has an associated avatar (which is an image). Should you store the image directly within the user object?
 
-Well, if you do so, then every time you fetch a User object you're also fetching the image. So if you're fetching a User from disk that's normally only 2K worth of bytes, you're instead fetching 22K worth of bytes because of the image. Do you want/need the avatar every time you fetch a User object?
+Well, if you do so, then every time you fetch a User object you're also fetching the image. So if you're fetching a User from disk that's normally only 2K worth of bytes, you're now fetching 62K worth of bytes because of the image. Do you want/need the avatar every time you fetch a User object?
 
 On top of this, fetching a User object will now also put the User+Image in the cache (as the image is a property of the user). Meaning that enumerating a bunch of users (for non-avatar purposes) will inflate the size (in bytes) of your cache.
 
 Thus it is generally recommended that, if you're going to store images in the database, you store them separately from their associated object. Continuing with the User example, one could do something like this:
 
-```objective-c
-@property MyUser : NSObject <NSCoding>
-// ...
-@property (nonatomic) NSString* avatarKey;
-@end
+```swift
+class MyUser: Codable {
+  var avatarKey: String?
+  // ...
+}
 ```
 
 And then you can always fetch the avatar if/when you want it:
-```objective-c
-UIImage *avatar = [transaction objectForKey:user.avatarKey inCollection:@"avatars"];
+```swift
+let avatar = transaction.object(forKey: user.avatarKey, inCollection: "avatars") as? UIImage
 ```
 
 Further, you can use the [YapDatabaseRelationship](https://github.com/yaptv/YapDatabase/wiki/Relationships) extension to ensure that the avatar is automatically deleted from the database if you ever delete the associated user.
@@ -253,15 +224,15 @@ https://www.sqlite.org/intern-v-extern-blob.html
 
 On Apple systems, the default page_size is 4096. (And the page_size is configureable via [YapDatabaseOptions](https://github.com/yapstudios/YapDatabase/blob/master/YapDatabase/YapDatabaseOptions.h), with caveats you can read about in the header file.) Which means, according to the chart, it's actually faster to store small images in a sqlite database. The break-even point is somewhere between 50K & 100K (according to the chart).
 
-_Important: The referenced test was done on a Linux workstation, using an Ext4 filesystem, with a SATA disk. Do you really think the numbers are going to be the same on an Apple system, using an HFS+ filesystem, with a flash disk? ... So if you're looking for a "hand-wavy rule of thumb", then saying the performance for "small" images is faster with sqlite is probably fine. But if you're serious about this particular performance optimization, then I'd strongly encourage you to run your own benchmarks on target systems._
+_Important: The referenced test was done on a Linux workstation, using an Ext4 filesystem, with a SATA disk. Do you really think the numbers are going to be the same on an Apple system, using an APFS filesystem, with a flash disk? ... So if you're looking for a "hand-wavy rule of thumb", then saying the performance for "small" images is faster with sqlite is probably fine. But if you're serious about this particular performance optimization, then I'd strongly encourage you to run your own benchmarks on target systems._
 
 So if your images are big, it would be preferable to do something like this:
 
-```objective-c
-@property MyUser : NSObject <NSCoding>
-// ...
-@property (nonatomic) NSURL* avatarURL;
-@end
+```swift
+class MyUser: Codable
+  var avatarURL: URL?
+  // ...
+}
 ```
 
 And again, you can use the [YapDatabaseRelationship](https://github.com/yaptv/YapDatabase/wiki/Relationships) extension to ensure that the avatar file is automatically deleted from the filesystem if you ever delete the associated user. (Yes, YapDatabaseRelationship supports creating a relationship between an object in the database and a file on disk.)
@@ -272,11 +243,11 @@ There is one last thing that is possibly worth mentioning. From Apple's docs (fo
 
 > "In low-memory situations, image data may be purged from a UIImage object to free up memory on the system. This purging behavior affects only the image data stored internally by the UIImage object and not the object itself. When you attempt to draw an image whose data has been purged, the image object automatically reloads the data from its original file."
 
-This auto-purging technique will only work for images loaded directly from a file on disk (not from an image in the database). This is because, if you load an image from the database, you're going to essentially be creating an image from data-in-memory. Which forces UIImage to retain its image data in low-memory situations, as it has no direct filesystem path to reload from.
+This auto-purging technique will only work for images loaded directly from a file on disk (not from an image in the database). This is because, if you load an image from the database, you're creating an image from data-in-memory. Which forces UIImage to retain its image data in low-memory situations, as it has no direct filesystem path to reload from.
 
-Does this affect you? I'm not entirely sure, and it's a tough question to answer. Perhaps if you load a LOT of images from the database. And your app uses up a lot of memory by displaying many many small images at the same time. And your app is deeply deeply nested, where dozens of view controllers may be hidden in something like a navigation stack. Then perhaps, in this situation, it may be beneficial to allow the OS to automatically purge image data from all those images that are hidden in view controllers that are 6+ layers back. Maybe? This one is rather app-specific.
+Does this affect you? I'm not entirely sure, and it's a tough question to answer. Perhaps if you load a LOT of images from the database. And your app uses up a lot of memory by displaying many small images at the same time. And your app is deeply nested, where dozens of view controllers may be hidden in something like a navigation stack. Then perhaps, in this situation, it may be beneficial to allow the OS to automatically purge image data from all those images that are hidden in view controllers that are 6+ layers back. Maybe? This one is rather app-specific.
 
-<p>&nbsp;</p>
+&nbsp;
 
 ****
 <a name="asyncRegisterExtension"/>
@@ -285,36 +256,30 @@ Does this affect you? I'm not entirely sure, and it's a tough question to answer
 
 Extensions are generally registered on app launch. And most often they're registered asynchronously using code like this:
 
-```objective-c
-[database asyncRegisterExtension:orderView withName:Ext_View_SalesRank completionBlock:^(BOOL ready) {
-    if (!ready) {
-      NSLog(@"Error registering %@ !!!", Ext_View_SalesRank);
-    }
-}];
+```swift
+database.asyncRegisterExtension(view, withName: "sales") {(ready) in
+  if (!ready) {
+    print("Error registering view (sales) !!!")
+  }
+}
 ```
 
-The problem is that sometimes these extensions are required in order to drive the user interface. Using the example above, we may need the Ext_View_SalesRank extension to populate our tableView. But now we can get into trouble depending on the timing.
-
-When you invoke ```asyncRegisterExtension:::```, it behaves in a similar fashion as if you had invoked ```[[database newConnection] asyncReadWriteWithBlock:```. (In truth, the registration process will keep a temporary cached internal YapDatabaseConnection, and re-use it for multiple extension registrations.) Meaning that the extension isn't ready to be used until the registration completes. I.e. until the asyncReadWrite has been committed.
-
-Let's break this down a bit more to develop a deeper sense of the issue. Then we'll go over the recommended solutions.
+The problem is that sometimes these extensions are required in order to drive the user interface. Using the example above, we may need the "sales" extension to populate our tableView. But now we can get into trouble depending on the timing.
 
 Let's say you have code that sets up your database and looks something like this:
 
-```objective-c
-- (void)setupDatabase
-{
-    NSString *databasePath = [self databasePath];
-    database = [[YapDatabase alloc] initWithPath:databasePath];
+```swift
+func setupDatabase() {
+   
+  let databaseURL = self.databaseURL()
+  database = YapDatabase(url: databaseURL)
 
-    // setup extensions
+  // setup extensions
 
-    [self setupNewItemsView];
-    [self setupOnSaleView];
-    [self setupSalesRankView];
-    [self setupSecondaryIndexes];
-
-    // ...
+  self.setupNewItemsView(database)
+  self.setupOnSaleView(database)
+  self.setupSalesRankView(database)
+  self.setupSecondaryIndexes(database)
 }
 ```
 
@@ -322,21 +287,21 @@ Where each ```setupX``` method is going to use asyncRegisterExtension. This is e
 
 Whatever the case may be, we can now look at our UI code:
 
-```objective-c
+```swift
+uiDatabaseConnection.read {(transaction) in
+  
+  // BAD CODE !!!
+  let groups = ["fantasy", "sci-fi"]
+  mappings = YapDatabaseViewMappings(groups: groups, view:"SalesRank")
 
-NSArray *groups = @[ @"fantasy", @"sci-fi" ];
-mappings = [[YapDatabaseViewMappings alloc] initWithGroups:groups view:Ext_View_SalesRank];
-
-[uiDatabaseConnection readWithBlock:^(YapDatabaseTransaction *transaction){
-
-    // Our YapDatabaseView hasn't been registered yet.
-    // So [transaction ext:Ext_View_SalesRank] will return nil !
-
-    [mappings updateWithTransaction:transaction];
-}];
+  // Our YapDatabaseView hasn't been registered yet.
+  // So transaction.ext("SalesRank") will return nil !
+  
+  mappings.update(with: transaction) // <= Oops !!! Bug !!!
+}
 ```
 
-So mappings is going to report zero items in both the 'fantasy' & 'sci-fi' sections. Normally this isn't a big deal. But in a moment you're going to receive & process a YapDatabaseModifiedNotification. This notification is being delivered because the Ext_View_SalesRank is now ready. And then mappings is going to jump from zero to X & Y. And, importantly, it won't have row insert operations to accompany this jump. (Because the rows weren't inserted. They were already there from a previous app launch. Its just the extension wasn't ready yet.)
+So mappings is going to report zero items in both the 'fantasy' & 'sci-fi' sections. Normally this isn't a big deal. But in a moment you're going to receive & process a YapDatabaseModified notification. This notification is being delivered because the "SalesRank" view is now ready. And then mappings is going to jump from zero items in each group, to X & Y items in the groups. And, importantly, it won't have row insert operations to accompany this jump. (Because the rows weren't inserted. They were already there from a previous app launch. Its just the extension wasn't ready yet.)
 
 To break the problem down:
 - registering an extension generally involves disk IO. So it's recommended you do so via the asyncRegisterExtension method.
@@ -344,76 +309,65 @@ To break the problem down:
 
 Thus, here is the recommended way to code for this:
 
-```objective-c
-- (void)setupMappings
-{
-    [uiDatabaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
+```swift
+func initializeMappings() {
+  
+  uiDatabaseConnection.read {(transaction) in
         
-        if ([transaction ext:Ext_View_SalesRank])
-        {
-            NSArray *groups = @[ @"fantasy", @"sci-fi" ];
-            mappings = [[YapDatabaseViewMappings alloc] initWithGroups:groups view:Ext_View_SalesRank];
-            [mappings updateWithTransaction:transaction];
-        }
-        else
-        {
-            // View isn't ready yet.
-            // Wait for YapDatabaseModifiedNotification.
-        }
-    }];
+    if let _ = transaction.ext("SalesRank") as? YapDatabaseViewTransaction {
+     
+      let groups = ["fantasy", "sci-fi"]
+      mappings = YapDatabaseViewMappings(groups: groups, view: "SalesRank")
+      mappings?.update(with: transaction)
+    }
+    else {
+      // View isn't ready yet.
+      // Wait for YapDatabaseModifiedNotification.
+    }
+  }
 }
 
-- (void)yapDatabaseModified:(NSNotification *)notification
-{
-    // Jump to the most recent commit.
-    NSArray *notifications = [uiDatabaseConnection beginLongLivedReadTransaction];
+@objc func yapDatabaseModified(notification: Notification) {
+  
+  // Jump to the most recent commit.
+  let notifications = uiDatabaseConnection.beginLongLivedReadTransaction()
 
-    if (mappings == nil)
-    {
-        [self setupMappings];
-        [self.tableView reloadData];
-        return;
-    }
+  if mappings == nil {
+    self.initializeMappings()
+    self.tableView.reloadData()
+    return;
+  }
 
-    // Process the notification(s),
-    // and get the change-set(s) as applies to my view and mappings configuration.
+  // Process the notification(s) as usual.
+  
+  guard let ext = uiDatabaseConnection.ext("SalesRank") as? YapDatabaseViewConnection else{
+    return
+  }
+  
+  // What changed in my tableView?
+  let (sectionChanges, rowChanges) = ext.getChanges(forNotifications: notifications, withMappings: mappings)
 
-    NSArray *sectionChanges = nil;
-    NSArray *rowChanges = nil;
-
-    [[databaseConnection ext:@"salesRank"] getSectionChanges:&sectionChanges
-                                                  rowChanges:&rowChanges
-                                            forNotifications:notifications
-                                                withMappings:mappings];
-
-    // ... the boiler-plate tableView animation code here ...
+  // ... the boiler-plate tableView animation code here ...
 }
 ```
 
 There are a couple other solutions I'd like to point out too. Generally these solutions apply to "other" things that rely on an extension being in place. Like maybe updating the badge count. Or resuming unfinished operations from the last app launch. Stuff like that.
 
-Take a look at the various asynchronous options you have when registering an extension:
+```swift
+database.asyncRegisterExtension(view, withName: "sales") {(ready) in
+  
+  // You already have a completion notification here.
+  // So you could use this to signal within your app.
+}
 
-```objective-c
-- (void)asyncRegisterExtension:(YapDatabaseExtension *)extension
-					  withName:(NSString *)extensionName
-			   completionBlock:(nullable void(^)(BOOL ready))completionBlock;
-
-- (void)asyncRegisterExtension:(YapDatabaseExtension *)extension
-                      withName:(NSString *)extensionName
-               completionQueue:(nullable dispatch_queue_t)completionQueue
-               completionBlock:(nullable void(^)(BOOL ready))completionBlock;
-
-- (void)asyncRegisterExtension:(YapDatabaseExtension *)extension
-                      withName:(NSString *)extensionName
-                    connection:(nullable YapDatabaseConnection *)connection
-               completionQueue:(nullable dispatch_queue_t)completionQueue
-               completionBlock:(nullable void(^)(BOOL ready))completionBlock;
+// There's also this function:
+database.flushExtensionRequests(withCompletionQueue: DispatchQueue.main){
+  // All extensions that were pending before
+  // you invoked `flushExtensionRequests()` have completed.
+}
 ```
 
-So you can setup a completionBlock to get executed once the extension is ready. And you can configure it to run that completionBlock on either the main thread, or any other dispatch_queue_t that you may want to use.
-
-(Keep in mind that when an extension is registered, it also emits a YapDatabaseModifiedNotification. Thus, the recommended solution above simply uses the existing notification handler that's already in place.)
+&nbsp;
 
 ****
 <a name="registering_view"/>
@@ -430,22 +384,22 @@ The good news is that you only have to take this hit once. That is, once the ind
 
 YapDatabaseView is similar, but with even more flexibility.
 
-The very first time a YapDatabaseView is created, it will have to enumerate the objects in the database, in order to populate its internal tables. But once this has completed for the first time, the view has written its data to the database, and thus doesn't have to do this every time. That is, on subsequent app launches, the view is immediately ready because its data is already there in the database. (YapDatabaseView writes its information to a separate table within the sqlite database.) And, as you probably already know, YapDatabaseView participates in read-write transactions (automatically, behind the scenes) and automatically updates its table as you insert/update/remove objects in the database.
+The very first time a YapDatabaseView is created, it will have to enumerate the objects in the database, in order to populate its internal tables. But once this has completed for the first time, the view has written its data to the database, and thus doesn't have to do this every time. That is, on subsequent app launches, the view is immediately ready because its data is already there in the database. (YapDatabaseView writes its information to a separate table within the sqlite database.) And, as you probably already know, YapDatabaseView participates in read-write transactions (automatically, behind the scenes) and automatically updates its table(s) as you insert/update/remove objects in the database.
 
 You'll notice this correlates very closely with an index in any other database. There's an up-front cost to create the thing. And, once created, it can quietly update itself alongside the database.
 
 But YapDatabaseView also has tools to limit the number of objects that it must enumerate. For example, say you have a database with 100,000 objects. But you're trying to create a view that only includes objects from 1 or 2 collections. These collections may represent a subset of the whole database. Say 10% of it. You can configure YapDatabaseView to filter everything but this subset of collections:
 
-```objective-c
-NSSet *whitelist = [NSSet setWithObjects:@"lions", @"tigers", @"bears", nil];
+```swift
+let collections = Set(["lions", "tigers", "bears"])
 
-YapDatabaseViewOptions *options = [[YapDatabaseViewOptions alloc] init];
-options.allowedCollections = [[YapWhitelistBlacklist alloc] initWithWhitelist:whitelist];
+let options = YapDatabaseViewOptions()
+options.allowedCollections = YapWhitelistBlacklist(whitelist: collections)
 
-YapDatabaseView *ext = [[YapDatabaseView alloc] initWithGrouping:grouping
-                                                         sorting:sorting
-                                                      versionTag:versionTag
-                                                         options:options];
+let view = YapDatabaseAutoView(grouping: grouping,
+                                sorting: sorting,
+                             versionTag: versionTag,
+                                options: options)
 ```
 
 And now, when YapDatabaseView enumerates the database to populate itself, it will only enumerate those few collections. And thus drastically reducing the initial overhead!
