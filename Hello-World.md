@@ -45,7 +45,7 @@ struct Bar: Codable { // Just implement Codable
 
 // Register it
 db.registerCodableSerialization(Foo.self, forCollection: "foos")
-db.registerCodableSerialization(Foo.self, forCollection: "bars")
+db.registerCodableSerialization(Bar.self, forCollection: "bars")
 
 // And you're done.
 // Now you can read & write your custom objects with the database.
