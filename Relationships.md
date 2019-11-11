@@ -2,11 +2,11 @@ _There's an extension for that._
 
 The YapDatabaseRelationship extension allows you to create a "relationship" between any two objects in the database. If you're familiar with relationships in Core Data, it works very much the same way.
 
--   [Graph concepts](#graph_concepts)
+- [Graph concepts](#graph_concepts)
   - [Example 1: Parent -> child relationship (one-to-one)](#parent_child_relationship)
-  -   [Example 2: Parent -> children relationships (one-to-many)](#parent_children_relationships)
-  -   [Example 3: Parent -> child relationship + Notify (weak)](#parent_child_relationship_notify)
-  -   [Example 4: Reference counting relationship](#reference_counting_relationship)
+  - [Example 2: Parent -> children relationships (one-to-many)](#parent_children_relationships)
+  - [Example 3: Parent -> child relationship + Notify (weak)](#parent_child_relationship_notify)
+  - [Example 4: Reference counting relationship](#reference_counting_relationship)
 - [Relationships with files](#relationships_with_files)
   - [Example 1: Parent -> file (one-to-one)](#parent_file_relationship)
   - [Example 2: Reference counting a file](#reference_counting_a_file)
