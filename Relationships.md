@@ -4,9 +4,9 @@ The YapDatabaseRelationship extension allows you to create a "relationship" betw
 
 -   [Graph concepts](#graph_concepts)
   - [Example 1: Parent -> child relationship (one-to-one)](#parent_child_relationship)
-  - [Example 2: Parent -> children relationships (one-to-many)](#parent_children_relationships)
-  - [Example 3: Parent -> child relationship + Notify (weak)](#parent_child_relationship_notify)
-  - [Example 4: Reference counting relationship](#reference_counting_relationship)
+  -   [Example 2: Parent -> children relationships (one-to-many)](#parent_children_relationships)
+  -   [Example 3: Parent -> child relationship + Notify (weak)](#parent_child_relationship_notify)
+  -   [Example 4: Reference counting relationship](#reference_counting_relationship)
 - [Relationships with files](#relationships_with_files)
   - [Example 1: Parent -> file (one-to-one)](#parent_file_relationship)
   - [Example 2: Reference counting a file](#reference_counting_a_file)
@@ -19,6 +19,8 @@ The YapDatabaseRelationship extension allows you to create a "relationship" betw
 - [Differences with Core Data](#differences_with_core_data)
 - [Graph Processing](#graph_processing)
 - [Notes](#notes)
+
+&nbsp;
 
 <a name="graph_concepts"/>
 
@@ -34,32 +36,36 @@ YapDatabaseRelationship allows you to specify the edges, along with a rule to sp
 
 The edges are directional, however the associated delete rules are bidirectional. Thus you can create the edge in either direction, and setup the delete rules to match whatever you need.
 
-In terms of edge direction, the edge starts from the "source" node (nodeA in the example above).
-And the object at the other end of the edge is called the "destination" node (nodeB in the example above).
+In terms of edge direction, the edge starts from the "source" node (nodeA in the example above). And the object at the other end of the edge is called the "destination" node (nodeB in the example above).
 
 Every edge has a name. This is simply a string that you define, which can be anything you want (except nil). The name is useful when searching the graph for particular edges. And it also comes into play when you create one-to-many, or many-to-many relationships.
 
 Every edge also has a property called the 'nodeDeleteRules'. This is a bitmask, which you can specify using the following constants:
 
-```objective-c
-typedef NS_OPTIONS(uint16_t, YDB_NodeDeleteRules) {
-    // notify only
-    YDB_NotifyIfSourceDeleted      = 1 << 0,
-    YDB_NotifyIfDestinationDeleted = 1 << 1,
-    
-    // one-to-one
-    YDB_DeleteSourceIfDestinationDeleted = 1 << 2,
-    YDB_DeleteDestinationIfSourceDeleted = 1 << 3,
-    
-    // one-to-many & many-to-many
-    YDB_DeleteSourceIfAllDestinationsDeleted = 1 << 4,
-    YDB_DeleteDestinationIfAllSourcesDeleted = 1 << 5,
-};
+```swift
+struct YDB_NodeDeleteRules: OptionSet {
+
+  let rawValue: Int
+
+  // notify only
+  static let notifyIfSourceDeleted      = YDB_NodeDeleteRules(rawValue: 1 << 0)
+  static let notifyIfDestinationDeleted = YDB_NodeDeleteRules(rawValue: 1 << 1)
+      
+  // one-to-one
+  static let deleteSourceIfDestinationDeleted = YDB_NodeDeleteRules(rawValue: 1 << 2)
+  static let deleteDestinationIfSourceDeleted = YDB_NodeDeleteRules(rawValue: 1 << 3)
+  
+  // one-to-many & many-to-many
+  static let deleteSourceIfAllDestinationsDeleted = YDB_NodeDeleteRules(rawValue: 1 << 4)
+  static let deleteDestinationIfAllSourcesDeleted = YDB_NodeDeleteRules(rawValue: 1 << 5)
+}
 ```
 
-Note that because it is a bitmask, you can combine multiple rules together. But not all rule combinations are legal (because they don't make logical sense, as you'll see shortly).
+Note that because it's a bitmask, you can combine multiple rules together. But not all rule combinations are legal (because they don't make logical sense, as you'll see shortly).
 
 Let's look at a few examples:
+
+&nbsp;
 
 <a name="parent_child_relationship"/>
 
@@ -70,16 +76,20 @@ In this situation, the "parent" owns the "child", and the child object should be
 So you could create the edge like this:
 <pre>
 (player) ----------> (avatar)
-          @"avatar",[YDB_DeleteDestinationIfSourceDeleted]
+          "avatar",[.deleteDestinationIfSourceDeleted]
 </pre>
+
 The sourceNode is the "player" object, and the destination node is the "avatar" object. The edge name is "avatar", and the edge nodeDeleteRules specify that if the player object (source) is deleted, then the avatar object (destination) should be automatically deleted as well.
 
 If it is more convenient for you, you could easily create the same edge in reverse, and get the exact same effect:
 <pre>
 (avatar) ----------> (player)
-          @"player"[YDB_DeleteSourceIfDestinationDeleted]
+          "player"[.deleteSourceIfDestinationDeleted]
 </pre>        
+
 It does not make any difference which way you do it. Whichever is easiest, or most convenient for you.
+
+&nbsp;
 
 <a name="parent_children_relationships"/>
 
@@ -90,11 +100,11 @@ This is really the exact same as the example above. You just create multiple edg
 So you could create the edges like this:
 <pre>
 (contact) ----------> (phoneNumber1)
-           @"number"[YDB_DeleteDestinationIfSourceDeleted]
+           "number"[.deleteDestinationIfSourceDeleted]
 (contact) ----------> (phoneNumber2)
-           @"number"[YDB_DeleteDestinationIfSourceDeleted]
+           "number"[.deleteDestinationIfSourceDeleted]
 (contact) ----------> (phoneNumber3)
-           @"number"[YDB_DeleteDestinationIfSourceDeleted]
+           "number"[.deleteDestinationIfSourceDeleted]
 </pre>
 
 So basically, creating a "one-to-many" relationship is easy. You just create an edge for each relationship.
@@ -102,12 +112,14 @@ So basically, creating a "one-to-many" relationship is easy. You just create an 
 And again, you could alternatively do the inverse:
 <pre>
 (phoneNumber1) ----------> (contact)
-                @"contact"[YDB_DeleteSourceIfDestinationDeleted]
+                "contact"[.deleteSourceIfDestinationDeleted]
 (phoneNumber2) ----------> (contact)
-                @"contact"[YDB_DeleteSourceIfDestinationDeleted]
+                "contact"[.deleteSourceIfDestinationDeleted]
 (phoneNumber3) ----------> (contact)
-                @"contact"[YDB_DeleteSourceIfDestinationDeleted]
+                "contact"[.deleteSourceIfDestinationDeleted]
 </pre>
+
+&nbsp;
 
 <a name="parent_child_relationship_notify"/>
 
@@ -118,11 +130,14 @@ In the first example (player -> avatar), we setup an edge that would automatical
 This is typically referred to as a "weak" relationship. And we can do something similar using the YapDatabaseRelationship extension.
 <pre>
 (player) ----------> (avatar)
-          @"avatar",[YDB_DeleteDestinationIfSourceDeleted | YDB_NotifyIfDestinationDeleted]
+          "avatar",[.deleteDestinationIfSourceDeleted, .otifyIfDestinationDeleted]
 </pre>          
+
 This is an example of combining rules to meet your needs. Here we've specified that if the player is deleted, the avatar should automatically be deleted as well. (Same as before.) But if only the avatar is deleted, a "notify" method is invoked on the player object which allows us to set the player.avatarKey property to nil.
 
 The [Notify](#notify) section describes the notify method, how it works, and how to implement it.
+
+&nbsp;
 
 <a name="reference_counting_relationship"/>
 
@@ -137,13 +152,16 @@ There may be times when you place items in the database which have multiple pare
 These situations are easily handled with YapDatabaseRelationship, using a simple reference counting type scheme. Here's how it works:
 <pre>
 (property1) ----------------> (neighborhoodInfo)
-             @"neighborhood"[YDB_DeleteDestinationIfAllSourcesDeleted]
+             "neighborhood"[.deleteDestinationIfAllSourcesDeleted]
 (property2) ----------------> (neighborhoodInfo)
-             @"neighborhood"[YDB_DeleteDestinationIfAllSourcesDeleted]
+             "neighborhood"[.deleteDestinationIfAllSourcesDeleted]
 (property3) ----------------> (neighborhoodInfo)
-             @"neighborhood"[YDB_DeleteDestinationIfAllSourcesDeleted]
+             "neighborhood"[.deleteDestinationIfAllSourcesDeleted]
 </pre>
+
 Now let's say that property1 gets deleted (maybe because it was sold, and thus no longer on the market). The extension will look at the edges in the database, and see if there are any others with the same name and destination node. In this case, it will find the edges from property2 & property3. And so the neighborhoodInfo will remain in the database, and only the first edge is deleted. But when property2 & property3 are eventually deleted (and if no other edges were added with the same name, pointing at the same neighborhoodInfo), then the neighborhoodInfo gets automatically deleted.
+
+&nbsp;
 
 <a name="relationships_with_files"/>
 
@@ -151,13 +169,13 @@ Now let's say that property1 gets deleted (maybe because it was sold, and thus n
 
 Not all your data will be stored in the database. You'll likely choose to store some of your data directly on the file system. And there are very good reasons to do so.
 
-Generally speaking, storing large files into the database isn't recommended. Apple's own recommendations for Core Data generally state:
+Generally speaking, storing large files into the database isn't recommended. Apple's own recommendations for Core Data generally states:
 
 > If fileSize > 1mb, then store the file on disk and reference the filePath from your database object
 
-And these recommendations basically come directly from sqlite, because the sqlite database stores its data in pages. Which means storing a really big file into the database will require breaking it up into a bunch of pages, and then writing these pages to the database file. The pages might end up a bit scattered... And, long story short, it's pretty much guaranteed you're going to get better performance from directly using the file system. Both in terms of writing the file, and reading it back.
+And these recommendations basically come directly from sqlite, because the sqlite database stores its data in pages. Which means storing a really big file into the database will require breaking it up into a bunch of pages, and then writing these pages to the database file. The pages might end up a bit scattered... And, long story short, for larger files it's pretty much guaranteed you're going to get better performance from directly using the file system. Both in terms of writing the file, and reading it back.
 
-The most common example use-case is images. Once images reach a certain size, you're going to get better performance from storing these images directly on the filesystem versus storing them in the database.
+The most common example is images. Once images reach a certain size, you're going to get better performance from storing these images directly on the filesystem versus storing them in the database.
 
 _For more detailed information on this topic (and statistics!), see the [FAQ: Should I store images in YapDatabase?](https://github.com/yapstudios/YapDatabase/wiki/Frequently-Asked-Questions#storing_images)._
 
@@ -165,7 +183,7 @@ Fortunately this kind of stuff is really easy to accomplish with YapDatabase. Be
 
 <pre>
 (object in the database) ----------> (file on the filesystem)
-          @"avatar",[YDB_DeleteDestinationIfSourceDeleted]
+          "avatar",[.deleteDestinationIfSourceDeleted]
 </pre>
 
 For example, we may represent all the information about a Player in our database object. But the player's avatar may be a rather big image. So we store that directly on the file system, and reference it's location within the player object.
@@ -173,6 +191,8 @@ For example, we may represent all the information about a Player in our database
 The YapDatabaseRelationship extension supports this architecture, and can be used to automatically delete the external file for you automatically!
 
 Let's look at a few examples:
+
+&nbsp;
 
 <a name="parent_file_relationship"/>
 
@@ -183,11 +203,14 @@ In this situation, the "parent" object "owns" the file, and the file should be d
 So you could create the edge like this:
 <pre>
 (player) ----------> (avatar image stored on the filesystem)
-          @"avatar",[YDB_DeleteDestinationIfSourceDeleted]
+          "avatar",[.deleteDestinationIfSourceDeleted]
 </pre>
+
 You'll notice this looks no different than a relationship between two objects in the database. And that's by design. Internally, the relationship extension has some extra code to handle files, and it simply performs a file deletion (rather than an object deletion) at the appropriate time.
 
 So if the player object (source) is deleted, then the avatar file (destination) will be automatically deleted as well.
+
+&nbsp;
 
 <a name="reference_counting_a_file"/>
 
@@ -197,16 +220,18 @@ As you'd expect, this works exactly the same as a reference counting relationshi
 
 <pre>
 (city) --------------> (stateFlag image on the filesystem)
-         @"stateFlag"[YDB_DeleteDestinationIfAllSourcesDeleted]
+         "stateFlag"[.deleteDestinationIfAllSourcesDeleted]
 (city) --------------> (stateFlag image on the filesystem)
-         @"stateFlag"[YDB_DeleteDestinationIfAllSourcesDeleted]
+         "stateFlag"[.deleteDestinationIfAllSourcesDeleted]
 (city) --------------> (stateFlag image on the filesystem)
-         @"stateFlag"[YDB_DeleteDestinationIfAllSourcesDeleted]
+         "stateFlag"[.deleteDestinationIfAllSourcesDeleted]
 </pre>
+
 This allows you to share a file between a bunch of different objects in the database. And if all the objects that reference the file get deleted, then the database automatically deletes the file for you.
 
+IMPORTANT: **The relationship extension does NOT monitor the filesystem.** So you CANNOT, for example, use a nodeDeleteRule that specifies that if the file gets deleted, then the corresponding database object gets deleted. This won't work. If you need such functionality, then you'll need to write it yourself. Most likely, you're the one deleting the file(s) anyway. And if not... this kind of functionality isn't really feasible, because the file deletion is occurring outside the scope of a transaction, and thus there would be edge cases.
 
-IMPORTANT: **The relationship extension does NOT monitor the filesystem.** So you CANNOT, for example, use a nodeDeleteRule that specifies that if the file gets deleted, then the corresponding database object gets deleted. This won't work. If you need such functionality, then you'll need to write it yourself. Most likely, you're the one deleting the file(s) anyway. And if not... this kind of functionality isn't really feasible, because the file deletion is occurring outside the scope of a transaction, and thus there would be edge cases regardless.
+&nbsp;
 
 <a name="edge_creation"/>
 

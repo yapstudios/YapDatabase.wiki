@@ -77,20 +77,20 @@
     <td>Optimize your queries and find your item(s) faster.</td>
   </tr>
   <tr>
-    <td>[[R Tree Index]]</td>
-    <td>Fast Geospatial Queries</td>
+    <td>[[Relationships]]</td>
+    <td>Create relationships between objects, and configure automatic deletion rules.</td>
   </tr>
   <tr>
     <td>[[Full Text Search]]</td>
     <td>Blazing fast search using SQLite's FTS module.</td>
   </tr>
   <tr>
-    <td>[[Relationships]]</td>
-    <td>Create relationships between objects, and configure automatic deletion rules.</td>
-  </tr>
-  <tr>
     <td>[[FilteredViews]]</td>
     <td>Quickly filter an existing view, and create view chains.</td>
+  </tr>
+  <tr>
+    <td>[[R Tree Index]]</td>
+    <td>Fast Geospatial Queries</td>
   </tr>
   <tr>
     <td><a href="https://github.com/yapstudios/YapDatabase/wiki/YapDatabaseCloudKit">CloudKit</a></td>
