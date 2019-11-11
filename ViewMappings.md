@@ -1,8 +1,6 @@
 *Mappings: Taking Views to the next level.*
 
-The `YapDatabaseViewMappings` class makes it easier to use [[Views]] in your app.
-
-They're an advanced tool, and require you to understand Views. But once you wrap your head around them, you'll discover they're oh-so-powerful !
+The `YapDatabaseViewMappings` class makes it easier to use [[Views]] in your app. Once you wrap your head around them, you'll discover they're oh-so-powerful !
 
 -   [Intro to Mappings](#intro_to_mappings)
 -   [Managing Mappings](#managing_mappings)
@@ -20,7 +18,7 @@ They're an advanced tool, and require you to understand Views. But once you wrap
 
 ## Intro to Mappings
 
-The collection/key/value component of the database is unordered. You can think of it as similar to an **Dictionary of Dictionaries**:
+The collection/key/value component of the database is unordered. You can think of it as similar to a **Dictionary of Dictionaries**:
 
 ```swift
 // If you imagine the database like this Dictionary of Dictionaries:
