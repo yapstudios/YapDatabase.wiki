@@ -114,6 +114,18 @@
     <td>Reducing disk IO and memory consumption.</td>
   </tr>
   <tr>
+    <td>[[ViewMappings]]</td>
+    <td>Take your View game to the next level.</td>
+  </tr>
+  <tr>
+    <td>[[ViewAnimations]]</td>
+    <td>Animate changes to your tableView or collectionView.</td>
+  </tr>
+  <tr>
+    <td>[[ViewInternals]]</td>
+    <td>Get a deeper understanding of how Views work internally.</td>
+  </tr>
+  <tr>
     <td>[[Encryption]]</td>
     <td>Easy whole-database encryption with SQLCipher and more.</td>
   </tr>
