@@ -237,7 +237,7 @@ Now let's look at what we need to do when we get a YapDatabaseModifiedNotificati
   // If the UI is a bit backed up, I may jump multiple commits.
   let notifications = dbConnection.beginLongLivedReadTransaction()
 
-  guard let mappings = self.mappings {
+  guard let mappings = self.mappings else {
     initializeMappings()
     self.tableView.reloadData()
     return
@@ -378,27 +378,6 @@ You're making a chat application, and you're designing the tableView for the ros
 You want the "available" and "away" sections to automatically get removed if they don't have any users in them. But you've decided you want the "offline" section to always be visible. In mappings terminology, the "available" and "away" sections are "dynamic", and the "offline" section is "static". Here's how you would configure this:
 
 ```swift
-override func viewDidLoad() {
-
-  // Freeze our connection for use on the main-thread.
-  // This gives us a stable data-source that won't change until we tell it to.
-  dbConnection.beginLongLivedReadTransaction()
-
-  // Initialize the mappings.
-  // Notice that we do this AFTER starting the long-lived transaction.
-  initializeMappings()
-  
-  // Register for notifications when the database changes.
-  // Our method will be invoked on the main-thread,
-  // and will allow us to move our stable data-source
-  // from our existing commit to an updated commit.
-  let nc = NotificationCenter.default
-  nc.addObserver( self,
-	      selector: #selector(self.yapDatabaseModified(notification:)),
-	          name: Notification.Name.YapDatabaseModified,
-	        object: nil)
-}
-
 func initializeMappings() {
   
   dbConnection.read {(transaction) in
