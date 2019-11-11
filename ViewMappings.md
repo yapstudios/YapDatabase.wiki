@@ -209,9 +209,7 @@ override func viewDidLoad() {
 func initializeMappings() {
   
   dbConnection.read {(transaction) in
-    guard
-      let _ = transaction.ext("myView") as? YapDatabaseViewTransaction
-    else {
+    guard let _ = transaction.ext("myView") as? YapDatabaseViewTransaction else {
       // The underlying View isn't ready yet.
       // Delay creating mappings until it's ready.
       return
@@ -381,9 +379,7 @@ You want the "available" and "away" sections to automatically get removed if the
 func initializeMappings() {
   
   dbConnection.read {(transaction) in
-    guard
-      let _ = transaction.ext("roster") as? YapDatabaseViewTransaction
-    else {
+    guard let _ = transaction.ext("roster") as? YapDatabaseViewTransaction else {
       // The underlying View isn't ready yet.
       // Delay creating mappings until it's ready.
       return
@@ -417,9 +413,7 @@ You have a view which sorts items by "sales rank". That is, the best selling ite
 func initializeMappings() {
   
   dbConnection.read {(transaction) in
-    guard
-      let _ = transaction.ext("salesRank") as? YapDatabaseViewTransaction
-    else {
+    guard let _ = transaction.ext("salesRank") as? YapDatabaseViewTransaction else {
       // The underlying View isn't ready yet.
       // Delay creating mappings until it's ready.
       return
@@ -470,15 +464,12 @@ A flexible range is similar to this. But easier to deal with. You can simply spe
 func initializeMappings() {
   
   dbConnection.read {(transaction) in
-    guard
-      let _ = transaction.ext("messages") as? YapDatabaseViewTransaction
-    else {
+    guard let _ = transaction.ext("messages") as? YapDatabaseViewTransaction else {
       // The underlying View isn't ready yet.
       // Delay creating mappings until it's ready.
       return
     }
     
-    // Setup and configure our mappings
     let groups = [conversationId]
     mappings = YapDatabaseViewMappings(groups: groups, view: "messages")
 
@@ -618,9 +609,7 @@ Here's all you need to do:
 func initializeMappings() {
   
   dbConnection.read {(transaction) in
-    guard
-      let _ = transaction.ext("SalesRank") as? YapDatabaseViewTransaction
-    else {
+    guard let _ = transaction.ext("SalesRank") as? YapDatabaseViewTransaction else {
       // The underlying View isn't ready yet.
       // Delay creating mappings until it's ready.
       return
