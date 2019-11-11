@@ -429,7 +429,7 @@ func initializeMappings() {
     mappings = YapDatabaseViewMappings(groups: groups, view: "salesRank")
 
     let rangeOptions = YapDatabaseViewRangeOptions.fixedRange(withLength: 20, offset: 0, from: .beginning)
-    mappings?setRangeOptions(rangeOptions, forGroup: "books")
+    mappings?.setRangeOptions(rangeOptions, forGroup: "books")
     
     // One-time initialization
     mappings?.update(with: transaction)
@@ -441,7 +441,7 @@ It's just as easy if you want the LAST 35 in a view:
 
 ```swift
 let rangeOptions = YapDatabaseViewRangeOptions.fixedRange(withLength: 35, offset: 0, from: .end)
-mappings?setRangeOptions(rangeOptions, forGroup: conversationId)
+mappings?.setRangeOptions(rangeOptions, forGroup: conversationId)
 ```
 
 Mappings will automatically handle the rest. This includes edge cases, such as when there are fewer items than the specified length. But, more importantly, it includes live updates. That is, the boiler-plate code for animating tableView/collectionView updates will just work.
@@ -503,7 +503,7 @@ func initializeMappings() {
 
 There are a few interesting things to notice in the code sample.
 
-First, the flexible range is "pinned" to the end. That is, it is configured to have offset=0 from the end.
+First, the flexible range is "pinned" to the end. That is, it's configured to have offset=0 from the end.
 
 Both fixed and flexible ranges allow you to pin the range to the beginning or end. Pinning a range to the end is convenient because it allows you to specify "what you want" without getting bogged down with the math.
 
@@ -522,7 +522,7 @@ mappings?.setRangeOptions(rangeOptions, forGroup: "books")
 
 The range is pinned to the end, but it has an offset of 25. So if there are 100 items, the range displays items 25-75. This is as expected. But what happens if an item it added to the end, such that there are now 101 items?
 
-Just as a flexible range can grow & shrink in length, its offset can grow and shrink. So a flexible range will keep the same items within its range by increasing the offset to 26. From a strict database perspective, this may seem a bit odd at first. But from a user interface perspective, its what you'd want to keep the UI consistent. The UI is displaying a certain subset of cells. We want it to continue displaying those cells even if items outside our range get added / deleted. In other words, the range stays put where you told it to be, which means the UI stays put where you told it to be.
+Just as a flexible range can grow & shrink in length, its offset can move up and down. So a flexible range will keep the same items within its range by increasing the offset to 26. From a strict database perspective, this may seem a bit odd at first. But from a user interface perspective, its what you'd want to keep the UI consistent. The UI is displaying a certain subset of cells. We want it to continue displaying those cells even if items outside our range get added / deleted. In other words, the range stays put where you told it to be, which means the UI stays put where you told it to be.
 
 &nbsp;
 
