@@ -594,72 +594,88 @@ If the answer is NO (either because they're not needed, or because you already h
 
 In order to optimize database access, the YapDatabaseRelationship extension performs its node deletion processing just before the commit. That is, after all the code in your transaction block has finished. For example:
 
-```objective-c
-[databaseConnection readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
+```swift
+dbConnection.readWrite {(transaction) in
     
-    Player *player = [transaction objectForKey:playerId inCollection:@"players"];
-    NSString *avatarId = player.avatarKey;
+  guard let player = transaction.object(forKey: playerId, inCollection: "players") as? Player else {
+    return
+  }
+  let avatarId = player.avatarKey
 
-    // (player) ----------> (avatar)
-    //           @"avatar",[YDB_DeleteDestinationIfSourceDeleted]
-    
-    [transaction removeObjectForKey:playerId inCollection:@"players"];
+  // (player) ----------> (avatar)
+  //           "avatar",[.deleteDestinationIfSourceDeleted]
+  
+  transaction.removeObject(forKey: playerId, inCollection: "players")
 
-    BOOL huh = [transaction hasObjectForKey:avatarId inCollection:@"avatars"];
-    // huh == YES !!!
-    // Why?
-    // Because the YapDatabaseRelationship extension runs the node deletion processing at the very end
-    // of this transaction, after our code has run.
-}];
+  let exists = transaction.hasObject(forKey: avatarId, inCollection: "avatars")
+  // exists == true !!!
+  // But why?
+  // Because the YapDatabaseRelationship extension runs the node deletion
+  // processing at the very end of this transaction, after our code has run.
+}
 
-[databaseConnection readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
+dbConnection.readWrite {(transaction) in
 
-    BOOL iSee = [transaction hasObjectForKey:avatarId inCollection:@"avatars"];
-    // iSee == NO
-    // Because the avatar was deleted in accordance with the nodeDeleteRules of the edge.
-}];
+  let exists = transaction.hasObject(forKey: avatarId, inCollection: "avatars")
+  // exists == false
+  // Because the avatar was deleted in accordance with the\
+  // nodeDeleteRules of the edge.
+}
 ```
 
 This optimization allows the extension to optimize cache access, and also allows it to skip deletion attempts on objects that you manually delete. For example, if you manually delete both the player and related avatar, the extension will see this, and then knows it only needs to remove the edge from the database.
 
 However, you can manually invoke the 'flush' method to force the extension to run all its processing code. This may be useful when testing to ensure everything is getting deleted properly.
 
-```objective-c
-[databaseConnection readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
-    
-    Player *player = [transaction objectForKey:playerId inCollection:@"players"];
-    NSString *avatarId = player.avatarKey;
+```swift
+dbConnection.readWrite {(transaction) in
+  
+  guard let player = transaction.object(forKey: playerId, inCollection: "players") as? Player else {
+    return
+  }
+  let avatarId = player.avatarKey
 
-    // (player) ----------> (avatar)
-    //           @"avatar",[YDB_DeleteSourceIfDestinationDeleted]
-    
-    [transaction removeObjectForKey:playerId inCollection:@"players"];
+  // (player) ----------> (avatar)
+  //           "avatar",[.deleteSourceIfDestinationDeleted]
+  
+  transaction.removeObject(forKey: playerId, inCollection: "players")
 
-    [[transaction ext:@"relationships"] flush]; // run node deletion processing now
+  if let relationshipTransaction = transaction.ext("relationships") as? YapDatabaseRelationshipTransaction {
+    relationshipTransaction.flush() // run node deletion processing now
+  }
 
-    BOOL iSee = [transaction hasObjectForKey:avatarId inCollection:@"avatars"];
-    // iSee == NO
-    // Because the avatar was deleted in accordance with the nodeDeleteRules of the edge.
-}];
+  let exists = transaction.hasObject(forKey: avatarId, inCollection: "avatars")
+  // exists == false
+  // Because the avatar was deleted in accordance with the
+  // nodeDeleteRules of the edge.
+}
 ```
 
 One other thing to note about delayed graph processing: It allows to you create edges to nodes that don't exist yet. For example:
 
-```objective-c
-[databaseConnection readWriteWithTransaction:^(YapDatabaseReadWriteTransaction *transaction){
-    
-    // Add the player to the database
-    [transaction setObject:player forKey:player.playerId inCollection:@"players"];
-    
-    // At the point that we add the object to the database above,
-    // the relationships extension will automatically query the player object for its edges.
-    // Now, at this point, it will return an edge that points to the avatar.
-    // But we haven't added the avatar to the database yet. Is that OK?
-    // The answer is YES. Because the extension will wait until our transaction completes before
-    // requiring the edge node actually exists.
-    // So as long as we also add the avatar during this transaction, everything works fine.
-    
-    [transaction setObject:avatar forKey:avatarId inCollection:@"avatars"];
-}];
+```swift
+dbConnection.readWrite {(transaction) in
+
+  let edge = 
+    YapDatabaseRelationshipEdge(name: "avatar"
+                           sourceKey: player.playerId
+                          collection: "players"
+                      destinationKey: player.playerId
+                          collection: "avatars"
+                     nodeDeleteRules: [.deleteDestinationIfSourceDeleted])
+
+  if let relationshipTransaction = transaction.ext("relationships") as? YapDatabaseRelationshipTransaction {
+    relationshipTransaction.add(edge)
+  }
+  
+  // We're adding the edge BEFORE we're adding the dstNode...
+  // Is that OK?
+  // The answer is YES. Because the extension will wait until our transaction
+  // completes before requiring the edge node actually exists.
+  // So as long as we also add the avatar during this transaction,
+  // everything works fine.
+  
+  transaction.setObject(playerAvatar, forKey: player.playerId inCollection: "avatars")
+}
 ```
 
