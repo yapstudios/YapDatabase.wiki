@@ -209,6 +209,7 @@ override func viewDidLoad() {
 func initializeMappings() {
   
   dbConnection.read {(transaction) in
+    
     guard let _ = transaction.ext("myView") as? YapDatabaseViewTransaction else {
       // The underlying View isn't ready yet.
       // Delay creating mappings until it's ready.
@@ -379,6 +380,7 @@ You want the "available" and "away" sections to automatically get removed if the
 func initializeMappings() {
   
   dbConnection.read {(transaction) in
+    
     guard let _ = transaction.ext("roster") as? YapDatabaseViewTransaction else {
       // The underlying View isn't ready yet.
       // Delay creating mappings until it's ready.
@@ -413,6 +415,7 @@ You have a view which sorts items by "sales rank". That is, the best selling ite
 func initializeMappings() {
   
   dbConnection.read {(transaction) in
+    
     guard let _ = transaction.ext("salesRank") as? YapDatabaseViewTransaction else {
       // The underlying View isn't ready yet.
       // Delay creating mappings until it's ready.
@@ -464,6 +467,7 @@ A flexible range is similar to this. But easier to deal with. You can simply spe
 func initializeMappings() {
   
   dbConnection.read {(transaction) in
+    
     guard let _ = transaction.ext("messages") as? YapDatabaseViewTransaction else {
       // The underlying View isn't ready yet.
       // Delay creating mappings until it's ready.
@@ -547,9 +551,8 @@ You can actually tell the mappings object that you have such dependencies. And i
 func initializeMappings() {
   
   dbConnection.read {(transaction) in
-    guard
-      let _ = transaction.ext("messages") as? YapDatabaseViewTransaction
-    else {
+    
+    guard let _ = transaction.ext("messages") as? YapDatabaseViewTransaction else {
       // The underlying View isn't ready yet.
       // Delay creating mappings until it's ready.
       return
@@ -609,6 +612,7 @@ Here's all you need to do:
 func initializeMappings() {
   
   dbConnection.read {(transaction) in
+    
     guard let _ = transaction.ext("SalesRank") as? YapDatabaseViewTransaction else {
       // The underlying View isn't ready yet.
       // Delay creating mappings until it's ready.
