@@ -1,108 +1,140 @@
 _There's an extension for that._
 
-A key/value database, in and of itself, is not all that flexible. There are times when you need to find items based on criteria other than the key. And there are times when you may need to perform calculations across a number of items, such as a 'sum' or 'avg'. That's where secondary indexes come in. A secondary index gives you access to the SQL tools you're used to. This allows you to create indexes on important properties, and then query those indexes to find the item(s) you need, or perform aggregate calculations.
+A collection/key/value database has limitations. That's why YapDatabase comes with a full suite of extensions.
 
-## Extension options
+&nbsp;
 
-There are multiple extensions that come with YapDatabase. It's important to understand what's available so that you can pick the best extension for the job. In particular, there is some overlap in functionality between each of these extensions:
+## Multiple options
 
-- Secondary Indexes
-- [Views](https://github.com/yaptv/YapDatabase/wiki/Views)
-- [Full Text Search](https://github.com/yaptv/YapDatabase/wiki/Full-Text-Search)
+There's some overlap in functionality between each of these extensions:
 
-For example, you could use a secondary index to index strings, and then perform searches on them. This is fine if you're searching for full & exact matches. But if you're doing google style searching for terms and such, then the FullTextSearch extension is better suited to your needs.
+- A [view](https://github.com/yaptv/YapDatabase/wiki/Views) allows you to specify something akin to a SELECT clause, and gives you a sorted subset of your items. This makes it perfect for acting as the datasource for a table. Or any other kind of SELECT type query you need to access on a regular basis. Further, the view automatically updates as the database changes, and also pumps out change-sets which can be used to animate changes to a tableView.
+- A **secondary index** gives you one or more indexes in SQLite, which can then be queried directly to find or enumerate matching items. This is appropriate when you need to regularly search for items based on certain criteria.
+- And [full text search](https://github.com/yaptv/YapDatabase/wiki/Full-Text-Search) works best when you're doing google-style searching for terms and such.
 
-In a similar manner, there is overlap between views and secondary indexes. And this is important to understand:
+Your specific use cases will dictate which extension is a better match for your needs. Keep in mind that you can use multiple extensions simultaneously. In fact, you can have multiple views and multiple secondary indexes. So you can make these decisions on a per-need basis.
 
-- A view allows you to specify something similar to a SELECT clause (but with blocks), and gives you a sorted subset of your items. This makes it perfect for acting as the datasource for a table. Or any other kind of SELECT type query you need to access on a regular basis. Further, the view automatically updates as the database changes, and also pumps out change-sets which can be used to animate changes to a tableView.
 
-- A secondary index gives you one or more indexes in SQLite, which can then be queried directly to find or enumerate matching items.
 
-Your specific use cases will dictate which extension is a better match for your needs. Keep in mind that you can use both extensions simultaneously. In fact, you can have multiple views and multiple secondary indexes. So you can make these decisions on a per-need basis.
+*If all you have is a hammer, everything looks like a nail.*
 
 A word to the wise:<br/>
-**If you're wanting to use YapDatabase as a datasource for a tableView/collectionView, then you should likely be using [Views](https://github.com/yaptv/YapDatabase/wiki/Views).** Many people who are new to YapDatabase (but familiar with SQL) are quick to start using secondary indexes for just about everything. But Views were explicitly designed to help you drive a tableView/collectionView. In fact, they even help you drive animations! I know it's a new concept, and the wiki page is long (tl;dr)... but using YapDatabase without understanding Views is like riding a bike without knowing how to shift gears. So take a moment to learn about Views. I promise that YapDatabase is going to seem much more powerful & flexible once you learn how Views work.
+**If you're wanting to use YapDatabase as a datasource for a tableView/collectionView, then you should likely be using [Views](https://github.com/yaptv/YapDatabase/wiki/Views).** Many people who are new to YapDatabase (but familiar with SQL) are quick to start using secondary indexes for just about everything. But Views were explicitly designed to help you drive a tableView/collectionView. In fact, they even help you drive animations! I know it's a new concept, and there's a lot to learn... but using YapDatabase without understanding Views is like riding a bike without knowing how to shift gears. So take a moment to learn about Views. I promise that YapDatabase is going to seem much more powerful & flexible once you learn how Views work.
 
-## Understanding extensions
-
-Extensions work seamlessly behind the scenes. You don't have to change the way you write objects to the database. Extensions automatically take part in the transaction architecture, and automatically update themselves as you make changes to the database.
-
-The end result is that your extensions can come and go with ease. You can change your extensions around every build-and-go as you're developing. But the objects in your database stay the same. And, just as important, the code you have that inserts, deletes & updates objects in the database can stay the same.
-
-For a deeper understanding of the extensions architecture, see the [Extensions](https://github.com/yaptv/YapDatabase/wiki/Extensions) article.
+&nbsp;
 
 ## Creating secondary indexes
 
-The secondary index extension works by creating one or more indexes within SQLite. But one of the nice things about secondary indexes in YapDatabase is that you can create these indexes on only a subset of your data. So if you have a million items in your database, but only a thousand employee objects, you could create a secondary index on employee.salary & employee.department, and only incur the overhead of an index with 1,000 entries.
+The first step is to identify the properties you'd like to index. These translate into column names and column types.
 
-The first step in creating a secondary index is to identify the properties you'd like to index. These translate into column names and column types.
-
-```objective-c
-#import "YapDatabaseSecondaryIndex.h"
-
-YapDatabaseSecondaryIndexSetup *setup = [[YapDatabaseSecondaryIndexSetup alloc] init];
-[setup addColumn:@"department" withType:YapDatabaseSecondaryIndexTypeText];
-[setup addColumn:@"salary" withType:YapDatabaseSecondaryIndexTypeReal];
+```swift
+let setup = YapDatabaseSecondaryIndexSetup()
+setup.addColumn("department", with: .text)
+setup.addColumn("salary", with: .real)
 ```
 
-The column types are used to specify what type of data is being indexed. And the column names can be anything you choose.
+The column names can be anything you choose. And the column types are used to specify what type of data is being indexed. 
 
 The next step is to create a block which will extract the index information for a given row in the database.
 
-```objective-c
-YapDatabaseSecondaryIndexHandler *handler =
-  [YapDatabaseSecondaryIndexHandler withObjectBlock:
-  ^(YapDatabaseReadTransaction *transaction, NSMutableDictionary *dict, NSString *collection, NSString *key, id object)
-{
-    if ([object isKindOfClass:[Employee class]])
-    {
-        Employee *employee = (Employee *)object;
-        
-        dict[@"department"] = employee.department;
-        dict[@"salary"] = @(employee.salary);
-    }
-    else
-    {
-        // Don't need to index this item.
-        // So we simply don't add anything to the dict.
-    }
-}];
+```swift
+let handler: YapDatabaseSecondaryIndexHandler =
+  YapDatabaseSecondaryIndexHandler.withObjectBlock {
+  (transaction, dict, collection, key, object: Any) in
+
+  // Just add the proper key/vales to the given dictionary.
+  
+  if let employee = object as? Employee {
+    dict["department"] = employee.department
+    dict["salary"] = employee.salary
+  }
+  else {
+    // Don't need to index this item.
+    // So we simply don't add anything to the dict.
+  }
+}
 ```
 
-The first parameter to the block is a mutable dictionary. Just add the proper fields into the dictionary. In the example above, employee.department is a string. This matches the department column and type we specified. And employee.salary is a float or double. This matches the salary column and type we specified. (Of course we wrap it in NSNumber to stuff it in the dictionary.)
+In the example above, employee.department is a string, and employee.salary is a float or double. This matches the columns and types we specified.
 
-The other parameters to the block correspond to the row in the database. In this example we just needed the object. But it's also possible to index information in the metadata as well.
+The other parameters to the block correspond a particular row in the database.
 
-Next we create the secondary index instance by feeding it all the configuration from above.
+Finally, we create the secondary index instance by feeding it all the configuration from above. And then we plug the extension into the database system.
 
-```objective-c
-YapDatabaseSecondaryIndex *secondaryIndex =
-    [[YapDatabaseSecondaryIndex alloc] initWithSetup:setup handler:handler];
+```swift
+// The 'versionTag' is a string that tells the SecondaryIndex if you've
+// made changes to the handler since last app launch.
+// If the versionTag hasn't changed, the SecondaryIndex doesn't need to do anything.
+// But if the versionTag HAS changed, the SecondaryIndex will automatically re-populate
+// itself. That is, it will:
+// - flush its internal tables
+// - enumerate the database, and invoke your handler block to see
+//   if the row should be indexed
+// 
+// In other words, if you make changes to your handler code,
+// then just change your versionTag, and the extension will do the right thing.
+// 
+let versionTag = "2019-05-20" // <= change me if you modify handler
+
+let options = YapDatabaseSecondaryIndexOptions()
+// You can optionally limit the collections your extension uses.
+// For example, if your SecondaryIndex will only contain items from a few collections,
+// (say "Foo" & "Bar"), then you can specify a whitelist of collections:
+/*
+let whitelist = Set(["Foo", "Bar"])
+options.allowedCollections = YapWhitelistBlacklist(whitelist: whitelist)
+*/
+// What you're saying here is:
+//   My View will ONLY include items from collections 'Foo' & 'Bar'.
+//   So if you see rows in other collections, just act as if you invoked my
+//   handler, and it returned an empty dictionary.
+//   But don't actually bother invoking my handler.
+// 
+// This is most helpful when you're:
+// - creating a secondary index for the first time
+// - OR re-populating a secondary index due to a versionTag change
+// - AND the database has a LOT of item in it
+// - AND you're indexing a small subset of the entire database
+// 
+// This allows the extension to enumerate a small subset of the database
+// when initializing or re-populating.
+
+let secondaryIndex =
+  YapDatabaseSecondaryIndex(setup: setup,
+                          handler: handler,
+                       versionTag: versionTag,
+                          options: options)
+
+let extName = "idx" // <= Name we will use to access this extension
+database.asyncRegister(secondaryIndex, withName: extName) {(ready) in
+			
+  if !ready {
+    print("Error registering \(extName) !!!")
+  }
+}
 ```
 
-And lastly we need to plug the extension into the database system.
+Once plugged in, the extension will be available to use, and will automatically update itself.
 
-```objective-c
-[database registerExtension:secondaryIndex withName:@"idx"];
-```
+One of the nice things about secondary indexes in YapDatabase is that you can create these indexes on only a subset of your data. So if you have a million items in your database, but only a thousand employee objects, you could create a secondary index as above, and only incur the overhead of an index with 1,000 entries.
 
-Once plugged in, the extension will be available to use, and will automatically update itself. Remember that you can register extensions, and unregister extensions at any time. So extensions that you use on a regular basis should be registered on every app launch, as part of the database setup code. Otherwise you can bring up extensions on-the-fly as you're running the app.
-
-For more information about registering & unregistering extensions, see the [Extensions](https://github.com/yaptv/YapDatabase/wiki/Extensions) article.
+&nbsp;
 
 ## Using secondary indexes
 
 Once you've setup your secondary index, you can access it from within any transaction. For example:
 
-```objective-c
-[connection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
+```swift
+dbConnection.read {(transaction) in
 
-    YapDatabaseQuery *query = [YapDatabaseQuery queryWithFormat:@"WHERE salary >= 100000"];
-    [[transaction ext:@"idx"] enumerateKeysMatchingQuery:query usingBlock:^(NSString *collection, NSString *key, BOOL *stop) {
-        
-        // ...
-    }];
-}];
+  if let idxTransaction = transaction.ext("idx") as? YapDatabaseSecondaryIndexTransaction {
+  
+    let query = YapDatabaseQuery(string:"WHERE salary >= 10000")
+    idxTransaction.iterateKeys(matching: query) {(collection, key, stop) in
+      // ...
+    }
+  }
+}
 ```
 
 There are two steps to using a secondary index:
@@ -115,35 +147,51 @@ There are 2 types of queries:
   - standard queries (in which you want to enumerate a set results)
   - aggregate queries (in which you want to perform a calculation, like a sum, and get a result)
 
+&nbsp;
+
 ## Standard Queries
 
-For standard queries, you skip the SELECT clause. That is, your query will be automatically prepended with the proper SELECT clause that matches the enumerate method you call. In the example above we used ```enumerateKeysMatchingQuery:```, so the full query looks something akin to this:
+For standard queries, you skip the SELECT clause. That is, your query will be automatically prepended with the proper SELECT clause:
 
+```swift
+// You provide this:
+let query = YapDatabaseQuery(string: "WHERE salary >= ?", parameters: [min])
+
+// It prepends this:
+let prefix = "SELECT * FROM 'properTableNameHere' "
 ```
-// You provide "WHERE salary >= 100000"
-// You invoke 'enumerateKeysMatchingQuery'
-// It automatically prepends "SELECT key FROM database" in order to get:
 
-SELECT key FROM database WHERE salary >= 100000
+And then the iterate method handles stepping over the results and invoking the given block.
+
+You can iterate over whatever components of the row you want:
+
+```swift
+dbConnection.read {(transaction) in
+
+  guard let idxTransaction = transaction.ext("idx") as? YapDatabaseSecondaryIndexTransaction else {
+    return
+  }
+  
+  let query = YapDatabaseQuery(string: "WHERE department = ? ORDER by salary DESC", parameters: [department])
+
+  // if you only need the (collection, key) tuples:
+  idxTransaction.iterateKeys(matching: query) {(collection, key, stop) in
+    
+  }
+  
+  // if you want the object:
+  idxTransaction.iterateKeysAndObjects(matching: query) {(collection, key, obj, stop) in
+    if let employee = obj as? Employe {/*...*/}
+  }
+  
+  // if you want the entire row:
+  idxTransaction.iterateRows(matching: query) {(collection, key, obj, metadata, stop) in
+    if let employee = obj as? Employe {/*...*/}
+  }
+}
 ```
 
-And then the enumerate method handles stepping over the results and invoking the given block.
-
-You can enumerate over whatever components of the row you want. Such as the keys and objects:
-
-```objective-c
-[connection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
-		
-    YapDatabaseQuery *query =
-        [YapDatabaseQuery queryWithFormat:@"WHERE department = ? ORDER by salary DESC", department];
-
-    [[transaction ext:@"idx"] enumerateKeysAndObjectsMatchingQuery:query
-                                                        usingBlock:^(NSString *collection, NSString *key, id object, BOOL *stop) {
-        Employee *employee = (Employee *)object;
-        // ...
-    }];
-}];
-```
+&nbsp;
 
 ## Aggregate Queries
 
@@ -159,52 +207,64 @@ https://www.sqlite.org/lang_aggfunc.html
 
 Creating an aggregate query is almost identical to creating a standard query. The only difference being that you also supply the aggregate function you wish to use. Such as "SUM(salary)".
 
-```objective-c
-[connection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
+```swift
+dbConnection.read {(transaction) in
 
-    // Figure out how much the "marketing" department is costing the business
+  guard let idxTransaction = transaction.ext("idx") as? YapDatabaseSecondaryIndexTransaction else {
+    return
+  }
+  
+  // Figure out how much the "marketing" department is costing the business
 
-    YapDatabaseQuery *query = [YapDatabaseQuery queryWithAggregateFunction:@"SUM(salary)"
-                                                                    format:@"WHERE department = ?", @"marketing"];
-    NSNumber *cost = [[transaction ext:@"idx"] performAggregateQuery:query];
-}];
+  let query =
+    YapDatabaseQuery(aggregateFunction: "SUM(salary)",
+                                string: "WHERE department = ?",
+                            parameters: ["marketing"])
+  
+  let cost = idxTransaction.performAggregateQuery(query)
+}
 ```
+
+&nbsp;
 
 ## Query Parameters
 
 YapDatabaseQuery supports query parameters. This works in almost the exact same way as it does in SQLite:
 
-```objective-c
-[connection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
+```swift
+dbConnection.read {(transaction) in
 
-    YapDatabaseQuery *query = nil;
+  guard let idxTransaction = transaction.ext("idx") as? YapDatabaseSecondaryIndexTransaction else {
+    return
+  }
+  
+  // Find 28% federal tax bracket employees:
 
-    // Find 28% federal tax bracket employees:
+  let minSalary =  87_850
+  let maxSalary = 183_250
 
-    double minSalary =  87850;
-    double maxSalary = 183250;
-
-    query = [YapDatabaseQuery queryWithFormat:@"WHERE salary > ? AND salary <= ?",
-                                                    @(minSalary), @(maxSalary)];
-    [[transaction ext:@"idx"] enumerateKeysMatchingQuery:query usingBlock:^(NSString *collection, NSString *key, BOOL *stop) {
+  var query =
+    YapDatabaseQuery(string: "WHERE salary > ? AND salary <= ?",
+                 parameters: [minSalary, maxSalary])
     
-        // ...
-    }];
+  idxTransaction.iterateKeys(matching: query) {(collection, key, stop) in
+    // ...
+  }
 
-    // Find engineers in the 28% federal tax bracket
+  // Find engineers in the 28% federal tax bracket
 
-    NSString *department = @"engineering";
+  let department = @"engineering";
 
-    query = [YapDatabaseQuery queryWithFormat:@"WHERE salary > ? AND salary <= ? AND department == ?",
-                                                    @(minSalary), @(maxSalary), department];
-    [[transaction ext:@"idx"] enumerateKeysMatchingQuery:query usingBlock:^(NSString *collection, NSString *key, BOOL *stop) {
-
-        // ...
-    }];
-}];
+  query =
+    YapDatabaseQuery(string: "WHERE salary > ? AND salary <= ? AND department == ?",
+                 parameters: [minSalary, maxSalary, department])
+  
+  idxTransaction.iterateKeys(matching: query) {(collection, key, stop) in
+    // ...
+  }
+}
 ```
 
-All the same rules that apply to query syntax in SQLite apply here. The primary difference is:
-- All query parameters need to be objective-c objects (so just wrap numbers in NSNumber)
+All the same rules that apply to query syntax in SQLite apply here.
 
-You're highly encouraged to use query parameters. That is, specifying '?' for a value, and then passing the value separately (as above). Doing so means you don't have to worry about escaping strings, and other such caveats. But also because there's an overhead to compile the query string you pass into an executable routine by the sqlite engine. The YapDatabase layer uses some caching optimizations to skip this overhead when you use the same query string multiple times. That is, if the query string doesn't change, then the YapDatabase layer can better optimize automatically for you. Thus using query parameters means the query string remains the same, even when you pass different values.
+**You're highly encouraged to use query parameters.** That is, specifying '?' for a value, and then passing the value separately (as above). Doing so means you don't have to worry about escaping strings, and other such caveats. But also because there's an overhead to compile the query string you pass into an executable routine by the sqlite engine. The YapDatabase layer uses some caching optimizations to skip this overhead when you use the same query string multiple times. That is, if the query string doesn't change, then the YapDatabase layer can better optimize automatically for you. Thus using query parameters means the query string remains the same, even when you pass different values.

@@ -139,12 +139,13 @@
   </tr>
 </table>
 
-<p>&nbsp;</p>
-***
+&nbsp;
+
 **Looking for version history?** See the **[[Changelog]]**.
 
 ***
-**Still got questions?** Try the **[YapDatabase Mailing List](https://groups.google.com/forum/#!forum/yapdatabase)**.
+**Still have questions?** Try the **[YapDatabase Mailing List](https://groups.google.com/forum/#!forum/yapdatabase)**.
+
 ***
 Love the project? Wanna buy me a ☕️&nbsp;&nbsp;? (or a 🍺&nbsp;&nbsp;😀&nbsp;):
 
