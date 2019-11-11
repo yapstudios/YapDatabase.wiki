@@ -201,9 +201,9 @@ override func viewDidLoad() {
   // our existing commit to an updated commit.
   let nc = NotificationCenter.default
   nc.addObserver( self,
-	      selector: #selector(self.yapDatabaseModified(notification:)),
-	          name: Notification.Name.YapDatabaseModified,
-	        object: nil)
+        selector: #selector(self.yapDatabaseModified(notification:)),
+            name: Notification.Name.YapDatabaseModified,
+          object: nil)
 }
 
 func initializeMappings() {
@@ -217,8 +217,6 @@ func initializeMappings() {
       return
     }
     
-    // The view may have a whole bunch of groups.
-    // In this example, we just want to look at a single group (1 section).
     let groups = ["bond movies", "bond actors"]
     mappings = YapDatabaseViewMappings(groups:groups, view:"myView")
     
