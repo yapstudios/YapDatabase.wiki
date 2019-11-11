@@ -10,15 +10,14 @@ The YapDatabaseRelationship extension allows you to create a "relationship" betw
 - [Relationships with files](#relationships_with_files)
   - [Example 1: Parent -> file (one-to-one)](#parent_file_relationship)
   - [Example 2: Reference counting a file](#reference_counting_a_file)
+- [Getting Started](#getting_started)
 - [Edge creation](#edge_creation)
   - [Manual edge creation](#manual_edge_creation)
   - [YapDatabaseRelationshipNode protocol](#yapdatabaserelationshipnode_protocol)
-  - [Pros & Cons](#pros_cons)
-- [Notify](#notify)
 - [Querying for edges](#querying_for_edges)
+- [Notify](#notify)
 - [Differences with Core Data](#differences_with_core_data)
 - [Graph Processing](#graph_processing)
-- [Notes](#notes)
 
 &nbsp;
 
@@ -233,16 +232,37 @@ IMPORTANT: **The relationship extension does NOT monitor the filesystem.** So yo
 
 &nbsp;
 
+<a name="getting_started"/>
+
+## Getting Started
+
+Just register the relationship extension after initializing your database:
+
+```swift
+let ext = YapDatabaseRelationship()
+
+let extName = "relationships"
+database.asyncRegister(ext, withName: extName) {(ready) in
+  if !ready {
+    print("Error registering extension: \(extName)")
+  }
+}
+```
+
+&nbsp;
+
 <a name="edge_creation"/>
 
 ## Edge creation
 
 There are two ways in which you can create an edge:
 
-1. Manually add the edge by invoking a method of YapDatabaseRelationship
-2. Implement the YapDatabaseRelationshipNode protocol for some of your objects
+1. **Manually** add the edge by invoking a method of YapDatabaseRelationship
+2. Implement the **YapDatabaseRelationshipNode protocol** for your classes/structs
 
-Multiple ways exist for convenience. You can use either. In fact, you can use both at the same time. So perhaps it's easier to manually add edgeA, but easier to use the YapDatabaseRelationshipNode protocol for edgeB. No problem.
+Multiple ways exist for convenience. You can use either. Or you can use both.
+
+&nbsp;
 
 <a name="manual_edge_creation"/>
 
@@ -250,217 +270,167 @@ Multiple ways exist for convenience. You can use either. In fact, you can use bo
 
 There are methods to add & remove edges in YapDatabaseRelationshipTransaction:
 
-```objective-c
-@interface YapDatabaseRelationshipTransaction (ReadWrite)
+```swift
+class YapDatabaseRelationshipTransaction {
 
-- (void)addEdge:(YapDatabaseRelationshipEdge *)edge;
+  func add(_ edge: YapDatabaseRelationshipEdge)
 
-- (void)removeEdge:(YapDatabaseRelationshipEdge *)edge withProcessing:(YDB_NotifyReason)reason;
-- (void)removeEdgeWithName:(NSString *)edgeName
-                 sourceKey:(NSString *)sourceKey
-                collection:(NSString *)sourceCollection
-            destinationKey:(NSString *)destinationKey
-                collection:(NSString *)destinationCollection
-            withProcessing:(YDB_NotifyReason)reason;
+  func remove(_ edge: YapDatabaseRelationshipEdge,
+              withProcessing reason: YDB_NotifyReason)
 
+  func removeEdge(withName edgeName: String,
+                  sourceKey: String,
+                  collection sourceCollection: String?,
+                  destinationKey: String,
+                  collection destinationCollection: String?,
+                  withProcessing reason: YDB_NotifyReason)
 
-// ...
-```
-
-And the YapDatabaseRelationshipEdge class has a rather straight-forward interface:
-
-```objective-c
-@interface YapDatabaseRelationshipEdge : NSObject <NSCoding, NSCopying>
-
-@property (nonatomic, copy, readonly) NSString *name;
-
-@property (nonatomic, copy, readonly) NSString *sourceKey;
-@property (nonatomic, copy, readonly) NSString *sourceCollection;
-
-@property (nonatomic, copy, readonly) NSString *destinationKey;
-@property (nonatomic, copy, readonly) NSString *destinationCollection;
-
-@property (nonatomic, assign, readonly) YDB_NodeDeleteRules nodeDeleteRules;
-
-// ...
+  // ...
+}
 ```
 
 For manual edge creation, you generally just add the edge at the same time you add the objects. For example:
 
-```objective-c
-[databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
+```swift
+dbConnection.asyncReadWrite {(transaction) in
 
-    [transaction setObject:newPlayer forKey:newPlayer.playerId inCollection:@"players"];
-    [transaction setObject:newPlayerAvatar forKey:newPlayer.playerId inCollection:@"avatars"];
+  transaction.setObject(newPlayer, forKey: newPlayer.playerId inCollection: "players")
+  transaction.setObject(newPlayerAvatar, forKey: newPlayer.playerId inCollection: "avatars")
 
-    YapDatabaseRelationshipEdge *edge = 
-      [YapDatabaseRelationshipEdge edgeWithName:@"avatar"
-                                      sourceKey:newPlayer.playerId
-                                     collection:@"players"
-                                 destinationKey:newPlayer.playerId
-                                     collection:@"avatars"
-                                nodeDeleteRules:YDB_DeleteDestinationIfSourceDeleted];
+  let edge = 
+    YapDatabaseRelationshipEdge(name: "avatar"
+                           sourceKey: newPlayer.playerId
+                          collection: "players"
+                      destinationKey: newPlayer.playerId
+                          collection: "avatars"
+                     nodeDeleteRules: [.deleteDestinationIfSourceDeleted])
 
-    [[transaction ext:@"relationships"] addEdge:edge];
-}];
+  if let relationshipTransaction = transaction.ext("relationships") as? YapDatabaseRelationshipTransaction {
+    relationshipTransaction.add(edge)
+  }
+}
 ```
+
+&nbsp;
 
 <a name="yapdatabaserelationshipnode_protocol"/>
 
 ### YapDatabaseRelationshipNode protocol
 
-Many key/value stores don't have any notion of relationships. Everything in the database has an explicit identifier (collection/key tuple), so if you want to specify a relationship between two objects, it's a rather straight-forward exercise to add it to your data model. For example, consider this "relationship":
+Most "relationships" are built into your data model:
 
-```objective-c
-@interface Song : NSObject <NSCoding>
-//...
-@property (nonatomic, copy, readwrite) NSString *albumId;
-@property (nonatomic, copy, readwrite) NSString *artistId;
-// ...
-@end
+```swift
+class Song: Codable {
+  // ...
+  let albumId: String
+  let artistId: String
+  // ...
+}
 ```
 
 Thus, given a song identifier, you can easily fetch the associated album & artist too:
 
-```objective-c
-[databaseConnection readWithBlock:(YapDatabaseReadTransaction *transaction){
-    Song *song = [transaction objectForKey:songId inCollection:@"songs"];
-    Album *album = [transaction objectForKey:song.albumId inCollection:@"albums"];
-    Artist *artist = [transaction objectForKey:song.artistId inCollection:@"artists"];
-}];
+```swift
+dbConnection.read {(transaction) in
+  
+  if let song = transaction.object(forKey: songId, inCollection: "songs") as? Song {
+    let album = transaction.object(forKey: song.albumId, inCollection: "albums") as? Album
+    let artist = transaction.object(forKey: song.artistId, inCollection: "artists")
+  }
+}
 ```
 
 The YapDatabaseRelationshipNode protocol builds atop this standard pattern. It allows you to keep your data structured in this standard style, and provides a hook for your objects to report back what relationship edges they want. For example, if we were implementing the Song object (from above):
 
-```objective-c
-@interface Song : NSObject <NSCoding, YapDatabaseRelationshipNode>
-//...
-@property (nonatomic, copy, readwrite) NSString *albumId;
-@property (nonatomic, copy, readwrite) NSString *artistId;
-// ...
-@end
+```swift
+class Song: Codable, YapDatabaseRelationshipNode // <= Add this
+  //...
+  let albumId: String
+  let artistId: String
+  // ...
 
-@implementation Song
-
-@synthesize albumId;
-@synthesize artistId;
-
-// This method gets automatically called when the object is inserted/updated in the database.
-- (NSArray *)yapDatabaseRelationshipEdges
-{
-    YapDatabaseRelationshipEdge *albumEdge =
-      [YapDatabaseRelationshipEdge edgeWithName:@"album"
-                                 destinationKey:albumId
-                                     collection:@"albums"
-                                nodeDeleteRules:YDB_DeleteDestinationIfAllSourcesDeleted | YDB_DeleteSourceIfDestinationDeleted];
+  // This function gets automatically called when
+  // the song is inserted/updated in the database.
+  func yapDatabaseRelationshipEdges() -> [YapDatabaseRelationshipEdge]? {
     
-    // YDB_DeleteDestinationIfAllSourcesDeleted:
-    //   automatically delete the album if all associated songs are deleted
-    // YDB_DeleteSourceIfDestinationDeleted
-    //   automatically delete this song if the album is deleted
+    let albumDeleteRules: YDB_NodeDeleteRules = [
+      // automatically delete the album if all associated songs are deleted
+      .deleteDestinationIfAllSourcesDeleted,
+      
+      // automatically delete this song if the album is deleted
+      .deleteSourceIfDestinationDeleted
+    ]
+    let albumEdge =
+      YapDatabaseRelationshipEdge(name: "album"
+                        destinationKey: albumId
+                            collection: "albums"
+                       nodeDeleteRules: albumDeleteRules)
     
-    YapDatabaseRelationshipEdge *artistEdge =
-      [YapDatabaseRelationshipEdge edgeWithName:@"artist"
-                                 destinationKey:artistId
-                                     collection:@"artists"
-                                nodeDeleteRules:YDB_DeleteDestinationIfAllSourcesDeleted | YDB_DeleteSourceIfDestinationDeleted];
-    
-    // YDB_DeleteDestinationIfAllSourcesDeleted:
-    //   automatically delete the artist if all associated songs are deleted
-    // YDB_DeleteSourceIfDestinationDeleted
-    //   automatically delete this song if the artist is deleted
+    let artistDeleteRules: YDB_NodeDeleteRules = [
+      // automatically delete the artist if all associated songs are deleted
+      .deleteDestinationIfAllSourcesDeleted,
+      
+      // automatically delete this song if the artist is deleted
+      .deleteSourceIfDestinationDeleted
+    ]
+    let artistEdge =
+      YapDatabaseRelationshipEdge(name: "artist"
+                        destinationKey: artistId
+                            collection: "artists"
+                       nodeDeleteRules: artistDeleteRules)
 
-    return @[ albumEdge, artistEdge ];
+    return [albumEdge, artistEdge]
+  }
 }
-
-@end
 ```
 
-The extension will invoke the 'yapDatabaseRelationshipEdges' method automatically. That is, if the object implements this method, then the extension will automatically invoke it when the object is first inserted into the database, and anytime the object is updated in the database. (I.E. When you invoke 'setObject:forKey:inCollection' or 'replaceObject:forKey:inCollection:'.)
+The extension will invoke `yapDatabaseRelationshipEdges()`  automatically:
 
-(It is also recommended that you explicitly mark the object class as conforming to the YapDatabaseRelationshipNode protocol.)
+-  when the object is first inserted into the database
+- and anytime the object is updated in the database
 
-<a name="pros_cons"/>
+(Ensure that your class/struct conforms to the `YapDatabaseRelationshipNode` protocol.)
 
-### Pros & Cons
+&nbsp;
 
-> Two different ways to create an edge? Which do I choose? How do I decide?
+<a name="querying_for_edges"/>
 
-Recall that you can use either technique. In fact, you can use both techniques simultaneously. So let's take a look at the pros & cons between the two techniques. This may help to reveal when you may prefer one technique to the other.
+## Querying for edges
 
-##### Manual edge management
+You can query the database to find particular edges using any combination of of the following:
 
-Manual edge management is simple & straight-forward. And it tends to work best when the relationship is also simple & straight-forward. In the example above, an edge was manually created from a Player object to the player's Avatar object. You may have noticed that the avatar used the same key as the player:
+- edge name
+- source node
+- destination node
 
-```objective-c
-[databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
+For example, if you wanted to find all phone numbers for a particular contact:
 
-    [transaction setObject:newPlayer forKey:newPlayer.playerId inCollection:@"players"];
-    [transaction setObject:newPlayerAvatar forKey:newPlayer.playerId inCollection:@"avatars"];
-
-// ...
+```swift
+var numbers: [PhoneNumber] = [];
+dbConnection.read {(transaction) in
+  
+  guard
+    let contact = transaction.object(forKey: contactId, inCollection: "contacts") as? Contact,
+    let relationshipTransaction = transaction.ext("relationships") as? YapDatabaseRelationshipTransaction
+  else {
+    return
+  }
+    
+  relationshipTransaction.enumerateEdges(withName: "number"
+                                        sourceKey: contactId
+                                       collection: "contacts") {
+    (edge, stop) in
+    
+    if let number = transaction.object(forKey: edge.destinationKey, inCollection: edge.destinationCollection) as? PhoneNumber {
+      numbers.append(number)
+    }
+  }
+}
 ```
 
-The situation is this: Every player has exactly 1 avatar. The key for the avatar is the same as the key for the player. (But the avatars are stored in a different collection.) A player might not have an avatar. In fact this is common for new players, who haven't set their avatar yet. This situation is automatically handled in code. If a database fetch for the avatar returns nil, then a standard placeholder avatar is used. And if an avatar is updated, this simply replaces the previously stored avatar.
+See YapDatabaseRelationshipTransaction.h for more enumerate methods. There are also similar versions of these methods if you just want to grab the edge count.
 
-So the Player object does not store an avatarId (not needed), and doesn't have any idea if an avatar exists (also not needed). Thus it may not be fitting to use the YapDatabaseRelationshipNode protocol within the Player object to create the edge. As for the avatar, this is actually just a UIImage. (Yes, you can directly store a UIImage in the database. UIImage conforms to the NSCoding protocol.) So we can't implement the YapDatabaseRelationshipNode protocol within the avatar class unless we do something goofy and undesirable like extend UIImage (if that's even possible), or create some kind of wrapper class.
-
-So this use case lends itself naturally to manual edge management. If/when we add the avatar for the user, we can simply add the edge at this point.
-
-But not all relationships are so simple...
-
-##### YapDatabaseRelationshipNode protocol
-
-The beauty of the YapDatabaseRelationshipNode protocol is that the code that creates the edges for you is intimately tied to your existing object model. In the example above, we had a Song object. And this object already had properties for the 'albumId' and 'artistId'. This means that you can use the YapDatabaseRelationshipNode protocol, implement the 'yapDatabaseRelationshipEdges' method within the Song object, and this code handles creating the proper edges for you everywhere. So if there are 10 different places in your code where a Song may get created and added to the database, you don't have to worry about each spot creating the proper edges too. That's automatically handled for you by the 'yapDatabaseRelationshipEdges' method.
-
-There are some other cool things that the YapDatabaseRelationshipNode protocol can do for you too.
-
-##### Simplified transition to relationship extension
-
-Perhaps you already have code that manually does the equivalent of an edge with nodeDeleteRules. That is, you have some logic where if something gets deleted, you check the database somehow, and calculate if something else should get deleted. Following from the example above, if a song gets deleted then you check the database to see if that was the last song in the album. And if so then you delete the album too. 
-
-Now you decide to switch to using the relationship extension. You'd like it to automatically handle these delete tasks for you. That way you can just delete the song, and the extension will automatically handle deleting the album (and artist) if needed. This will simplify your own code, and reduce your code size too. But how to make the transition? The database already has a bunch of songs in it... Which means edges need to be created for all these existing songs...
-
-The YapDatabaseRelationshipNode protocol (and YapDatabaseRelationship extension) can greatly simplify this task. When you first create and register the YapDatabaseRelationship extension, it will automatically populate its list of edges by invoking the 'yapDatabaseRelationshipEdges' methods on objects already in the database. That is, it will automatically enumerate your Song objects, and populate its list of edges. So you get this transition "for free". If you were using manual edge management, you'd have to write this populate code yourself.
-
-##### Edge updates
-
-What happens if the user edits the song information, and changes the artist?
-
-If using manual edge management, you will need to remove the old edge (song->oldArtist), and add the new edge (song->newArtist).
-
-> What happens when I manually remove the edge?
-
-You have control over how the relationship extension should handle a manually removed edge. That is, you can tell the relationship edge to act as if the source or destination node was deleted. This is done via the parameter passed to the removeEdge method(s):
-
-- YDB_EdgeDeleted            : Do nothing. Simply remove the edge from the database.
-- YDB_SourceNodeDeleted      : Act as if the source node was deleted.
-- YDB_DestinationNodeDeleted : Act as if the destination node was deleted.
-
-This allows you to tell the relationship extension whether or not to process the nodeDeleteRules of the edge. And, if so, in what manner.
-
-In other words, you can remove an edge, and tell the relationship extension to pretend the source node was deleted (for example), even if you didn't actually delete the source node. This allows you to execute the nodeDeleteRules that exist on an edge, without actually deleting the node.
-
-In this case, we'd want to use the YDB_SourceNodeDeleted option. That way the nodeDeleteRules will run as if the source node (song) was deleted, and delete the oldArtist if there are no other edges pointing to it.
-
-If using the YapDatabaseRelationshipNode protocol, you needn't do much. In fact, all you need to do is change the song.artistId property. Everything else is handled for you.
-
-```objective-c
-[databaseConnection readWriteWithBlock:^(YapDatabaseReadWriteTransaction *transaction){
-
-    Song *song = [transaction objectForKey:songId inCollection:@"songs"];
-    song.artistId = newArtistId;
-
-    [transaction setObject:song forKey:songId inCollection:@"songs"];
-    // At this point, the YapDatabaseRelationship extension will query the song for its edges.
-    // That is, it will invoke the yapDatabaseRelationshipEdges method.
-    // The updated song object will return a different set of edges than it did previously.
-    // The relationship extension will notice this change, delete the old edge,
-    // and add the new one automatically.
-}];
-```
-
-And when deleting the old edge (song->oldArtist), it will automatically run the nodeDeleteRules as if the source was deleted. Meaning it will "do the right thing" and delete the oldArtist if there were no other songs pointing to it.
+&nbsp;
 
 <a name="notify"/>
 
@@ -468,93 +438,63 @@ And when deleting the old edge (song->oldArtist), it will automatically run the 
 
 The YapDatabaseRelationshipNode protocol defines an optional method for being notified of a deleted edge:
 
-```objective-c
-- (nullable id)yapDatabaseRelationshipEdgeDeleted:(YapDatabaseRelationshipEdge *)edge
-                                       withReason:(YDB_NotifyReason)reason;
+```swift
+optional func yapDatabaseRelationshipEdgeDeleted(_ edge: YapDatabaseRelationshipEdge, with reason: YDB_NotifyReason) -> Any?
 ```
 
-This is designed to work with the ```YDB_NotifyIfSourceDeleted``` & ```YDB_NotifyIfDestinationDeleted``` flags, and can be used to implement weak relationships. (I.E. setting a property to nil when the item it references is deleted.)
+This is designed to work with the `.notifyIfSourceDeleted` & `.notifyIfDestinationDeleted` flags, and can be used to implement weak relationships. (i.e. setting a property to nil when the item it references is deleted.)
 
 Let's look at some example code (taken from Example #3 above):
 
-```objective-c
-@implementation Player
+```swift
+class Player: Codable, NSCopying, YapDatabaseRelationshipNode {
 
-@synthesize avatarID;
+  var avatarID: String?
 
-- (nullable NSArray<YapDatabaseRelationshipEdge *> *)yapDatabaseRelationshipEdges
-{
-    if (avatarID == nil) return nil;
-
-    YapDatabaseRelationshipEdge *edge = // (player) --> (avatar)
-      [YapDatabaseRelationshipEdge edgeWithName:@"avatar"
-                                 destinationKey:avatarID
-                                     collection:@"avatars"
-                                nodeDeleteRules:YDB_DeleteDestinationIfSourceDeleted | YDB_NotifyIfDestinationDeleted];
+  func yapDatabaseRelationshipEdges() -> [YapDatabaseRelationshipEdge]? {
     
-    // YDB_DeleteDestinationIfSourceDeleted:
-    //   automatically delete the avatar if the player is deleted
-    // YDB_NotifyIfDestinationDeleted
-    //   automatically invoke "notify method" (below) if only avatar is deleted
+    guard let avatarID = self.avatarID else {
+      return nil
+    }
 
-    return @[ edge ];
-}
+    let edgeDeleteRules: YDB_NodeDeleteRules = [
+      // automatically delete the avatar if the player is deleted
+      .deleteDestinationIfSourceDeleted,
+      
+      // automatically invoke "notify method" (below) if only avatar is deleted
+      .notifyIfDestinationDeleted
+    ]
+    let edge = // (player) --> (avatar)
+      YapDatabaseRelationshipEdge(name: "avatar"
+                        destinationKey: avatarID
+                            collection: "avatars"
+                       nodeDeleteRules: edgeDeleteRules)   
 
-- (nullable id)yapDatabaseRelationshipEdgeDeleted:(YapDatabaseRelationshipEdge *)edge
-                                       withReason:(YDB_NotifyReason)reason
-{
-    if ([edge.name isEqualToString:@"avatar"])
-    {
+    return [edge]
+  }
+  
+  func yapDatabaseRelationshipEdgeDeleted(_ edge: YapDatabaseRelationshipEdge, with reason: YDB_NotifyReason) -> Any? {
+    
+    if edge.name == "avatar" {
         // The "avatar" has been deleted.
         // Let's set the avatarID property to nil.
         
-        id copy = [self copy];
-        copy.avatarID = nil;
-
-        return copy;
+        let copy = self.copy() as! Player
+        copy.avatarID = nil
+        return copy
     }
+    
+    return nil
+  }
 
-    return nil;
 }
-
-@end
 ```
 
 If you return an object from the ```yapDatabaseRelationshipEdgeDeleted:withReason:``` method, then the returned object automatically replaces the previous object in the database. Specifically, the code invokes ```replaceObject:forKey:inCollection:```. I.E. the object is replaced, but any existing metadata remains as is.
 
 If you return nil, then your previous object remains as-is in the database.
 
-<a name="querying_for_edges"/>
-
-## Querying for edges
-
-You can query the database to find particular edges using any combination of of the following:
-- edge name
-- source node
-- destination node
-
-For example, if you wanted to find all phone numbers for a particular contact:
-
-```objective-c
-// Get the contact, and all phone numbers
-__block Contact *contact = nil;
-NSMutableArray *numbers = [NSMutableArray array];
-[databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
-    // Fetch the contact
-    contact = [transaction objectForKey:contactId inCollection:@"contacts"];
-    
-    // Fetch all the phone numbers for the contact
-    [[transaction ext:@"relationships"] enumerateEdgesWithName:@"number"
-                                                     sourceKey:contactId
-                                                    collection:@"contacts"
-                                                    usingBlock:^(YapDatabaseRelationshipEdge *edge, BOOL *stop){
-        PhoneNumber *number = [transaction objectForKey:edge.destinationKey inCollection:edge.destinationCollection];
-        [numbers addObject:number];
-    }];
-}];
-```
-
-See YapDatabaseRelationshipTransaction.h for more enumerate methods. There are also similar versions of these methods if you just want to grab the edge count.
+&nbsp;
 
 <a name="differences_with_core_data"/>
 
@@ -564,13 +504,13 @@ Since many developers are familiar with Core Data, it's instructive to point out
 
 In Core Data, you use the model editor to add a relationship to an entity. In doing so you specify what type of entity the relationship points to (it's class). And you are highly encouraged to create an inverse relationship. Which means editing the destination entity to point back to the source entity.
 
-Some people mistakenly translate this as two edges. One from the source to the destination. And another from the destination back to the source. This is a mistake.
+Some people, when migrating from Core Data to YapDatabase, decide they need 2 edges in YapDB. One from the source to the destination. And another from the destination back to the source. This is a mistake.
 
 **With YapDatabaseRelationship there's no need to create inverse edges.**
 
 Yes, the edge is "directional". But that doesn't mean anything. You can "traverse" the edge in either direction. So if you have the destination node, you can get the edge, and find the source node.
 
-Edges are directional so code can better index and optimize things. It makes it easier to run queries when edges are directional, and you can specify either the source or destination. And I think you'll find that directional edges fit nicely into your mental model of the data graph.
+Edges are directional to make them easier to use. It makes it easier to run queries when edges are directional, and you can specify either the source or destination. And I think you'll find that directional edges fit nicely into your mental model of the data graph.
 
 > But if I don't specify an inverse edge, then how do I specify the inverse delete rule?
 
@@ -586,79 +526,67 @@ To illustrate this concept, let's revisit some code from an example above. We we
 
 The code looked like this:
 
-```objective-c
-- (NSArray *)yapDatabaseRelationshipEdges
-{
-    YapDatabaseRelationshipEdge *albumEdge = // (artist) --> (album)
-      [YapDatabaseRelationshipEdge edgeWithName:@"album"
-                                 destinationKey:albumId
-                                     collection:@"albums"
-                                nodeDeleteRules:YDB_DeleteDestinationIfAllSourcesDeleted | YDB_DeleteSourceIfDestinationDeleted];
+```swift
+func yapDatabaseRelationshipEdges() -> [YapDatabaseRelationshipEdge]? {
+  
+  let albumDeleteRules: YDB_NodeDeleteRules = [
+    // automatically delete the album if all associated songs are deleted
+    .deleteDestinationIfAllSourcesDeleted,
     
-    // YDB_DeleteDestinationIfAllSourcesDeleted:
-    //   automatically delete the album if all associated songs are deleted
-    // YDB_DeleteSourceIfDestinationDeleted
-    //   automatically delete this song if the album is deleted
-    
-    // ...
-
-    return @[ albumEdge, artistEdge ];
+    // automatically delete this song if the album is deleted
+    .deleteSourceIfDestinationDeleted
+  ]
+  let albumEdge =
+    YapDatabaseRelationshipEdge(name: "album"
+                      destinationKey: albumId
+                          collection: "albums"
+                     nodeDeleteRules: albumDeleteRules)
+  
+  // ...
+  
+  return [albumEdge, artistEdge]
 }
 ```
 
-Let's continue with this Song & Album example to illustrate another difference. If we were modeling the Album entity in Core Data, we would specify a one-to-many relationship. Thus we might end up with something like this:
+Let's continue with this Song & Album example to illustrate another difference. If we were modeling the Album entity in Core Data, we would specify a one-to-many relationship. Thus we might end up with some goofy convoluted ugliness like this:
 
-```objective-c
-@interface Album : NSManagedObject
-@property (nonatomic, strong, readwrite) NSSet *songs;
-// ...
+```swift
+class Album: NSManagedObject {
+  
+  @NSManaged var songs: Set<Song>? // Barf 🤮
+}
 ```
 
-**In YapDatabaseRelationship, when modeling a to-many relationship, you don't have to store the set of identifiers (if you don't want to).**
+**With YapDatabase, you don't have to do any of this silliness.**
 
-For example, if you were modeling the Album object for YapDatabase, you could choose not to store the list of songs. In fact, doing so is likely just useless overhead (both in terms of storage space, and additional work required on your part to always keep both the Song & Album objects in-sync).
+With YapDatabase, there would be no need to store the list of songs within the Album object. In fact, doing so is likely just useless overhead (both in terms of storage space, and additional work required on your part to always keep both the Song & Album objects in-sync).
 
-Instead you have several other options to get the list of songs for a given album. One option is simply to query the relationship extension, and ask it to enumerate all the edges that are pointing to the Album:
+Instead you have multiple options to achieve the same thing:
 
-```objective-c
-[databaseConnection readWithBlock:^(YapDatabaseReadTransaction *transaction){
-    
-    // Get the album
-    Album *album = [transaction objectForKey:albumId inCollection:@"albums"];
-    
-    // Get all the songs
-    NSMutableArray *songs = [NSMutableArray array];
-    [[transaction ext:@"relationship"] enumerateEdgesWithName:@"album"
-                                               destinationKey:albumId
-                                                   collection:@"albums"
-                                                   usingBlock:^(YapDatabaseRelationshipEdge *edge, BOOL *stop){
-        Song *song = [transaction objectForKey:edge.sourceKey inCollection:edge.sourceCollection];
-        [songs addObject:song];
-    }];
-}];
-```
+Probably the easiest would be to use [[Views]]. This would give you a pre-sorted song list for any album in the database. And you could use it to act as the datasource for a tableView or collectionView.
 
-This is one option. Probably not even the best one. Most likely you're planing on displaying all the songs in a tableView. Which means that a better solution is to use the YapDatabaseView extension. This could give you a pre-sorted song list for the given album. (And even change notifications so you could animate changes to the list of songs.) The point is, you don't have to do things one way. You can decide what works best for you given the requirements of the application.
-
-I used Core Data extensively for many years before I created YapDatabase. One of the things I learned is that relationships in Core Data can create a significant amount of overhead. But it's difficult to do without them because simple "objectForKey" lookups aren't so simple in Core Data. A key/value database changes this dramatically. **One of the key concepts to understand when switching to YapDatabase is that relationships can be implicit or explicit.**
+I used Core Data extensively for many years before I created YapDatabase. One of the things I learned is that relationships in Core Data can create a significant amount of overhead. But it's difficult to do without them because simple "objectForKey" lookups aren't so simple in Core Data. A collection/key/value database changes this dramatically. **One of the key concepts to understand when switching to YapDatabase is that relationships can be implicit or explicit.**
 
 By "implicit relationship" I mean that you don't create an edge (with the relationships extension) between two objects. You just have properties that point to each other. Like this:
 
-```objective-c
-@interface Car : NSObject <NSCoding>
-@property (nonatomic, strong, readwrite) NSString *makeId; // E.g. points to Ford
-@end
+```swift
+class Car: Codable
+  var makeId: String // e.g. points to Ford
+  // ...
+}
 ```
 
-So a Car object might have an "implicit relationship" to the Ford object. But there may be no reason to create an explicit graph edge from the Car object to the Ford object. An "explicit relationship" would have a corresponding graph edge.
+So a Car object might have an "implicit relationship" to the Ford object. Most of the time there is no reason to create an explicit graph edge from the Car object to the Ford object. An "explicit relationship" would have a corresponding graph edge.
 
-**With YapDatabase, explicit relationships are often unneeded.** Implicit relationships handle the majority of use cases (and without any additional overhead). **The primary reason to create explicit relationships is to make use of the nodeDeleteRules.** If you don't need the nodeDeleteRules, there's usually little reason to create a graph edge. (The query capabilities can usually be handled better by a view or secondary indexing.)
+**With YapDatabase, explicit relationships are often unneeded.** Implicit relationships handle the majority of use cases (and without any additional overhead). **The primary reason to create explicit relationships is to make use of the nodeDeleteRules.** If you don't need the nodeDeleteRules, there's usually little reason to create a graph edge. (The query capabilities can always be handled more efficiently by a view or a secondary index.)
 
 So if you're coming to YapDatabase with a strong background in Core Data, keep in mind that YapDatabase has both implicit and explicit relationships. So for every relationship in your data model, just ask yourself the following question:
 
 **Does this relationship require nodeDeleteRules?**
 
 If the answer is NO (either because they're not needed, or because you already have code to handle it), then an explicit relationship (graph edge) is likely unnecessary.
+
+&nbsp;
 
 <a name="graph_processing"/>
 
@@ -735,10 +663,3 @@ One other thing to note about delayed graph processing: It allows to you create 
 }];
 ```
 
-<a name="notes"/>
-
-## Notes
-* You must register the relationship extension to use any of this functionality. This can be done once after creating the database:
-```
-[database registerExtension:[YapDatabaseRelationship new] withName:@"relationships"];
-```
