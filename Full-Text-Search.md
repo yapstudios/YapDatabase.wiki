@@ -7,95 +7,88 @@ The full text search extension for YapDatabase is built atop the [FTS](http://ww
 With the full text search extension, you can have search up and running in minutes.
 
 The primary header files can be found here:
-- [YapDatabaseFullTextSearch.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/FullTextSearch/YapDatabaseFullTextSearch.h)
-- [YapDatabaseFullTextSearchTransaction.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/FullTextSearch/YapDatabaseFullTextSearchTransaction.h)
+- [YapDatabaseFullTextSearch](https://yapstudios.github.io/YapDatabase/Classes/YapDatabaseFullTextSearch.html
+- [YapDatabaseFullTextSearchTransaction](https://yapstudios.github.io/YapDatabase/Classes/YapDatabaseFullTextSearchTransaction.html)
 
-## Intro to extensions
-
-Extensions work seamlessly behind the scenes. You don't have to change the way you write objects to the database. Extensions automatically take part in the transaction architecture, and automatically update themselves as you make changes to the database.
-
-Basically, extensions plug into the database system and are notified whenever you add, remove or update objects. The extensions then automatically update themselves (within the same atomic transaction). Further, you can add or remove extensions at any time, even while using the database.
-
-The end result is that your extensions can come and go with ease. You can change your extensions around with ease as you're developing. But the objects in your database stay the same. And, just as important, the code you have that inserts, deletes & updates objects in the database can stay the same.
-
-For a deeper understanding of the extensions architecture, see the [[Extensions]] article.
+&nbsp;
 
 ## Creating the FTS extension
 
-The first step is deciding what you want to search. That is, deciding what you want the FTS module to index. For example, if you're storing tweets you may want to index the tweet content and the author name. If you're storing emails then you may want to index the sender, subject and content.
+The first step is deciding what you want to search. That is, deciding what you want the FTS module to index. For example, if you're storing tweets you may want to index the tweet content and the author name.
 
-So you can index multiple properties if you want. Or just one. Whatever you require.
-
-```objc
-// Maybe this...
-NSArray *propertiesToIndexForMySearch = @[ @"author", @"tweet" ];
-
-// Or maybe this...
-NSArray *propertiesToIndexForMySearch = @[ @"author", @"subject", @"content" ];
+```swift
+let propertiesToIndex = ["tweet", "author"]
 ```
 
 The next step is to create a block which will extract the properties you want to index from an object in the database. It will look something like this:
 
-```objc
-YapDatabaseFullTextSearchBlockType blockType = YapDatabaseFullTextSearchBlockTypeWithObject;
-YapDatabaseFullTextSearchWithObjectBlock block = ^(NSMutableDictionary *dict, NSString *collection, NSString *key, id object) {
+```swift
+let handler = YapDatabaseFullTextSearchHandler.withObjectBlock {
+  (transaction, dict, collection, key, object: Any) in
 
-    if ([object isKindOfClass:[Tweet class]])
-    {
-        Tweet *tweet = (Tweet *)object;
-
-        [dict setObject:tweet.author forKey:@"author"];
-        [dict setObject:tweet.tweet forKey:@"tweet"];
-    }
-    else
-    {
-        // Don't need to index this item.
-        // So we simply don't add anything to the dict.
-    }
-};
+  if let tweet = object as? Tweet {
+    
+    dict["author"] = tweet.author
+    dict["tweet"] = tweet.tweet
+  }
+  else {
+    // Don't need to index this item.
+    // So we simply don't add anything to the dict.
+  }
+}
 ```
 
-The first parameter to the block is a mutable dictionary. This is where you'll add the proper fields you want to index. The other parameters correspond to a row in the database. So all you have to do is inspect the row, decide if you want to index anything, and if so then extract the proper information and add it to the dictionary.
+Just add the proper fields to the given dict parameter. The other parameters correspond to a row in the database. So all you have to do is inspect the row, decide if you want to index anything, and if so then extract the proper information and add it to the dictionary.
 
-Next we create the extension by feeding it all the configuration from above:
+And lastly, we create the extension and register it with the database.
 
-```objc
-YapDatabaseFullTextSearch *fts =
-    [[YapDatabaseFullTextSearch alloc] initWithColumnNames:propertiesToIndexForMySearch
-                                                     block:block
-                                                 blockType:blockType]
+```swift
+// The 'versionTag' is a string that tells the extension if you've
+// made changes to the handler since last app launch.
+// If the versionTag hasn't changed, the extension doesn't need to do anything.
+// But if the versionTag HAS changed, the extension will automatically
+// re-populate itself. That is, it will:
+// - flush its internal tables
+// - enumerate the database, and invoke your handler to see
+//   if the row should be indexed
+// 
+// In other words, if you make changes to your handler code,
+// then just change your versionTag, and the extension will do the right thing.
+// 
+let versionTag = "2019-05-20" // <= change me if you modify handler
+
+let fts =
+  YapDatabaseFullTextSearch(columnNames: propertiesToIndex,
+                                handler: handler,
+                             versionTag: versionTag)
+
+let extName = "tweets_fts" // <= Name we will use to access this extension
+database.asyncRegister(view, withName: extName) {(ready) in
+			
+  if !ready {
+    print("Error registering \(extName) !!!")
+  }
+}
 ```
 
-And lastly we need to plug the extension into the database system.
-
-```objc
-[database registerExtension:fts withName:@"fts"];
-```
-
-#### Understanding the internals
-
-You may be wondering how the block is used, and how the extension automatically updates itself. It's quite simple really.
-
-Let's say you have an existing database with 1,000 tweets. You add the code to create and register the FTS extension during app launch, as part of the database setup code. The very first time this code is run, and you register the FTS extension, the extension will enumerate over the 1,000 items in your database, invoking the block for each one. Thus it creates its initial index.
-
-If you then quit your app and relaunch, the extension knows its up-to-date and doesn't have to do anything. That is, its index is current. If you then execute a read-write transaction, and add a new tweet, then the FTS extension automatically invokes the block for this new row. This is how it keeps its index up-to-date. Similarly, if you delete a tweet, the FTS extension knows how to remove that row from its index (if needed).
-
-So basically a few lines of code is all you need to create the indexes for your search. And the extension automatically keeps it up-to-date. Without any other changes to your app.
+&nbsp;
 
 ## Performing searches
 
 Once you've created your extension, and registered it, you're ready to start searching. Here's the basics:
 
-```objc
-[connection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
+```swift
+dbConnection.read {(transaction) in
 
-    // Find matches for: board meeting
-
-    [[transaction ext:@"fts"] enumerateKeysMatching:@"board meeting"
-                                         usingBlock:^(NSString *collection, NSString *key, BOOL *stop) {
-        // ...
-    }];
-}];
+  // Find matches for: "board meeting"
+  if let ftsTransaction = transaction.ext("tweets_fts") as? YapDatabaseFullTextSearchTransaction {
+    
+    ftsTransaction.enumerateKeys(matching: "board meeting") {
+      (collection, key, stop) in
+      // ...
+    }
+  }
+}
 ```
 
 You'll notice you access the extension within a transaction. This is in keeping with the rest of the database architecture. Which also means you get "atomic searches", and other benefits of transactions such as [LongLivedReadTransactions](https://github.com/yaptv/YapDatabase/wiki/LongLivedReadTransactions) (to simplify database access on the main thread).
@@ -106,72 +99,46 @@ Rather than try to document all the possibilities here, I'll point you to the ex
 
 Here's a few really simple examples:
 
-```objc
-[connection readWithBlock:^(YapDatabaseReadTransaction *transaction) {
+```swift
+dbConnection.read {(transaction) in
 
-    // tweet.author matches: john
-    // and row matches: board meeting
+  guard let ftsTransaction = transaction.ext("tweets_fts") as? YapDatabaseFullTextSearchTransaction else {
+    return
+  }
 
-    [[transaction ext:@"fts"] enumerateKeysMatching:@"author:john board meeting"
-                                         usingBlock:^(NSString *collection, NSString *key, BOOL *stop) {
-        // ...
-    }];
+  // tweet.author matches: john
+  // and row matches: board meeting
 
-    // tweet.author matches: john
-    // tweet.tweet contains phrase: "board meeting"
+  var query = "author:john board meeting"
+  ftsTransaction.enumerateKeys(matching: query) {
+    (collection, key, stop) in
+    // ...
+  }
 
-    [[transaction ext:@"fts"] enumerateKeysMatching:@"author:john tweet:\\"board meeting\\""
-                                         usingBlock:^(NSString *collection, NSString *key, BOOL *stop) {
-        // ...
-    }];
+  // tweet.author matches: john
+  // tweet.tweet contains phrase: "board meeting"
 
-    // find any tweets with the words "meeting" or "conference"
+  query = "author:john tweet:\"board meeting\""
+  ftsTransaction.enumerateKeysAndObjects(matching: query) {
+    (collection, key, obj, stop) in
+    // ...
+  }
 
-    [[transaction ext:@"fts"] enumerateKeysMatching:@"meeting OR conference"
-                                         usingBlock:^(NSString *collection, NSString *key, BOOL *stop) {
-        // ...
-    }];
-}];
+  // find any tweets with the words "meeting" or "conference"
+
+  query = "meeting OR conference"
+  ftsTransaction.enumerateRows(matching: query) {
+    (collection, key, obj, metadata, stop) in
+    // ...
+  }
+}
 ```
 
-When searching, you can choose to enumerate matches however you want. You can enumerate just the keys, or also the object, or the metadata, or the whole row...
+Also, **snippets are supported**! So if you're searching large documents, you can use the snippets feature to get fragments of surrounding text that matched the search query. Very helpful to display to the user so they can easily identify the context of each search result, and quickly find exactly what they're looking for.
 
-From the [YapDatabaseFullTextSearchTransaction.h](https://github.com/yaptv/YapDatabase/blob/master/YapDatabase/Extensions/FullTextSearch/Key-Value/YapDatabaseFullTextSearchTransaction.h):
-
-```objc
-// Regular query matching
-
-- (void)enumerateKeysMatching:(NSString *)query
-                   usingBlock:(void (^)(NSString *collection, NSString *key, BOOL *stop))block;
-
-- (void)enumerateKeysAndMetadataMatching:(NSString *)query
-                              usingBlock:(void (^)(NSString *collection, NSString *key, id metadata, BOOL *stop))block;
-
-- (void)enumerateKeysAndObjectsMatching:(NSString *)query
-                             usingBlock:(void (^)(NSString *collection, NSString *key, id object, BOOL *stop))block;
-
-- (void)enumerateRowsMatching:(NSString *)query
-                   usingBlock:(void (^)(NSString *collection, NSString *key, id object, id metadata, BOOL *stop))block;
-```
-
-Also, **snippets are supported**! So if you're searching large documents, you can use the snippets feature to get fragments of surrounding text that match the search query. Very helpful to display to the user so they can easily identify the context of each search result, and quickly find exactly what they're looking for.
-
-```objc
+```swift
 // Query matching + Snippets
 
-- (void)enumerateKeysMatching:(NSString *)query
-           withSnippetOptions:(YapDatabaseFullTextSearchSnippetOptions *)options
-                   usingBlock:(void (^)(NSString *snippet, NSString *collection, NSString *key, BOOL *stop))block;
-
-- (void)enumerateKeysAndMetadataMatching:(NSString *)query
-                      withSnippetOptions:(YapDatabaseFullTextSearchSnippetOptions *)options
-                              usingBlock:(void (^)(NSString *snippet, NSString *collection, NSString *key, id metadata, BOOL *stop))block;
-
-- (void)enumerateKeysAndObjectsMatching:(NSString *)query
-                     withSnippetOptions:(YapDatabaseFullTextSearchSnippetOptions *)options
-                             usingBlock:(void (^)(NSString *snippet, NSString *collection, NSString *key, id object, BOOL *stop))block;
-
-- (void)enumerateRowsMatching:(NSString *)query
-           withSnippetOptions:(YapDatabaseFullTextSearchSnippetOptions *)options
-                   usingBlock:(void (^)(NSString *snippet, NSString *collection, NSString *key, id object, id metadata, BOOL *stop))block;
+func enumerateKeys(matching query: String, with options: YapDatabaseFullTextSearchSnippetOptions?, using block: (String, String, String, UnsafeMutablePointer<ObjCBool>) -> Void)
 ```
+
