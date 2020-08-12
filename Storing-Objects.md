@@ -35,7 +35,7 @@ struct Bar: Codable { // Just implement Codable !
 }
 
 db.registerCodableSerialization(Foo.self, forCollection: "foos")
-db.registerCodableSerialization(Foo.self, forCollection: "bars")
+db.registerCodableSerialization(Bar.self, forCollection: "bars")
 ```
 
 Many built-in Swift types already support Codable, so you can store them directly:
