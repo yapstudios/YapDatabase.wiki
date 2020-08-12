@@ -172,7 +172,7 @@ We can also create mappings using a dynamic list of groups. This is useful when 
 let filtering: YapDatabaseViewMappingGroupFilter = {(group, transaction) in
   return true // group == departmentName; Include all departments.
 }
-let sorting: YapDatabaseViewMappingGroupSort = (group1, group2, transaction) in
+let sorting: YapDatabaseViewMappingGroupSort = {(group1, group2, transaction) in
   return group1.compare(group2) // sorted by department name
 }
 
