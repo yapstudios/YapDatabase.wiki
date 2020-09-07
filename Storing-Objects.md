@@ -44,6 +44,8 @@ Many built-in Swift types already support Codable, so you can store them directl
 db.registerCodableSerialization(String.self, forCollection: "recentQueries")
 ```
 
+_Note: If you get a runtime error similar to `*** Terminating app due to uncaught exception 'NSInvalidArgumentException', reason: '-[__SwiftValue encodeWithCoder:]: unrecognized selector sent to instance 0x6000032e01c0'`, it's because you tried to store a Swift `struct` that has not been registered before._
+
 &nbsp;
 
 ## More Details
