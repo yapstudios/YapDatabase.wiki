@@ -345,7 +345,7 @@ But this begs the question: If I change the groupingBlock and/or sortingBlock, h
 ```swift
 let versionTag = "2" // Increment me when you change the groupingBlock and/or sortingBlock
 let view =
-  YapDatabaseView(grouping: grouping
+  YapDatabaseAutoView(grouping: grouping
                    sorting: sorting
                 versionTag: versionTag) // <-- versioning your view
 ```
