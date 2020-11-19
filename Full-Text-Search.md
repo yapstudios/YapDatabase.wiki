@@ -7,7 +7,7 @@ The full text search extension for YapDatabase is built atop the [FTS](http://ww
 With the full text search extension, you can have search up and running in minutes.
 
 The primary header files can be found here:
-- [YapDatabaseFullTextSearch](https://yapstudios.github.io/YapDatabase/Classes/YapDatabaseFullTextSearch.html
+- [YapDatabaseFullTextSearch](https://yapstudios.github.io/YapDatabase/Classes/YapDatabaseFullTextSearch.html)
 - [YapDatabaseFullTextSearchTransaction](https://yapstudios.github.io/YapDatabase/Classes/YapDatabaseFullTextSearchTransaction.html)
 
 &nbsp;
