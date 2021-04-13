@@ -39,6 +39,7 @@ iOS Version         | SQLite Version | [enable_fts3](https://sqlite.org/c3ref/co
 13.1.3 | 3.28.0     | | | |
 14.1   | 3.32.3     | | | |
 14.2   | 3.32.3     | | | |
+14.4   | 3.32.3     | 1 | 1 | 1 |
 
 macOS Version   | SQLite Version
 ------------- | -------------
