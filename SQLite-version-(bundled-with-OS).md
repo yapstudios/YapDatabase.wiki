@@ -50,6 +50,7 @@ iOS Version         | SQLite Version | [enable_fts3](https://sqlite.org/c3ref/co
 15.2   | 3.36.0     | | | |
 15.4.1 | 3.37.0     | 1 | 1 | 1 |
 15.6.1 | 3.37.0     | 1 | 1 | 1 |
+16.0   | 3.39.0     | | | |
 
 macOS Version   | SQLite Version
 ------------- | -------------
@@ -62,5 +63,6 @@ macOS Version   | SQLite Version
 10.14.2 | 3.24.0
 12.4    | 3.37.0
 12.5    | 3.37.0
+12.6    | 3.37.0
 
 _**Feel free to add additional data points to the tables. It's a wiki!**_
