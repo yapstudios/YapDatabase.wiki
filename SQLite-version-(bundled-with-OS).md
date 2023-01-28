@@ -64,5 +64,6 @@ macOS Version   | SQLite Version
 12.4    | 3.37.0
 12.5    | 3.37.0
 12.6    | 3.37.0
+13.2    | 3.39.5  
 
 _**Feel free to add additional data points to the tables. It's a wiki!**_
