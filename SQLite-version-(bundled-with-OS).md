@@ -50,10 +50,10 @@ iOS Version         | SQLite Version | [enable_fts3](https://sqlite.org/c3ref/co
 15.2   | 3.36.0     | | | |
 15.4.1 | 3.37.0     | 1 | 1 | 1 |
 15.6.1 | 3.37.0     | 1 | 1 | 1 |
-16.0   | 3.39.0     | 1 | 1 | 1 |
-16.0.3 | 3.39.0     | 1 | 1[^1] | 1 |
+16.0   | 3.39.0     | 1 | 1<sup>*</sup> | 1 |
+16.0.3 | 3.39.0     | 1 | 1<sup>*</sup> | 1 |
 
-[^1]: JSON1 is [built-in by default](https://www.sqlite.org/json1.html) since sqlite v3.38.0.
+\* JSON1 is [built-in by default](https://www.sqlite.org/json1.html) since sqlite v3.38.0.
 
 macOS Version   | SQLite Version
 ------------- | -------------
